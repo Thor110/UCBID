@@ -21,8 +21,10 @@ sudo apt-get install -y ninja-build libx11-dev libxext-dev libxrandr-dev libxcur
 ## Visual Studio
 
 Open the folder (File, Open, Folder). Visual Studio reads `CMakePresets.json`: choose **x64
-RelWithDebInfo** (the everyday choice), **x64 Debug** or **x64 Release** in the toolbar, then
-Build All. The game is `ucbid.exe`; the tests are in the Test Explorer.
+RelWithDebInfo** (the everyday choice, and the first in the list), **x64 Debug** or **x64 Release** in
+the toolbar, then Build All. The game is `ucbid.exe`; the tests are in the Test Explorer. A Debug build
+is for stepping through the code: it loads the Earth and draws the globe several times more slowly
+(its loading screen says so), so play and judge the speed in RelWithDebInfo or Release.
 
 The first configure downloads H3 and SDL and builds SDL's configuration, which takes a few minutes;
 the Output window (show output from: CMake) shows it. Until it ends with "CMake generation finished",

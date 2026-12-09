@@ -23,7 +23,6 @@
 #include <algorithm>
 #include <fstream>
 #include <iterator>
-#include <map>
 
 namespace ucbid::planet {
 
@@ -348,14 +347,18 @@ EarthLoad load_earth(const std::string& path, const Grid& grid) {
 
 EarthMap::EarthMap(const Grid& grid, Earth earth)
     : grid_(grid), earth_(std::move(earth)), cells_(canonical_cells(grid, earth_.resolution)) {
-    sorted_.reserve(cells_.size());
-    for (usize i = 0; i < cells_.size(); ++i) sorted_.emplace_back(cells_[i], static_cast<u32>(i));
-    std::sort(sorted_.begin(), sorted_.end());
+    // H3's canonical order is its indices' own order, so the cells can be searched as they are; a sorted
+    // copy is kept only for a grid whose order differs.
+    if (!std::is_sorted(cells_.begin(), cells_.end())) {
+        sorted_.reserve(cells_.size());
+        for (usize i = 0; i < cells_.size(); ++i) sorted_.emplace_back(cells_[i], static_cast<u32>(i));
+        std::sort(sorted_.begin(), sorted_.end());
+    }
 
-    // Sectors, numbered as they are first met in canonical order. Every cell of one resolution-3 block
-    // lies inside one base cell, so its cells are met together and a small map suffices.
+    // Sectors, numbered as they are first met in canonical order. A resolution-3 block's cells come
+    // together in that order, and hold few regions, so a short list of the block's sectors suffices.
     sector_of_.resize(cells_.size());
-    std::map<std::pair<CellId, u16>, u32> open;
+    std::vector<std::pair<u16, u32>> open; // (region, sector) in the current block
     CellId open_block = kNoCell;
     for (usize i = 0; i < cells_.size(); ++i) {
         const CellId block = grid.parent(cells_[i], kSectorResolution);
@@ -364,10 +367,21 @@ EarthMap::EarthMap(const Grid& grid, Earth earth)
             open_block = block;
         }
         const u16 region = earth_.region.empty() ? u16{0} : earth_.region[i];
-        auto [it, fresh] = open.try_emplace({block, region}, static_cast<u32>(sectors_.size()));
-        if (fresh) sectors_.push_back({region, block, 0});
-        ++sectors_[it->second].cells;
-        sector_of_[i] = it->second;
+        u32 sector = 0;
+        bool found = false;
+        for (const auto& [r, k] : open)
+            if (r == region) {
+                sector = k;
+                found = true;
+                break;
+            }
+        if (!found) {
+            sector = static_cast<u32>(sectors_.size());
+            sectors_.push_back({region, block, 0});
+            open.emplace_back(region, sector);
+        }
+        ++sectors_[sector].cells;
+        sector_of_[i] = sector;
     }
 }
 
@@ -376,6 +390,11 @@ std::optional<u32> EarthMap::index_of(CellId any) const {
     const int res = grid_.resolution(any);
     const CellId at = res >= earth_.resolution ? grid_.parent(any, earth_.resolution)
                                                : grid_.centre_child(any, earth_.resolution);
+    if (sorted_.empty()) {
+        const auto it = std::lower_bound(cells_.begin(), cells_.end(), at);
+        if (it == cells_.end() || *it != at) return std::nullopt;
+        return static_cast<u32>(it - cells_.begin());
+    }
     const auto it = std::lower_bound(sorted_.begin(), sorted_.end(), std::pair<CellId, u32>{at, 0});
     if (it == sorted_.end() || it->first != at) return std::nullopt;
     return it->second;

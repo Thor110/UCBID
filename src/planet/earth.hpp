@@ -115,7 +115,7 @@ private:
     const Grid& grid_;
     Earth earth_;
     std::vector<CellId> cells_;
-    std::vector<std::pair<CellId, u32>> sorted_; // for lookup by cell
+    std::vector<std::pair<CellId, u32>> sorted_; // for lookup by cell, if cells_ is not in sorted order
     std::vector<Sector> sectors_;
     std::vector<u32> sector_of_;
 };

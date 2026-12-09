@@ -229,7 +229,7 @@ TEST("view", "the game screen: the wheel zooms, Home backs out, a click selects"
     CHECK(std::fabs(ui.camera().height_km - GlobeCamera::kHomeHeightKm) < 1e-6);
 }
 
-TEST("view", "the opening plays, and any input skips it") {
+TEST("view", "the opening waits at the emblem for a key, then fades into the menu") {
     ui::Settings s;
     ui::Bindings b;
     ui::Interface ui(s, b);
@@ -241,16 +241,32 @@ TEST("view", "the opening plays, and any input skips it") {
     ui::UiRequests req;
     ui::UiInput in;
     in.real_ms = 500;
-    ui.frame(in, ctx, 1920, 1080, dl, req);
+    // it waits at the hold for as long as it takes
+    for (int i = 0; i < 120; ++i) ui.frame(in, ctx, 1920, 1080, dl, req);
     CHECK(ui.opening());
+    CHECK(ui.opening_waits());
     CHECK(ui.scene().globe);
+    // a key: it leaves, and the key does nothing else
     in.pressed = {"Return"};
     ui.frame(in, ctx, 1920, 1080, dl, req);
-    CHECK(!ui.opening());
-    CHECK(!req.new_game); // the key that skipped it does nothing else
-    // and it plays out on its own
-    ui.start_opening();
+    CHECK(ui.opening());
+    CHECK(!ui.opening_waits());
+    CHECK(!req.new_game);
     in.pressed.clear();
     for (int i = 0; i < 20 && ui.opening(); ++i) ui.frame(in, ctx, 1920, 1080, dl, req);
     CHECK(!ui.opening());
+    CHECK(!req.new_game);
+
+    // a click early on hurries it; a second goes straight to the menu, and does nothing else either
+    ui.start_opening();
+    in.real_ms = 100;
+    ui.frame(in, ctx, 1920, 1080, dl, req);
+    in.left_click = true;
+    ui.frame(in, ctx, 1920, 1080, dl, req);
+    CHECK(ui.opening() && !ui.opening_waits());
+    in.left_click = false;
+    in.pressed = {"Return"};
+    ui.frame(in, ctx, 1920, 1080, dl, req);
+    CHECK(!ui.opening());
+    CHECK(!req.new_game);
 }

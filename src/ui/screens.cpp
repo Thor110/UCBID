@@ -100,23 +100,26 @@ void Interface::draw_status(float w, float h, DrawList& out) {
 
 // ---------------------------------------------------------------- main menu
 
-void Interface::main_menu(const UiInput& in, float w, float h, DrawList& out, UiRequests& req) {
+void Interface::main_menu(const UiInput& raw, float w, float h, DrawList& out, UiRequests& req) {
     const float s = text_scale();
     const float g = DrawList::kGlyph * s;
 
-    // The opening (§18.4): any input skips it. The menu fades in over the Earth as it ends.
+    // The opening (§18.4) waits, the emblem whole, for a key or a click; then the menu fades in over
+    // the Earth. The input that ends it does nothing else.
+    UiInput quiet;
+    quiet.mouse_x = raw.mouse_x;
+    quiet.mouse_y = raw.mouse_y;
+    bool swallowed = false;
     if (intro_ms_ >= 0) {
-        if (!in.pressed.empty() || in.left_click || in.right_click) {
-            intro_ms_ = -1;
-            return; // (the input that skipped it does nothing else)
-        } else {
-            draw_opening(w, h, out);
-            const bool reduced = settings_.get_bool("accessibility.reduced_motion");
-            if (intro_ms_ < (reduced ? 1800 : 6600)) return;
+        if (!raw.pressed.empty() || raw.left_click || raw.right_click) {
+            leave_opening();
+            swallowed = true;
         }
+        draw_opening(w, h, out);
+        if (menu_alpha() <= 0) return;
     }
-    const float menu_a = intro_ms_ < 0 ? 1.0f
-                                       : static_cast<float>(view::smoothstep(6600, 7400, static_cast<double>(intro_ms_)));
+    const UiInput& in = swallowed ? quiet : raw;
+    const float menu_a = menu_alpha();
 
     out.text_centred({0, h * 0.12f, w, g * 4}, "UCBID", faded(pal::kTeal, menu_a), s * 4);
     out.text_centred({0, h * 0.12f + g * 5, w, g}, "Underground Civilisation Builder Idea", faded(pal::kDim, menu_a), s);

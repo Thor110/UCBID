@@ -9,6 +9,7 @@
 #include "baker/zip.hpp"
 #include "core/text.hpp"
 #include "planet/earth.hpp"
+#include "view/look.hpp"
 
 #include <cmath>
 #include <cstdio>
@@ -366,4 +367,31 @@ TEST("earth", "sectors: one region within one resolution-3 cell each") {
     CHECK_EQ(m.cell(*m.index_of(fine)), grid().parent(fine, 5));
     const planet::CellId coarse = grid().parent(fine, 2);
     CHECK_EQ(m.cell(*m.index_of(coarse)), grid().centre_child(coarse, 5));
+}
+
+TEST("earth", "the look: coarse cells average the anchor cells beneath them") {
+    const planet::EarthMap& m = earth();
+    const planet::Earth& e = m.data();
+    const view::EarthLook look(m);
+    // a coast, a mountain range and an ocean: each one's resolution-1 to 4 ancestors, against the mean
+    // of their anchor cells worked out directly
+    for (const auto& [lat, lng] : {std::pair{48.8566, 2.3522}, std::pair{27.9881, 86.9250}, std::pair{0.0, -150.0}}) {
+        const planet::CellId fine = grid().cell_at({rad(lat), rad(lng)}, 5);
+        for (int r = 1; r <= 4; ++r) {
+            const planet::CellId c = grid().parent(fine, r);
+            double sum = 0, land = 0, n = 0;
+            for (planet::CellId k : grid().children(c, 5)) {
+                const u32 i = *m.index_of(k);
+                sum += e.elevation[i];
+                land += e.land[i];
+                n += 1;
+            }
+            const view::EarthLook::Ground g = look.ground(c);
+            CHECK(std::fabs(g.elevation - sum / n) < 0.5);
+            CHECK(std::fabs(g.land - land / n) < 1e-4);
+        }
+    }
+    // and the anchor's own cells give their own values
+    const u32 everest = at(27.9881, 86.9250);
+    CHECK_EQ(look.ground(m.cell(everest)).elevation, static_cast<float>(e.elevation[everest]));
 }

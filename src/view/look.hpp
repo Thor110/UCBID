@@ -14,7 +14,7 @@
 #include "planet/earth.hpp"
 #include "view/mathf.hpp"
 
-#include <unordered_map>
+#include <utility>
 #include <vector>
 
 namespace ucbid::view {
@@ -31,6 +31,10 @@ public:
     // The colour of the ground by day there, as seen at a resolution of the grid: coarse cells show
     // the average of the ground they cover.
     virtual Rgb colour(V3 unit, int resolution) const = 0;
+    // A whole cell's colours at once, its centre and its corners: what the globe asks for. By default
+    // the colour at each point; a look may do it faster.
+    virtual void paint(planet::CellId id, int resolution, V3 centre, const std::vector<V3>& corners,
+                       Rgb& centre_colour, std::vector<Rgb>& corner_colours) const;
 };
 
 class StandInPlanet final : public PlanetLook {
@@ -50,6 +54,8 @@ public:
     explicit EarthLook(const planet::EarthMap& earth);
     double height_m(V3 unit) const override;
     Rgb colour(V3 unit, int resolution) const override;
+    void paint(planet::CellId id, int resolution, V3 centre, const std::vector<V3>& corners, Rgb& centre_colour,
+               std::vector<Rgb>& corner_colours) const override;
 
     // The ground averaged over a cell's anchor cells (or the anchor cell's own, at the anchor's
     // resolution and finer).
@@ -63,7 +69,8 @@ public:
 
 private:
     const planet::EarthMap& earth_;
-    std::unordered_map<planet::CellId, Ground> coarse_; // the cells coarser than the anchor's
+    std::vector<std::vector<std::pair<planet::CellId, Ground>>> coarse_; // by resolution, sorted: the cells
+                                                                         // coarser than the anchor's
     std::vector<u8> ice_country_;                         // by country: 1 for Antarctica
 };
 

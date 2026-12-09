@@ -16,14 +16,16 @@ using view::V3;
 
 namespace {
 
-// The opening's moments, in milliseconds (§18.4).
+// The opening's moments, in milliseconds (§18.4). It plays up to the hold and stays there, the emblem
+// whole, until a key or a click; then it leaves for the menu.
 constexpr i64 kIntroFadeIn = 1600;   // the Earth turns out of the dark
 constexpr i64 kGearIn0 = 900, kGearIn1 = 3300; // the gear turns into place round it
 constexpr i64 kTitleIn = 2800;
-constexpr i64 kHold = 4800;          // the emblem, whole
-constexpr i64 kOut1 = 6600;          // everything but the Earth gone, the camera in the menu's place
-constexpr i64 kIntroEnd = 7400;      // the menu fully in
-constexpr i64 kReducedEnd = 2600;    // with reduced motion: a fade, the emblem still
+constexpr i64 kHold = 4800;          // the emblem, whole: it waits here
+constexpr i64 kOut1 = 6400;          // everything but the Earth gone, the camera in the menu's place
+constexpr i64 kIntroEnd = 7100;      // the menu fully in
+constexpr i64 kReducedHold = 900;    // with reduced motion: a fade in, the emblem still...
+constexpr i64 kReducedEnd = 1900;    // ...and a fade out
 
 float ramp(i64 t, i64 a, i64 b) {
     return static_cast<float>(view::smoothstep(static_cast<double>(a), static_cast<double>(b), static_cast<double>(t)));
@@ -119,7 +121,57 @@ void globe_disc(const view::Frame& f, float& cx, float& cy, float& r) {
 
 void Interface::start_opening() {
     intro_ms_ = settings_.get_bool("interface.opening") ? 0 : -1;
+    intro_leaving_ = false;
+    hold_ms_ = 0;
     menu_camera_ = view::GlobeCamera{};
+}
+
+void Interface::loading_screen(const LoadingView& v, float w, float h, DrawList& out) {
+    out.clear();
+    out.fill({0, 0, w, h}, pal::kNight);
+    const float s = text_scale();
+    const float g = DrawList::kGlyph * s;
+    const float top = h * 0.30f;
+    out.text_centred({0, top, w, g * 4}, "UCBID", pal::kTeal, s * 4);
+    out.text_centred({0, top + g * 4.6f, w, g}, "Underground Civilisation Builder Idea", pal::kDim, s);
+
+    // the steps, done ones ticked, the one under way in amber with its dots running
+    const float lx = w * 0.5f - g * 22;
+    float y = top + g * 9;
+    const int dots = static_cast<int>(v.seconds * 3) % 4;
+    for (usize i = 0; i < v.steps.size(); ++i, y += g * 1.8f) {
+        const bool done = static_cast<int>(i) < v.step, now = static_cast<int>(i) == v.step;
+        const std::string mark = done ? "[x] " : now ? "[ ] " : "    ";
+        const std::string text = mark + v.steps[i] + (now ? std::string(static_cast<usize>(dots), '.') : "");
+        out.text(lx, y, text, done ? pal::kDim : now ? pal::kAmber : faded(pal::kDim, 0.5f), s * 0.85f);
+    }
+
+    // the bar: a share for each step, with the step under way creeping on while it lasts
+    const float n = static_cast<float>(std::max<usize>(1, v.steps.size()));
+    const float within = 1 - std::exp(-static_cast<float>(v.step_seconds) * 0.8f);
+    const float f = std::min(1.0f, (static_cast<float>(v.step) + 0.85f * within * (v.step < static_cast<int>(n) ? 1 : 0)) / n);
+    const Rect bar{w * 0.5f - g * 22, y + g, g * 44, g * 0.8f};
+    out.outline(bar, pal::kLine);
+    out.fill({bar.x + 2, bar.y + 2, (bar.w - 4) * f, bar.h - 4}, pal::kTeal);
+    char secs[32];
+    std::snprintf(secs, sizeof secs, "%.1f s", v.seconds);
+    out.text_right(bar.x + bar.w, bar.y + g * 1.6f, secs, pal::kDim, s * 0.75f);
+    if (v.debug_build)
+        out.text_centred({0, h - g * 4, w, g},
+                         "A Debug build: loading and drawing are several times slower than in RelWithDebInfo or Release.",
+                         pal::kDim, s * 0.75f);
+}
+
+void Interface::leave_opening() {
+    if (intro_ms_ < 0) return;
+    if (intro_leaving_) intro_ms_ = -1; // a second key: straight to the menu
+    else intro_leaving_ = true;
+}
+
+float Interface::menu_alpha() const {
+    if (intro_ms_ < 0) return 1;
+    const bool reduced = settings_.get_bool("accessibility.reduced_motion");
+    return reduced ? ramp(intro_ms_, kReducedEnd - 500, kReducedEnd) : ramp(intro_ms_, kOut1, kIntroEnd);
 }
 
 int Interface::pick_resolution() const {
@@ -137,6 +189,7 @@ void Interface::update_scene(const UiInput& in, float w, float h) {
     scene_.detail = {};
     const std::string detail = settings_.get("graphics.draw_distance");
     scene_.detail.cell_px = detail == "low" ? 22 : detail == "medium" ? 16 : detail == "ultra" ? 9 : 12;
+    scene_.detail.new_shape_ms = 6; // so panning never waits for the detail to be made
     scene_.highlight = planet::kNoCell;
     scene_.grid_lines = false;
 
@@ -185,8 +238,15 @@ void Interface::update_scene(const UiInput& in, float w, float h) {
     scene_.free = menu;
 
     if (intro_ms_ >= 0) {
-        intro_ms_ += in.real_ms;
+        const i64 hold = reduced ? kReducedHold : kHold;
         const i64 end = reduced ? kReducedEnd : kIntroEnd;
+        if (intro_leaving_) {
+            // asked to leave before the emblem was whole: it hurries there, then leaves
+            intro_ms_ += intro_ms_ < hold ? in.real_ms * 4 : in.real_ms;
+        } else {
+            intro_ms_ = std::min(intro_ms_ + in.real_ms, hold);
+            if (intro_ms_ == hold) hold_ms_ += in.real_ms;
+        }
         if (intro_ms_ >= end) intro_ms_ = -1;
     }
     if (intro_ms_ >= 0 && !reduced) {
@@ -216,7 +276,7 @@ void Interface::update_scene(const UiInput& in, float w, float h) {
             scene_.sun = view::normalise(lit * (1 - k) + scene_.sun * k);
         }
     } else {
-        scene_.fade = intro_ms_ >= 0 ? ramp(intro_ms_, 0, kReducedEnd / 2) : 1.0f;
+        scene_.fade = intro_ms_ >= 0 ? ramp(intro_ms_, 0, kReducedHold) : 1.0f;
     }
     if (screen_ == Screen::Settings) scene_.fade *= 0.55f;
 }
@@ -237,7 +297,7 @@ void Interface::draw_opening(float w, float h, DrawList& out) {
     }
     float alpha, turn, scale;
     if (reduced) {
-        alpha = ramp(intro_ms_, 0, 600) * (1 - ramp(intro_ms_, kReducedEnd - 900, kReducedEnd));
+        alpha = ramp(intro_ms_, 0, 600) * (1 - ramp(intro_ms_, kReducedHold, kReducedEnd - 300));
         turn = 0;
         scale = 1;
     } else {
@@ -253,6 +313,13 @@ void Interface::draw_opening(float w, float h, DrawList& out) {
     const float below = cy + r * kGearTip + g * 1.2f;
     out.text_centred({0, below, w, g * 4}, "UCBID", faded(pal::kTeal, title_a), s * 4);
     out.text_centred({0, below + g * 4.6f, w, g}, "Underground Civilisation Builder Idea", faded(pal::kDim, title_a), s);
+
+    // waiting at the hold: a quiet prompt, breathing slowly, after a moment
+    if (!intro_leaving_ && hold_ms_ > 0) {
+        const double breathe = 0.55 + 0.45 * std::cos(static_cast<double>(hold_ms_) / 1000.0 * 2.2);
+        const float a = ramp(hold_ms_, 800, 1800) * static_cast<float>(breathe) * title_a;
+        out.text_centred({0, h - g * 4, w, g}, "Press any key", faded(pal::kDim, a), s);
+    }
 }
 
 void Interface::globe_controls(const UiInput& in, float w, float h) {

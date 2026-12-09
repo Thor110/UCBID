@@ -47,6 +47,15 @@ struct UiContext {
     std::string renderer; // the graphics driver in use, shown on the settings screen
 };
 
+// What the start shows while the Earth loads (the app fills it in; the interface draws it).
+struct LoadingView {
+    std::vector<std::string> steps; // in order
+    int step = 0;                   // the one under way; steps.size() when all are done
+    double seconds = 0;             // since loading began
+    double step_seconds = 0;        // since the step under way began
+    bool debug_build = false;       // a note that a Debug build loads and draws more slowly
+};
+
 class Interface {
 public:
     enum class Screen { MainMenu, Settings, Game };
@@ -74,9 +83,14 @@ public:
     void set_earth(const planet::EarthMap* earth) { earth_ = earth; }
     const view::Scene& scene() const { return scene_; }
     view::GlobeCamera& camera() { return game_camera_; }
-    // The opening (§18.4): the Earth turning out of the dark into the emblem's gear. Any input skips it.
+    // The opening (§18.4): the Earth turning out of the dark into the emblem's gear, which stays until
+    // a key or a click; then it fades into the menu (a second key goes straight there).
     void start_opening();
+    void leave_opening();
+    // The screen shown while the Earth loads, before the opening.
+    void loading_screen(const LoadingView& view, float width, float height, DrawList& out);
     bool opening() const { return intro_ms_ >= 0; }
+    bool opening_waits() const { return intro_ms_ >= 0 && !intro_leaving_; }
     planet::CellId selected() const { return selected_; }
     // The seed of the stand-in planet shown on the menu when the Earth anchor is missing.
     static constexpr u64 kShowcaseSeed = 0x0E4A7F2126ull;
@@ -132,6 +146,9 @@ private:
     view::GlobeCamera menu_camera_;
     double menu_seconds_ = 0; // the menu's own clock: its day and night pass in about forty seconds
     i64 intro_ms_ = -1;       // the opening's time, or -1 when it isn't playing
+    bool intro_leaving_ = false; // asked to leave for the menu
+    i64 hold_ms_ = 0;            // how long it has waited at the hold
+    float menu_alpha() const;    // the menu's fade, in as the opening leaves
     bool dragging_ = false, orbiting_ = false, moved_while_down_ = false;
     view::V3 grabbed_;
     float press_x_ = 0, press_y_ = 0, last_x_ = 0, last_y_ = 0;

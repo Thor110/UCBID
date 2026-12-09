@@ -11,7 +11,11 @@
 #include "render/renderer2d.hpp"
 #include "ui/screens.hpp"
 
+#include <atomic>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <thread>
 #include <memory>
 #include <string>
 
@@ -34,6 +38,19 @@ struct App {
     std::unique_ptr<planet::Grid> grid = planet::make_h3_grid();
     std::unique_ptr<planet::EarthMap> earth;        // the Earth anchor (data/earth.anchor), if found
     std::shared_ptr<const view::PlanetLook> earth_look;
+
+    // The Earth loads on a thread of its own while the window shows how it is getting on.
+    struct Loader {
+        std::thread worker;
+        std::atomic<int> step{0};
+        std::atomic<bool> done{false};
+        std::atomic<Uint64> step_began{0};
+        Uint64 began = 0;
+        std::string path, error;
+        std::unique_ptr<planet::EarthMap> map;
+        std::shared_ptr<view::EarthLook> look;
+    };
+    std::unique_ptr<Loader> loading;
     std::unique_ptr<render::GlobeRenderer> globe; // remade when the planet changes
     u64 globe_seed = 0;
     i64 frames_drawn = 0;
@@ -105,30 +122,82 @@ void screenshot(App& a) {
     SDL_DestroySurface(shot);
 }
 
+// The steps of loading the Earth, as the loading screen names them.
+const std::vector<std::string> kLoadingSteps{
+    "Reading the Earth (data/earth.anchor)",
+    "Checking its 2,016,842 cells and their digest",
+    "Joining it to the hexagonal grid; drawing up the sectors",
+    "Averaging the land and sea for the views from afar",
+};
+
 // The Earth anchor: beside the game (the build copies it there), or in the source tree's data folder.
-void load_earth(App& a) {
+// Found here; loaded on a thread of its own (finish_loading takes it when it is done).
+void start_loading(App& a) {
+    auto l = std::make_unique<App::Loader>();
+    l->began = SDL_GetTicksNS();
+    l->step_began = l->began;
     std::vector<std::string> places;
     if (const char* base = SDL_GetBasePath()) places.push_back(std::string(base) + "data/earth.anchor");
     places.push_back("data/earth.anchor");
 #ifdef UCBID_SOURCE_DIR
     places.push_back(std::string(UCBID_SOURCE_DIR) + "/data/earth.anchor");
 #endif
-    std::string why;
-    for (const std::string& path : places) {
-        if (!std::filesystem::exists(path)) continue;
-        const Uint64 t0 = SDL_GetTicksNS();
-        planet::EarthLoad l = planet::load_earth(path, *a.grid);
-        if (!l.earth) {
-            why = l.error;
-            continue;
+    for (const std::string& p : places)
+        if (std::filesystem::exists(p)) {
+            l->path = p;
+            break;
         }
-        a.earth = std::make_unique<planet::EarthMap>(*a.grid, std::move(*l.earth));
-        a.earth_look = std::make_shared<view::EarthLook>(*a.earth);
-        SDL_Log("the Earth: %s, %zu cells, %zu sectors, loaded in %.0f ms", path.c_str(), a.earth->size(),
-                a.earth->sectors().size(), static_cast<double>(SDL_GetTicksNS() - t0) / 1e6);
-        return;
+    App::Loader* raw = l.get();
+    const planet::Grid* grid = a.grid.get();
+    l->worker = std::thread([raw, grid] {
+        auto next = [raw] {
+            raw->step_began = SDL_GetTicksNS();
+            ++raw->step;
+        };
+        if (raw->path.empty()) {
+            raw->error = "data/earth.anchor was not found";
+            raw->done = true;
+            return;
+        }
+        std::vector<u8> bytes;
+        {
+            std::ifstream f(raw->path, std::ios::binary);
+            bytes.assign(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
+        }
+        next();
+        planet::EarthLoad l2 = planet::decode_earth(bytes, *grid);
+        bytes = {};
+        if (!l2.earth) {
+            raw->error = raw->path + ": " + l2.error;
+            raw->done = true;
+            return;
+        }
+        next();
+        raw->map = std::make_unique<planet::EarthMap>(*grid, std::move(*l2.earth));
+        next();
+        raw->look = std::make_shared<view::EarthLook>(*raw->map);
+        next();
+        raw->done = true;
+    });
+    a.loading = std::move(l);
+}
+
+// When the Earth has loaded: hands it to the interface, and the opening begins.
+void finish_loading(App& a) {
+    App::Loader& l = *a.loading;
+    l.worker.join();
+    if (l.map) {
+        a.earth = std::move(l.map);
+        a.earth_look = std::move(l.look);
+        SDL_Log("the Earth: %s, %zu cells, %zu sectors, loaded in %.0f ms", l.path.c_str(), a.earth->size(),
+                a.earth->sectors().size(), static_cast<double>(SDL_GetTicksNS() - l.began) / 1e6);
+    } else {
+        SDL_Log("the Earth could not be loaded (%s); showing a stand-in planet", l.error.c_str());
     }
-    SDL_Log("the Earth anchor was not found (%s); showing a stand-in planet", why.empty() ? "data/earth.anchor" : why.c_str());
+    a.loading.reset();
+    a.ui->set_earth(a.earth.get());
+    if (!a.start_new_game) a.ui->start_opening();
+    a.last_ns = SDL_GetTicksNS(); // the opening's clock starts now
 }
 
 } // namespace
@@ -186,11 +255,9 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char** argv) {
         save_settings(*a);
     }
 
-    load_earth(*a);
     a->ui = std::make_unique<ui::Interface>(a->settings, a->bindings);
     a->ui->set_grid(a->grid.get());
-    a->ui->set_earth(a->earth.get());
-    if (!a->start_new_game) a->ui->start_opening();
+    start_loading(*a);
     a->ctx.version = kVersion;
     if (const char* name = SDL_GetRendererName(a->renderer)) a->ctx.renderer = name;
     refresh_choices(*a);
@@ -237,6 +304,31 @@ SDL_AppResult SDL_AppIterate(void* appstate) {
 
     int w = 0, h = 0;
     SDL_GetCurrentRenderOutputSize(a->renderer, &w, &h);
+
+    // Loading the Earth: its screen, until it is done (these frames don't count towards --frames).
+    if (a->loading) {
+        if (a->loading->done) {
+            finish_loading(*a);
+            a->input.real_ms = 0; // (the time spent loading is not the opening's)
+        } else {
+            ui::LoadingView v;
+            v.steps = kLoadingSteps;
+            v.step = a->loading->step;
+            v.seconds = static_cast<double>(now - a->loading->began) / 1e9;
+            v.step_seconds = static_cast<double>(now - a->loading->step_began.load()) / 1e9;
+#ifndef NDEBUG
+            v.debug_build = true;
+#endif
+            a->ui->loading_screen(v, static_cast<float>(w), static_cast<float>(h), a->draw);
+            SDL_SetRenderDrawColor(a->renderer, 2, 4, 8, 255);
+            SDL_RenderClear(a->renderer);
+            render::draw(a->renderer, a->draw);
+            SDL_RenderPresent(a->renderer);
+            a->input = ui::UiInput{};
+            return SDL_APP_CONTINUE;
+        }
+    }
+
     // what is held down now: keys by name, and the mouse buttons
     a->input.held.clear();
     {
@@ -330,6 +422,7 @@ void SDL_AppQuit(void* appstate, SDL_AppResult result) {
     (void)result;
     auto* a = static_cast<App*>(appstate);
     if (!a) return;
+    if (a->loading && a->loading->worker.joinable()) a->loading->worker.join();
     if (a->session) save_game(*a, "last.ucbidlog");
     a->ui.reset();
     if (a->renderer) SDL_DestroyRenderer(a->renderer);

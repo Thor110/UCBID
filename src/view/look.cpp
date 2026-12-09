@@ -75,22 +75,53 @@ Rgb StandInPlanet::colour(V3 u, int) const {
     return mix(ground, Rgb{0.92f, 0.94f, 0.97f}, polar);                       // ice caps
 }
 
+void PlanetLook::paint(planet::CellId, int resolution, V3 centre, const std::vector<V3>& corners, Rgb& centre_colour,
+                       std::vector<Rgb>& corner_colours) const {
+    centre_colour = colour(centre, resolution);
+    corner_colours.clear();
+    for (const V3& c : corners) corner_colours.push_back(colour(c, resolution));
+}
+
 EarthLook::EarthLook(const planet::EarthMap& earth) : earth_(earth) {
     const planet::Earth& e = earth.data();
+    const planet::Grid& grid = earth.grid();
     ice_country_.assign(e.countries.size(), 0);
     for (usize c = 0; c < e.countries.size(); ++c) ice_country_[c] = e.countries[c].code == "ATA" ? u8{1} : u8{0};
 
-    // The averages for every coarser cell, from the anchor's cells up.
+    // The averages for every coarser cell. The anchor's cells come in canonical order, in which every
+    // coarser cell's descendants are next to each other: so each resolution's averages are made in
+    // one pass, in runs, and come out sorted by cell.
     struct Sum {
         double elevation = 0, highest = 0, land = 0, ice = 0, n = 0;
     };
-    std::unordered_map<planet::CellId, Sum> sums;
-    sums.reserve(400000);
-    const planet::Grid& grid = earth.grid();
+    const int top = e.resolution;
+    coarse_.assign(static_cast<usize>(top), {});
+    for (int r = 0; r < top; ++r) coarse_[static_cast<usize>(r)].reserve(static_cast<usize>(grid.cell_count(r)));
+    std::vector<planet::CellId> open(static_cast<usize>(top), planet::kNoCell);
+    std::vector<Sum> sums(static_cast<usize>(top));
+    auto close = [&](int r) {
+        const Sum& s = sums[static_cast<usize>(r)];
+        if (open[static_cast<usize>(r)] != planet::kNoCell && s.n > 0)
+            coarse_[static_cast<usize>(r)].push_back(
+                {open[static_cast<usize>(r)],
+                 {static_cast<float>(s.elevation / s.n), static_cast<float>(s.highest / s.n),
+                  static_cast<float>(s.land / s.n), s.ice * 2 > s.n}});
+        sums[static_cast<usize>(r)] = {};
+    };
     for (u32 i = 0; i < earth.size(); ++i) {
         const planet::CellId cell = earth.cell(i);
-        for (int r = 0; r < e.resolution; ++r) {
-            Sum& s = sums[grid.parent(cell, r)];
+        // Usually the cell shares its parent with the cell before, and so every coarser ancestor too.
+        // Otherwise: the coarsest ancestor that changed, and every finer one, end their runs here.
+        if (top > 0 && grid.parent(cell, top - 1) != open[static_cast<usize>(top - 1)]) {
+            int from = 0;
+            while (from < top - 1 && grid.parent(cell, from) == open[static_cast<usize>(from)]) ++from;
+            for (int q = top - 1; q >= from; --q) {
+                close(q);
+                open[static_cast<usize>(q)] = grid.parent(cell, q);
+            }
+        }
+        for (int r = 0; r < top; ++r) {
+            Sum& s = sums[static_cast<usize>(r)];
             s.elevation += e.elevation[i];
             s.highest += e.highest[i];
             s.land += e.land[i];
@@ -98,17 +129,21 @@ EarthLook::EarthLook(const planet::EarthMap& earth) : earth_(earth) {
             s.n += 1;
         }
     }
-    coarse_.reserve(sums.size());
-    for (const auto& [cell, s] : sums)
-        coarse_[cell] = {static_cast<float>(s.elevation / s.n), static_cast<float>(s.highest / s.n),
-                         static_cast<float>(s.land / s.n), s.ice * 2 > s.n};
+    for (int r = top - 1; r >= 0; --r) close(r);
+    for (auto& level : coarse_)
+        if (!std::is_sorted(level.begin(), level.end(), [](const auto& a, const auto& b) { return a.first < b.first; }))
+            std::sort(level.begin(), level.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
 }
 
 EarthLook::Ground EarthLook::ground(planet::CellId cell) const {
     const planet::Grid& grid = earth_.grid();
-    if (grid.valid(cell) && grid.resolution(cell) < earth_.data().resolution) {
-        const auto it = coarse_.find(cell);
-        return it == coarse_.end() ? Ground{} : it->second;
+    if (!grid.valid(cell)) return {};
+    const int r = grid.resolution(cell);
+    if (r < earth_.data().resolution) {
+        const auto& level = coarse_[static_cast<usize>(r)];
+        const auto it = std::lower_bound(level.begin(), level.end(), cell,
+                                         [](const auto& a, planet::CellId c) { return a.first < c; });
+        return it == level.end() || it->first != cell ? Ground{} : it->second;
     }
     const auto i = earth_.index_of(cell);
     if (!i) return {};
@@ -122,51 +157,80 @@ double EarthLook::height_m(V3 u) const {
     return ground(c).elevation;
 }
 
-Rgb EarthLook::colour(V3 u, int resolution) const {
-    // The ground here: the cell the point is in and its neighbours, each weighted by how near its
-    // centre is, so the colours run smoothly from cell to cell rather than in steps.
-    const planet::Grid& grid = earth_.grid();
-    const int r = std::min(resolution, earth_.data().resolution);
-    const planet::CellId at = grid.cell_at({lat_of(u), lng_of(u)}, r);
-    if (at == planet::kNoCell) return {};
-    std::vector<planet::CellId> near = grid.neighbours(at);
-    near.push_back(at);
-    const double spacing = std::sqrt(3.0) * grid.typical_edge_km(r) / planet::kEarthRadiusKm; // centre to centre
-    double w_sum = 0, elevation = 0, highest = 0, land = 0, ice = 0;
-    for (planet::CellId c : near) {
-        const planet::LatLng ll = grid.centre_latlng(c);
-        const double d = length(unit_from(ll.lat, ll.lng) - u) / spacing;
-        const double w = std::pow(std::max(0.0, 1.0 - d / 1.25), 2.0) + (c == at ? 1e-3 : 0.0);
-        if (w <= 0) continue;
-        const Ground g = ground(c);
-        w_sum += w;
-        elevation += w * g.elevation;
-        highest += w * g.highest;
-        land += w * g.land;
-        ice += w * (g.ice ? 1.0 : 0.0);
-    }
-    elevation /= w_sum;
-    highest /= w_sum;
-    land /= w_sum;
-    ice /= w_sum;
+namespace {
 
+Rgb earth_colour(double elevation, double highest, double land, double ice, double lat_deg) {
     // the sea: turquoise over the shelves, darkening to the deep ocean's blue
     const double depth = std::max(0.0, -elevation);
     Rgb water = mix(Rgb{0.16f, 0.42f, 0.52f}, Rgb{0.06f, 0.20f, 0.38f}, smoothstep(0, 400, depth));
     water = mix(water, Rgb{0.02f, 0.07f, 0.20f}, smoothstep(1500, 6000, depth));
-
     // the land: a physical map's colours by height, rock above, snow by the snow line's height,
     // which falls towards the poles
     const double h = std::max(0.0, elevation);
     Rgb ground = mix(Rgb{0.16f, 0.36f, 0.14f}, Rgb{0.40f, 0.46f, 0.22f}, smoothstep(0, 600, h));
     ground = mix(ground, Rgb{0.56f, 0.48f, 0.32f}, smoothstep(500, 1600, h));
     ground = mix(ground, Rgb{0.46f, 0.40f, 0.35f}, smoothstep(1800, 3600, h));
-    const double lat = std::fabs(lat_of(u)) * 180 / kPi;
-    const double snowline = 5200 * (1 - smoothstep(28, 75, lat));
+    const double snowline = 5200 * (1 - smoothstep(28, 75, std::fabs(lat_deg)));
     const double snow = std::max(smoothstep(snowline, snowline + 900, h),
                                  0.45 * smoothstep(snowline, snowline + 1800, highest));
     ground = mix(ground, Rgb{0.93f, 0.94f, 0.96f}, std::max(snow, ice));
     return mix(water, ground, smoothstep(0.25, 0.75, land));
+}
+
+} // namespace
+
+void EarthLook::paint(planet::CellId id, int resolution, V3 centre, const std::vector<V3>& corners, Rgb& centre_colour,
+                      std::vector<Rgb>& corner_colours) const {
+    // The ground round the cell: its own (or, finer than the anchor, its anchor cell's) and its
+    // neighbours', each weighted at a point by how near its centre is. At a corner the three cells
+    // that meet there weigh the same, so the colours run smoothly from cell to cell.
+    const planet::Grid& grid = earth_.grid();
+    const int top = earth_.data().resolution;
+    const int r = std::min(resolution, top);
+    const planet::CellId at = resolution <= top ? id : grid.parent(id, top);
+    struct Near {
+        V3 centre;
+        Ground g;
+    };
+    Near near[7];
+    int n = 0;
+    auto add = [&](planet::CellId c) {
+        const planet::LatLng ll = grid.centre_latlng(c);
+        near[n++] = {unit_from(ll.lat, ll.lng), ground(c)};
+    };
+    add(at);
+    for (planet::CellId c : grid.neighbours(at))
+        if (n < 7) add(c);
+    const double spacing = std::sqrt(3.0) * grid.typical_edge_km(r) / planet::kEarthRadiusKm; // centre to centre
+    auto sample = [&](V3 p) {
+        double w_sum = 0, elevation = 0, highest = 0, land = 0, ice = 0;
+        for (int k = 0; k < n; ++k) {
+            const double d = length(near[k].centre - p) / spacing;
+            const double w = std::pow(std::max(0.0, 1.0 - d / 1.25), 2.0) + (k == 0 ? 1e-3 : 0.0);
+            if (w <= 0) continue;
+            const Ground& g = near[k].g;
+            w_sum += w;
+            elevation += w * g.elevation;
+            highest += w * g.highest;
+            land += w * g.land;
+            ice += w * (g.ice ? 1.0 : 0.0);
+        }
+        return earth_colour(elevation / w_sum, highest / w_sum, land / w_sum, ice / w_sum, lat_of(p) * 180 / kPi);
+    };
+    centre_colour = sample(centre);
+    corner_colours.clear();
+    for (const V3& c : corners) corner_colours.push_back(sample(c));
+}
+
+Rgb EarthLook::colour(V3 u, int resolution) const {
+    const planet::Grid& grid = earth_.grid();
+    const int r = std::min(resolution, earth_.data().resolution);
+    const planet::CellId at = grid.cell_at({lat_of(u), lng_of(u)}, r);
+    if (at == planet::kNoCell) return {};
+    Rgb c;
+    std::vector<Rgb> none;
+    paint(at, r, u, {}, c, none);
+    return c;
 }
 
 } // namespace ucbid::view

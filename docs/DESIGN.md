@@ -1421,10 +1421,17 @@ drag pans instead. Edge scrolling is an option (§18.2), off by default.
 ### 18.4 The main menu
 
 **The opening** (Edward, 9 December 2026). When the game starts, the Earth turns out of the dark, and
-the gear of the emblem turns into place around it, forming the OLAP logo as the title screen. Then
-everything but the Earth fades, and the camera eases into the menu's background below, with no cut.
-It lasts a few seconds, any key skips it, and with reduced motion it is a simple fade. On the very
+the gear of the emblem turns into place around it, forming the OLAP logo as the title screen. The
+emblem stays, with a quiet "Press any key", until the player presses a key or clicks (Edward, 9
+December 2026); then everything but the Earth fades, and the camera eases into the menu's background
+below, with no cut. A key during the build-up hurries it to the emblem and on; a second key goes
+straight to the menu. With reduced motion it is a simple fade, waiting the same way. On the very
 first start, the setup (§18.1) is done first.
+
+**Loading** (Edward, 9 December 2026). Before the opening, while the Earth anchor loads on a thread
+of its own, the start shows the title, each step of the loading as it happens (reading the anchor,
+checking it, joining it to the grid and drawing up the sectors, averaging the ground for the far
+views), a bar and the seconds taken; a Debug build says that it is the slow one.
 
 **The background is the Earth itself, fully built up** (Edward, 9 December 2026): turning in space,
 its day and night passing in a few tens of seconds, while the camera drifts slowly round it so that

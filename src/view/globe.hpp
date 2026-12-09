@@ -12,6 +12,7 @@
 #include "view/camera.hpp"
 #include "view/look.hpp"
 
+#include <chrono>
 #include <memory>
 #include <unordered_map>
 #include <vector>
@@ -33,6 +34,9 @@ struct GlobeDetail {
     double cell_px = 14;  // split a cell while it would look bigger than this on the screen
     int min_resolution = 2; // round enough for the whole globe
     int max_resolution = 9; // blocks (§9.4)
+    // The time a frame may spend making new cells' shapes, in milliseconds; past it, cells not yet made
+    // wait for the next frame and their parents are drawn meanwhile. 0: no limit.
+    double new_shape_ms = 0;
 };
 
 class GlobeView {
@@ -43,7 +47,7 @@ public:
     void collect(const Frame& frame, const GlobeDetail& detail, std::vector<const CellShape*>& under,
                  std::vector<const CellShape*>& cells);
 
-    const CellShape& shape(planet::CellId id);
+    CellShape& shape(planet::CellId id);
     const planet::Grid& grid() const { return grid_; }
     const PlanetLook& look() const { return *look_; }
     usize cached() const { return cache_.size(); }
@@ -53,6 +57,12 @@ private:
     std::shared_ptr<const PlanetLook> look_;
     std::unordered_map<planet::CellId, CellShape> cache_;
     std::vector<double> radius_; // a generous angular radius of a cell, by resolution
+
+    std::chrono::steady_clock::time_point started_;
+    u32 made_ = 0;
+    double budget_ = 0;
+    bool out_of_time_ = false;
+    bool ready(const CellShape& s) const;
 
     void visit(planet::CellId id, const Frame& frame, const GlobeDetail& detail, double horizon_cos,
                std::vector<const CellShape*>& under, std::vector<const CellShape*>& cells);
