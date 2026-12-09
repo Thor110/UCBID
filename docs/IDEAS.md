@@ -30,10 +30,10 @@ the roadmap step that built it).
 | 1.1 | Earth after the fall of capitalism, run as a company; every human a shareholder, one non-transferable share from birth | Edward, 9 Dec 2026 | designed (DESIGN §3) |
 | 1.2 | The player is an AI, in dialogue with the industry committees of Earth | Edward, 9 Dec 2026 | designed (§7) |
 | 1.3 | Building by clicking; in the story, every planned work put to the committees | Edward, 9 Dec 2026 | designed (§7, §8); **built** in part (step 7, 9 Dec 2026: the First Centre's pit drafted in its panel and put to the committees; `src/civic`) |
-| 1.4 | Committees aim to work together, but split into teams with their own assessments and suggestions | Edward, 9 Dec 2026 | designed (§8.2); **built** in part (step 7, 9 Dec 2026: Excavation & Geology and Materials & Recycling, two teams each, with doctrines, estimates by knowledge, counter-proposals and standing that follows their accuracy) |
+| 1.4 | Committees aim to work together, but split into teams with their own assessments and suggestions | Edward, 9 Dec 2026 | designed (§8.2); **built** in part (step 7, 9 Dec 2026: Excavation & Geology and Materials & Recycling, and since step 8 Energy & Heat, two teams each, with doctrines, estimates by knowledge, counter-proposals and standing that follows their accuracy) |
 | 1.5 | The General Meeting of all shareholders; trust; dismissal of the AI | Claude, 9 Dec 2026 | designed (§3, §5, §7) |
-| 1.6 | The legacy surplus: the spoils of the capitalist era as starting stock | Edward, 9 Dec 2026 | designed (§11.3) |
-| 1.7 | "Treat the planet as a spaceship, not a litter bin"; a recycling centre on every street | *The OLAP Initiative*, p.2 | designed (§3, §12.1) |
+| 1.6 | The legacy surplus: the spoils of the capitalist era as starting stock | Edward, 9 Dec 2026 | designed (§11.3); **built** in part (step 8, 9 Dec 2026: every region's old stock of ten materials, by its population, and the legacy grid with its uranium; works draw their bills from it after the yard; `src/civic/works`, `src/sim`) |
+| 1.7 | "Treat the planet as a spaceship, not a litter bin"; a recycling centre on every street | *The OLAP Initiative*, p.2 | designed (§3, §12.1); **built** in part (step 8, 9 Dec 2026: the First Centre's recycling centre, returning the camp's metals, glass and polymers to the yard) |
 | 1.8 | The real purpose: save humanity in the long run, from extinction events, and give it a place to thrive while it waits out the end | Edward, 9 Dec 2026 | designed (§2) |
 | 1.9 | The AI's decision log as the save, the story and the audit, as in Potentia's thesis | Claude, 9 Dec 2026 | designed (§7, §16.4); **built** (step 2, 9 Dec 2026: the decision log is the save, replayed to rebuild the world; `src/record`; since step 7 it holds every proposal with the AI's figures, and every withdrawal) |
 | 1.10 | All companies become one, all industries merge; groups and teams remain as named groups or "businesses"; all land and wealth shared equally, within reason | Edward, 9 Dec 2026 | designed (§3): the committees are the merged industries, their teams the named groups |
@@ -79,10 +79,10 @@ the roadmap step that built it).
 | 4.1 | More simulation than game, but a builder | Edward, 9 Dec 2026 | designed (§1) |
 | 4.2 | Sectors and districts; people simulated only close up; building district to district round the Earth | Edward, 9 Dec 2026 | designed (§9, §11.1) |
 | 4.3 | People addressed by seed, not stored | Claude, 9 Dec 2026 | designed (§11.1) |
-| 4.4 | Scarcity everywhere: recycling, mining, legacy stock | Edward, 9 Dec 2026 | designed (§11.3) |
-| 4.5 | Heat dumped into the deep oceans while there are any | Edward, 9 Dec 2026 | designed (§2, §11.5) |
+| 4.4 | Scarcity everywhere: recycling, mining, legacy stock | Edward, 9 Dec 2026 | designed (§11.3); **built** in part (step 8, 9 Dec 2026: recycling and the legacy stock, with any shortfall counted; mining to come) |
+| 4.5 | Heat dumped into the deep oceans while there are any | Edward, 9 Dec 2026 | designed (§2, §11.5); **built** in part (step 8, 9 Dec 2026: sea loops of 2 GW each to the deep ocean, and what cannot leave warming the rock round the works) |
 | 4.6 | Everything procedural: people, maglev track, tunnels, housing | Edward, 9 Dec 2026 | designed (§13) |
-| 4.7 | The compost printer: household jars of organic waste turned into compost | *OLAP Recycling Facility* | designed (§11.4) |
+| 4.7 | The compost printer: household jars of organic waste turned into compost | *OLAP Recycling Facility* | designed (§11.4); **built** in part (step 8, 9 Dec 2026: the camp's jars, each tonne mixed with a tonne of the pit's topsoil, 20,000 t a year a printer) |
 | 4.8 | The moodboard's 59 facilities as the build menu | *The OLAP Initiative Moodboard*, pp.1–2 | designed (§12.1) |
 | 4.9 | People lost to weather and tides; whole cities wiped away | Edward, 9 Dec 2026 | designed (§11.9) |
 | 4.10 | Head for high ground; relief cities that feed people towards work centres; everyone towards what they are best at | Edward, 9 Dec 2026 | designed (§11.10) |

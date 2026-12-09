@@ -44,6 +44,18 @@ u32 Session::propose(const civic::PitDraft& draft, const civic::PitFacts& facts)
     return id;
 }
 
+u32 Session::propose_work(civic::Work kind) {
+    const u32 id = world_.propose_work(kind);
+    if (!id) return 0;
+    Entry e;
+    e.time = world_.time();
+    e.verb = Verb::Propose;
+    e.a = id;
+    e.text = "kind=" + std::string(civic::work_info(kind).id);
+    log_.entries.push_back(std::move(e));
+    return id;
+}
+
 bool Session::withdraw(u32 id) {
     if (!world_.withdraw(id)) return false;
     Entry e;
@@ -55,9 +67,7 @@ bool Session::withdraw(u32 id) {
 }
 
 GameSeconds Session::until_next_stage() const {
-    const civic::Proposal* p = world_.open_proposal();
-    if (!p) return 0;
-    const GameSeconds t = p->next_time();
+    const GameSeconds t = world_.next_stage_time();
     return t > world_.time() ? t - world_.time() : 0;
 }
 
@@ -123,6 +133,14 @@ std::optional<Session> Session::replay(const DecisionLog& log, std::string* erro
                 return fail("a transfer at " + std::to_string(e.time) + " is not possible in this world");
             break;
         case Verb::Propose: {
+            if (e.text.rfind("kind=", 0) == 0) {
+                const civic::Work kind = civic::work_by_id(std::string_view(e.text).substr(5));
+                if (kind == civic::Work::Count || kind == civic::Work::Pit)
+                    return fail("a proposal at " + std::to_string(e.time) + " cannot be read");
+                if (s.propose_work(kind) != static_cast<u32>(e.a))
+                    return fail("a proposal at " + std::to_string(e.time) + " is not possible in this world");
+                break;
+            }
             civic::PitDraft d;
             civic::PitFacts f;
             if (!civic::pit_from_text(e.text, d, f))

@@ -4,7 +4,7 @@
 the player, as Earth's planning AI, turns a unified Earth into one underground civilisation, and
 puts every planned work to the committees of Earth before it is built.*
 
-**Concept by Edward James Gordon.** Draft 20, 9 December 2026. C++20 and SDL3, the same foundation
+**Concept by Edward James Gordon.** Draft 21, 9 December 2026. C++20 and SDL3, the same foundation
 as the Potentia projects. A state space of its own, complete in itself; Sieve is an optional
 attachment, never a dependency (§16.5).
 
@@ -1402,6 +1402,7 @@ Defaults, all rebindable:
 | The First Centre: go there, its panel | G |
 | The pit as dug, or as designed | N |
 | Proposals and committees | P |
+| Stocks and flows | B |
 | The orbit ledger and the scoreboard so far | L |
 | The decision log | O |
 | Quick save / quick load | F5 / F9 |
@@ -1619,6 +1620,41 @@ Each step finished before the next, unless said.
    pacing, and proposals for works other than the pit.*
 8. **Stocks and flows**: energy, heat (the ocean sink), materials, the legacy surplus, recycling and
    the compost printer.
+
+   *Built, 9 December 2026. The First Centre is now a site with stocks and flows (`civic/works`,
+   `sim::Site`, `sim::Flows`), all in whole units and exact over any span of time (`mul_div` takes
+   its products through 128 bits). **The legacy surplus**: every region holds the old cities' stock,
+   its population times a figure a person (steel 4.4 t, aggregate 60 t, polymers 900 kg, glass
+   300 kg, aluminium 125 kg, copper 60 kg, cement 50 kg, rare earths 600 g, lithium 500 g, uranium
+   200 g), from 80% to 120% of it as the seed has it; a work draws its bill from the site's yard
+   first and then from the old stock, across the regions in proportion. **Energy**: the legacy grid
+   gives 2 GW, and 3 GW more for each tie into it, fed by the legacy uranium at 200 t a GW-year; when
+   that is spent the grid goes dark. The works camp (1,000 people) takes 3 kW a person, and the dig
+   3 kWh a tonne with a crew of one for every 250,000 t a year. A pace the grid cannot carry is held
+   to the fastest it can (whole millions of tonnes), and goes back to the approved pace when a tie
+   comes into service, each change at its exact second. **Heat**: every watt becomes heat. The air
+   takes 100 MW from the camp, and 25 W a square metre from the open pit; each sea loop (§5) takes
+   2 GW to the deep ocean, whose warming is counted in billionths of a degree; what neither can take
+   warms the rock round the works (22 million GJ a degree, a fiftieth of the excess spreading beyond
+   each year), with a warning at every whole degree. **Materials**: the pit's spoil goes to the yard
+   by the use the AI's figures give it (topsoil, aggregate, cement rock, road base, fill, and waste
+   to be placed), and the dig wears 50 g of steel a tonne. **Recycling and the compost printer**: the
+   camp's crew throws away 120 kg of organics a person a year in the jars, and 100 kg of steel,
+   aluminium, glass and polymers; a recycling centre (the OLAP Recycling Facility's street centre)
+   returns 95%, 95%, 90% and 60% of those to the yard, or all of it goes to be placed; each compost
+   printer takes up to 20,000 t of jars a year, each tonne mixed with a tonne of the pit's topsoil.
+   Four kinds of work can be proposed beside the pit, from the First Centre's panel: a grid tie (two
+   years), a sea loop (four, its 30 km tunnel's rock to the yard), a recycling centre (one) and a
+   compost printer (half a year), each with its bill of materials. A third committee, Energy &
+   Heat, takes the pit and the ties and loops, with two teams: Old Fleet (run the old plants while
+   their fuel lasts; no faster than the grid's spare power) and Deep Sink (every watt becomes heat:
+   no faster than the heat can leave, and a sea loop before a dig the air cannot cool). Every card
+   shows the site as it was when the work was put. One proposal of each kind is open at a time.
+   The Stocks and flows panel (B) shows the power, the heat and where it goes, the yard, the camp's
+   waste and the old cities' stock with what has been drawn. The standard scenario now puts a sea
+   loop, a compost printer, a grid tie and a recycling centre beside the pit. Still to come: the
+   other sites and their own grids, ore bodies (the anchor's), the farms the compost is for, and
+   the stocks of the people (step 10).*
 9. **The tutorial**, end to end (§6).
 10. **People**: cohorts, the dividend, individuals by address close up.
 11. **Maglev and the rings**: track generation, the first line round the planet, the OLAP grid

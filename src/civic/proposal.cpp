@@ -12,6 +12,15 @@
 //     more than 300 m. Every Tonne Used wants no more than 3 billion tonnes a year, or 2 if over a
 //     quarter of the spoil has no use; Legacy Stock First no more than 10. Either Excavation team
 //     rejects walls with a risk over 50; Shallow First defers anything over 30 until surveyed.
+//   - Old Fleet: the dig's power (works.hpp) against what the site can draw beyond what it already does;
+//     too much, and it counter-proposes the fastest pace the grid will carry (to the hundred million
+//     tonnes), or defers if the grid cannot carry half a billion tonnes a year. Deep Sink: the dig's heat
+//     against what can leave (the camp's cooling, the open pit, the sea loops) beyond the heat already
+//     made; too much, and it counter-proposes the pace whose heat can leave, unless the rest would warm
+//     the rock round the works by more than 2 degrees a year: then it defers until a heat loop is built.
+//   - The other works: each team reckons the bill of materials within 10% (with its lean) and the build
+//     time; Deep Sink defers a grid tie while the site already makes three quarters of the heat that can
+//     leave it. The rest approve, each in its own words.
 //   - A committee follows the recommendation with the most standing behind it; on a tie, the more
 //     cautious one. The proposal is rejected if any committee rejects it, deferred if any defers,
 //     approved with conditions if any amends (the deciding teams' counter-proposals become the work's
@@ -30,13 +39,15 @@ namespace ucbid::civic {
 
 namespace {
 
-enum Team : u8 { DeepBore, ShallowFirst, EveryTonne, LegacyFirst, kTeams };
+enum Team : u8 { DeepBore, ShallowFirst, EveryTonne, LegacyFirst, OldFleet, DeepSink, kTeams };
 
 constexpr std::array<TeamInfo, kTeams> kTeamList{{
     {kExcavation, "deep_bore", "Deep Bore", "depth is shelter: the deeper the city, the safer it is"},
     {kExcavation, "shallow_first", "Shallow First", "cost and heat rise with depth: dig a first stage, and go deeper when the walls have stood"},
     {kMaterials, "every_tonne", "Every Tonne Used", "dig no faster than the spoil can be put to use"},
     {kMaterials, "legacy_first", "Legacy Stock First", "build first from the old cities' stock; the spoil can wait in the yard"},
+    {kEnergy, "old_fleet", "Old Fleet", "run the old plants while their fuel lasts, and build only what they cannot give"},
+    {kEnergy, "deep_sink", "Deep Sink", "every watt becomes heat: build where the heat can go before what makes it"},
 }};
 
 i32 safe_slope(i32 strength) {
@@ -54,6 +65,17 @@ std::string gt(i64 tonnes) {
 }
 
 std::string pace_text(i64 tpy) { return gt(tpy) + " a year"; }
+
+std::string gw(i64 w) {
+    char buf[32];
+    std::snprintf(buf, sizeof buf, "%lld.%lld GW", static_cast<long long>(w / 1'000'000'000),
+                  static_cast<long long>(w % 1'000'000'000 / 100'000'000));
+    return buf;
+}
+
+std::string kt(i64 t) { return group_thousands(t) + " t"; }
+
+i64 floor_to(i64 v, i64 step) { return v > 0 ? v / step * step : 0; }
 
 } // namespace
 
@@ -101,7 +123,9 @@ std::string pit_to_text(const PitDraft& d, const PitFacts& f) {
                     " loose=" + std::to_string(f.loose_m3) + " useful=" + std::to_string(f.useful_t) +
                     " placed=" + std::to_string(f.placed_t) + " strength=" + std::to_string(f.strength_mpa) +
                     " soil=" + std::to_string(f.soil_m) + " buildable=" + std::to_string(f.buildable_m) +
-                    " knowledge=" + std::to_string(f.knowledge) + " stages=";
+                    " knowledge=" + std::to_string(f.knowledge) + " uses=";
+    for (usize i = 0; i < f.uses_t.size(); ++i) s += (i ? "," : "") + std::to_string(f.uses_t[i]);
+    s += " stages=";
     for (usize i = 0; i < f.tonnes_by_100m.size(); ++i) s += (i ? "," : "") + std::to_string(f.tonnes_by_100m[i]);
     return s;
 }
@@ -114,6 +138,17 @@ bool pit_from_text(std::string_view text, PitDraft& d, PitFacts& f) {
         const usize eq = word.find('=');
         if (eq == std::string_view::npos) return false;
         const std::string_view key = word.substr(0, eq), value = word.substr(eq + 1);
+        if (key == "uses") {
+            usize n = 0;
+            for (std::string_view part : split(value, ',')) {
+                const auto v = parse_i64(part);
+                if (!v || *v < 0 || n >= f.uses_t.size()) return false;
+                f.uses_t[n++] = *v;
+            }
+            if (n != f.uses_t.size()) return false;
+            ++seen;
+            continue;
+        }
         if (key == "stages") {
             for (std::string_view part : split(value, ',')) {
                 const auto v = parse_i64(part);
@@ -150,10 +185,18 @@ bool pit_from_text(std::string_view text, PitDraft& d, PitFacts& f) {
         if (!ok) return false;
         ++seen;
     }
-    return seen == 14 && d.depth_m > 0 && d.radius_m > 0 && d.pace_tpy > 0 && d.overall_deg > 0;
+    return seen == 15 && d.depth_m > 0 && d.radius_m > 0 && d.pace_tpy > 0 && d.overall_deg > 0;
 }
 
-std::span<const TeamInfo> pit_teams() { return kTeamList; }
+std::span<const TeamInfo> teams() { return kTeamList; }
+
+std::vector<u8> committees_for(Work w) {
+    std::vector<u8> out;
+    const auto& on = work_info(w).committees;
+    for (u8 c = 0; c < on.size(); ++c)
+        if (on[c]) out.push_back(c);
+    return out;
+}
 
 std::vector<i32> starting_standing(Seed world) {
     std::vector<i32> s(kTeams);
@@ -179,24 +222,35 @@ GameSeconds Proposal::next_time() const {
     case Stage::Assessment: return assessed;
     case Stage::Deliberation: return decided;
     case Stage::Scheduled: return starts;
-    case Stage::Construction: return starts + dig_time(target_tonnes - start_tonnes, work.pace_tpy);
+    case Stage::Construction:
+        if (kind != Work::Pit) return starts + work_info(kind).build_time;
+        return pace_now > 0 ? pace_from + dig_time(target_tonnes - pace_tonnes, pace_now) : -1;
     default: return -1;
     }
 }
 
-GameSeconds assessment_time(const PitFacts& f) { return 14 * kDay + f.tonnes / 10'000'000'000 * kDay; }
+GameSeconds assessment_time(const Proposal& p) {
+    if (p.kind == Work::Pit) return 14 * kDay + p.facts.tonnes / 10'000'000'000 * kDay;
+    return 14 * kDay + bill_tonnes(p.kind) / 100'000 * kDay;
+}
 
-std::vector<Assessment> assess(const Proposal& p, Seed world) {
+namespace {
+
+bool goes_to(Work w, u8 team) { return work_info(w).committees[kTeamList[team].committee]; }
+
+std::vector<Assessment> assess_pit(const Proposal& p, Seed world) {
     const PitDraft& d = p.draft;
     const PitFacts& f = p.facts;
     static constexpr i32 kSpread[3] = {40, 100, 200}; // per mille, by how well the rock is known
-    static constexpr i32 kLean[kTeams] = {-20, 30, 10, -10};
+    static constexpr i32 kLean[kTeams] = {-20, 30, 10, -10, -5, 15};
+    const SiteFigures& site = p.site;
     const i32 spread = kSpread[std::min<u8>(f.knowledge, 2)];
     const i32 slope_risk = std::max(5, 10 + (d.overall_deg - safe_slope(f.strength_mpa)) * 6) + f.knowledge * 8;
     const i64 placed_pct = f.tonnes > 0 ? f.placed_t * 100 / f.tonnes : 0;
 
     std::vector<Assessment> out;
     for (u8 t = 0; t < kTeams; ++t) {
+        if (!goes_to(p.kind, t)) continue;
         Assessment a;
         a.team = t;
         Rng r(world.child("assess").child(static_cast<u64>(p.id)).child(kTeamList[t].id));
@@ -262,7 +316,7 @@ std::vector<Assessment> assess(const Proposal& p, Seed world) {
                 a.reasons.push_back("At " + pace_text(d.pace_tpy) + ", every tonne has a use.");
             }
             break;
-        default: // LegacyFirst
+        case LegacyFirst:
             a.benefit = 50;
             if (d.pace_tpy > 10'000'000'000) {
                 a.recommendation = Recommendation::Amend;
@@ -273,10 +327,132 @@ std::vector<Assessment> assess(const Proposal& p, Seed world) {
                 a.reasons.push_back("the aggregate can wait in the yard.");
             }
             break;
+        case OldFleet: {
+            const i64 spare = site.supply_w - site.demand_w;
+            const i64 need = dig_power_w(d.pace_tpy);
+            const i64 can = floor_to(pace_for_power(spare), 100'000'000);
+            a.benefit = 60;
+            a.risk = std::clamp<i32>(static_cast<i32>(need > 0 ? need * 20 / std::max<i64>(spare, 1) : 0), 0, 100);
+            if (can < 500'000'000) {
+                a.recommendation = Recommendation::Defer;
+                a.reasons.push_back("The grid has " + gw(std::max<i64>(spare, 0)) + " to spare: not enough to dig.");
+                a.reasons.push_back("Tie the site to more of the old grid first.");
+            } else if (need > spare) {
+                a.recommendation = Recommendation::Amend;
+                counter(d.depth_m, can);
+                a.reasons.push_back("Digging at that pace takes " + gw(need) + "; the grid has " + gw(spare) + " to spare.");
+                a.reasons.push_back("No faster than " + pace_text(can) + ", or tie in more of the grid.");
+            } else {
+                a.reasons.push_back("The old fleet can carry it: " + gw(need) + " of the " + gw(spare) + " to spare.");
+                if (site.uranium_t > 0 && site.demand_w + need > 0) {
+                    const i64 years = site.uranium_t * 1'000'000'000 / ((site.demand_w + need) * kUraniumTonnesPerGWYear);
+                    a.reasons.push_back("Its fuel would last " + group_thousands(years) + " years at that draw.");
+                }
+            }
+            break;
+        }
+        case DeepSink: {
+            const i64 cooling = site.rejection_w + (site.pit_open ? 0 : pit_cooling_w(d.radius_m));
+            const i64 room = cooling - site.heat_w;
+            const i64 heat = dig_heat_w(d.pace_tpy);
+            const i64 warming = rock_warming_mk_per_year(heat - room);
+            a.benefit = 40;
+            a.risk = static_cast<i32>(std::clamp<i64>(warming / 50, 0, 100));
+            if (heat <= room) {
+                a.reasons.push_back("Its " + gw(heat) + " of heat can leave: the site sheds " + gw(cooling) + ".");
+            } else if (warming > 2000 || floor_to(pace_for_heat(room), 100'000'000) < 500'000'000) {
+                a.recommendation = Recommendation::Defer;
+                a.reasons.push_back(gw(heat - std::max<i64>(room, 0)) + " more heat than can leave: the rock would warm " +
+                                    std::to_string(warming / 1000) + "." + std::to_string(warming % 1000 / 100) + " degrees a year.");
+                a.reasons.push_back("Build a heat loop to the sea first.");
+            } else {
+                const i64 can = floor_to(pace_for_heat(room), 100'000'000);
+                a.recommendation = Recommendation::Amend;
+                counter(d.depth_m, can);
+                a.reasons.push_back("Every watt becomes heat, and " + gw(room) + " can leave:");
+                a.reasons.push_back("no faster than " + pace_text(can) + " until the sea takes the rest.");
+            }
+            break;
+        }
+        default: break;
         }
         out.push_back(std::move(a));
     }
     return out;
+}
+
+std::vector<Assessment> assess_work(const Proposal& p, Seed world) {
+    static constexpr i32 kLean[kTeams] = {-30, 40, 20, -20, -10, 30};
+    const WorkInfo& w = work_info(p.kind);
+    const SiteFigures& site = p.site;
+    const i64 bill = bill_tonnes(p.kind);
+    const i64 aggregate = w.bill[index(Material::Aggregate)];
+    std::vector<Assessment> out;
+    for (u8 t = 0; t < kTeams; ++t) {
+        if (!goes_to(p.kind, t)) continue;
+        Assessment a;
+        a.team = t;
+        Rng r(world.child("assess").child(static_cast<u64>(p.id)).child(kTeamList[t].id));
+        const i64 off = r.between(-100, 100) + kLean[t];
+        a.tonnes = bill * (1000 + off) / 1000;
+        a.tonnes_lo = a.tonnes * 900 / 1000;
+        a.tonnes_hi = a.tonnes * 1100 / 1000;
+        a.years10 = static_cast<i32>(w.build_time * 10 / kYear);
+        a.risk = 10 + p.facts.knowledge * 8;
+        a.benefit = 60;
+        auto say = [&](std::string line) { a.reasons.push_back(std::move(line)); };
+        switch (t) {
+        case DeepBore: say("Bore it deep, under the shallows, where the rock is whole."); break;
+        case ShallowFirst: say("Keep the tunnel near the surface and the shore: the cost and the heat rise with depth."); break;
+        case OldFleet:
+            if (p.kind == Work::GridTie) {
+                const i64 after = site.demand_w > 0 ? site.demand_w : kGridTieW;
+                say("The old plants have the fuel: " + kt(site.uranium_t) + " of uranium,");
+                say(group_thousands(site.uranium_t * 1'000'000'000 / (after * kUraniumTonnesPerGWYear)) + " years at the site's draw.");
+            } else {
+                say("Every watt that leaves as heat is a watt the grid can give.");
+            }
+            break;
+        case DeepSink:
+            if (p.kind == Work::GridTie && site.heat_w * 4 > site.rejection_w * 3) {
+                a.recommendation = Recommendation::Defer;
+                say("The site already makes " + gw(site.heat_w) + " of heat, and " + gw(site.rejection_w) + " can leave:");
+                say("more power is more heat. A heat loop to the sea first.");
+            } else if (p.kind == Work::GridTie) {
+                say(gw(site.rejection_w - site.heat_w) + " more heat can leave: there is room for more power.");
+            } else {
+                a.benefit = 90;
+                say("The deep water is the sink: build it before anything that makes heat.");
+            }
+            break;
+        case EveryTonne:
+            if (p.kind == Work::Recycling || p.kind == Work::CompostPrinter) {
+                a.benefit = 90;
+                say(p.kind == Work::Recycling ? "Nothing should be thrown away." : "The jars are the farms' soil.");
+            } else if (aggregate > 0 && site.yard_aggregate_t >= aggregate) {
+                say("Its " + kt(aggregate) + " of aggregate can come from the yard: the pit's own rock.");
+            } else if (aggregate > 0) {
+                say(kt(aggregate) + " of aggregate: more than the yard holds;");
+                say("the rest from the old cities' concrete.");
+            } else {
+                say("Every tonne of it has a use.");
+            }
+            break;
+        case LegacyFirst:
+            if (p.kind == Work::Recycling) say("The old cities' scrap will need sorting too.");
+            else say("The old cities hold its steel and copper: draw on them.");
+            break;
+        default: break;
+        }
+        out.push_back(std::move(a));
+    }
+    return out;
+}
+
+} // namespace
+
+std::vector<Assessment> assess(const Proposal& p, Seed world) {
+    return p.kind == Work::Pit ? assess_pit(p, world) : assess_work(p, world);
 }
 
 void decide(Proposal& p, const std::vector<i32>& standing) {
@@ -284,7 +460,7 @@ void decide(Proposal& p, const std::vector<i32>& standing) {
     p.conditions.clear();
     p.outcome = Recommendation::Approve;
     p.work = p.draft;
-    for (u8 committee : {kExcavation, kMaterials}) {
+    for (u8 committee : committees_for(p.kind)) {
         i32 weight[4] = {0, 0, 0, 0};
         for (const Assessment& a : p.assessments)
             if (kTeamList[a.team].committee == committee) weight[static_cast<int>(a.recommendation)] += standing[a.team];
@@ -308,7 +484,9 @@ void decide(Proposal& p, const std::vector<i32>& standing) {
                 if (a.team != v.team || !a.counter) continue;
                 const std::string who = " (" + std::string(kTeamList[a.team].name) + ", " +
                                         std::string(starting_committees()[v.committee].name) + ")";
-                if (a.counter->depth_m != p.work.depth_m) {
+                // a counter carries only what it changes from the draft: a pace counter keeps the
+                // draft's depth, and must not undo another committee's depth condition
+                if (a.counter->depth_m != p.draft.depth_m) {
                     p.work.depth_m = a.counter->depth_m;
                     p.conditions.push_back((a.counter->depth_m < p.draft.depth_m ? "A first stage to " : "Down to ") +
                                            group_thousands(a.counter->depth_m) + " m" + who);
@@ -325,22 +503,26 @@ void decide(Proposal& p, const std::vector<i32>& standing) {
     case Recommendation::Amend:
         p.stage = Stage::Scheduled;
         p.starts = p.decided + kMobilisation;
-        p.target_tonnes = p.work.depth_m == p.draft.depth_m ? p.facts.tonnes : tonnes_to_depth(p.facts, p.work.depth_m);
+        if (p.kind == Work::Pit)
+            p.target_tonnes = p.work.depth_m == p.draft.depth_m ? p.facts.tonnes : tonnes_to_depth(p.facts, p.work.depth_m);
         break;
     case Recommendation::Defer: p.stage = Stage::Deferred; break;
     case Recommendation::Reject: p.stage = Stage::Rejected; break;
     }
 }
 
+i64 actual_tonnes(const Proposal& p) { return p.kind == Work::Pit ? p.facts.tonnes : bill_tonnes(p.kind); }
+
 std::vector<u8> settle_standing(const Proposal& p, std::vector<i32>& standing) {
     std::vector<u8> gained;
-    for (u8 committee : {kExcavation, kMaterials}) {
+    const i64 truth = actual_tonnes(p);
+    for (u8 committee : committees_for(p.kind)) {
         const Assessment* best = nullptr;
         const Assessment* worst = nullptr;
         for (const Assessment& a : p.assessments) {
             if (kTeamList[a.team].committee != committee) continue;
-            const i64 err = a.tonnes > p.facts.tonnes ? a.tonnes - p.facts.tonnes : p.facts.tonnes - a.tonnes;
-            auto err_of = [&](const Assessment* b) { return b->tonnes > p.facts.tonnes ? b->tonnes - p.facts.tonnes : p.facts.tonnes - b->tonnes; };
+            const i64 err = a.tonnes > truth ? a.tonnes - truth : truth - a.tonnes;
+            auto err_of = [&](const Assessment* b) { return b->tonnes > truth ? b->tonnes - truth : truth - b->tonnes; };
             if (!best || err < err_of(best)) best = &a;
             if (!worst || err >= err_of(worst)) worst = &a;
         }

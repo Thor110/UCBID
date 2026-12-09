@@ -24,6 +24,9 @@ struct U128 {
 U128 mul_u64(u64 a, u64 b);
 // (n.hi:n.lo) / d, for a quotient that fits in 64 bits (n.hi < d). Remainder in *rem if given.
 u64 div_u128(U128 n, u64 d, u64* rem = nullptr);
+// a * b / c for a, b >= 0 and c > 0, floored, exact whatever the size of a * b: rates times long
+// durations (a flow in watts over a million years). A quotient past i64's range is clamped to it.
+i64 mul_div(i64 a, i64 b, i64 c);
 
 class Fixed {
 public:

@@ -13,6 +13,7 @@
 //     @90000 propose 1 radius=5000 depth=500 slope=45 pace=5000000000 tonnes=... stages=...
 //     @172800 jump 31556952000 31556952000
 //     @200000 withdraw 1
+//     @250000 propose 2 kind=sea_loop
 //     @31557124800 end
 //
 // "@time" is the game time in seconds at which the entry was made; a jump gives the amount asked for and
@@ -35,7 +36,8 @@ struct Entry {
     GameSeconds time = 0;
     Verb verb = Verb::Note;
     i64 a = 0, b = 0, c = 0; // transfer: from, to, people. jump: requested, ran. propose, withdraw: the id.
-    std::string text;        // note: the text. propose: the draft and its figures (civic::pit_to_text)
+    std::string text;        // note: the text. propose: the pit's draft and its figures (civic::pit_to_text),
+                             // or another work's kind ("kind=grid_tie")
 };
 
 struct DecisionLog {

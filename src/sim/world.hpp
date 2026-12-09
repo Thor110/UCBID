@@ -3,9 +3,12 @@
 // For now the people are a stand-in: regions with people who grow towards what their region can carry,
 // and rare disasters. The first real works are here since roadmap step 7: proposals put to the
 // committees (civic/proposal.hpp), which move on through assessment, deliberation and decision at their
-// own times, and, once approved, the First Centre's pit, dug at the pace approved. It is here to carry the foundations (fixed-point arithmetic, seeds, the fixed tick
-// order, the job system, events, the state hash, saving and replay) until the real stocks and flows of
-// §11 replace it (roadmap steps 8 and 10). Everything the real simulation must obey, it obeys already.
+// own times, and, once approved, the First Centre's pit, dug at the pace approved. Since step 8 the
+// First Centre is a site with stocks and flows (sim/site.hpp): the works beside the pit (grid ties, sea
+// loops, a recycling centre, compost printers), the legacy grid and its uranium, the heat to the air,
+// the sea and the rock, the yard, the camp's waste, and every region's share of the old cities' stock,
+// all integrated exactly between one change and the next. The people's own stocks and flows come with
+// step 10. Everything the real simulation must obey, it obeys already.
 #pragma once
 
 #include "core/fixed.hpp"
@@ -13,6 +16,7 @@
 #include "core/seed.hpp"
 #include "core/time.hpp"
 #include "civic/proposal.hpp"
+#include "sim/site.hpp"
 
 #include <string>
 #include <vector>
@@ -54,15 +58,32 @@ public:
     // Puts a draft of the First Centre's pit to the committees; its id, or 0 if one is already open (only
     // one at a time) or the draft makes no sense.
     u32 propose(const civic::PitDraft& draft, const civic::PitFacts& facts);
+    // Puts another work to the committees (step 8: a grid tie, a sea loop, a recycling centre, a compost
+    // printer); its id, or 0 if one of its kind is already open or the First Centre has all it can take.
+    u32 propose_work(civic::Work kind);
+    bool can_propose(civic::Work kind) const;
+    i32 works_count(civic::Work kind) const; // in service
     // Takes back a proposal still in committee or scheduled, or stops one under construction.
     bool withdraw(u32 id);
 
     const std::vector<civic::Proposal>& proposals() const { return proposals_; }
     const civic::Proposal* proposal(u32 id) const;
-    const civic::Proposal* open_proposal() const; // in committee, scheduled or being dug; null if none
+    // The open proposal of a kind: in committee, scheduled or being built; null if none.
+    const civic::Proposal* open_proposal(civic::Work kind = civic::Work::Pit) const;
+    // When the next open proposal moves on by itself, or -1.
+    GameSeconds next_stage_time() const;
     const std::vector<i32>& standing() const { return standing_; }
     i64 pit_tonnes() const { return pit_tonnes_; } // dug out of the First Centre so far
     i32 pit_floor_m() const; // the deepest floor a finished work has reached, or 0
+
+    // The stocks and flows (step 8): the site's stocks, the flows at this moment, and the old cities'
+    // stock, region by region and in all, with what has been drawn from it.
+    const Site& site() const { return site_; }
+    Flows flows() const;
+    civic::SiteFigures site_figures() const;
+    const std::vector<civic::Tonnes>& legacy() const { return legacy_; }
+    i64 legacy_total(civic::Material m) const;
+    const civic::Tonnes& legacy_drawn() const { return drawn_; }
 
     // A digest of everything that makes up the state: equal digests, equal worlds.
     u64 state_hash() const;
@@ -73,10 +94,22 @@ private:
     u64 steps_ = 0;
     std::vector<Region> regions_;
     std::vector<civic::Proposal> proposals_;
-    std::vector<i32> standing_; // the teams', by civic::pit_teams()
+    std::vector<i32> standing_; // the teams', by civic::teams()
     i64 pit_tonnes_ = 0;
+    std::vector<civic::Tonnes> legacy_; // by region: what is left
+    civic::Tonnes drawn_{};
+    Site site_;
 
+    civic::Proposal new_proposal(civic::Work kind) const;
+    void file(civic::Proposal p);
+    // Moves the works and the flows on to `end`, every proposal's stage at its own second, in order.
     void advance_works(GameSeconds end, std::vector<Event>& events);
+    void integrate(GameSeconds from, GameSeconds to, std::vector<Event>& events);
+    // Sets the pit's pace to what the power allows, starting its clock again where that changes.
+    void repace(GameSeconds now, std::vector<Event>& events);
+    i64 pace_power_allows(const civic::Proposal& p) const;
+    i64 draw_legacy(civic::Material m, i64 tonnes);
+    i64 take(civic::Material m, i64 tonnes); // from the yard, then the legacy stock
 };
 
 } // namespace ucbid::sim

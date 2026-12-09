@@ -14,6 +14,33 @@ void Panel::title(std::string text, std::string right) {
     items_.push_back(std::move(i));
 }
 
+void Panel::para(const std::string& text, Colour c, int indent, usize chars) {
+    // counted in code points, so that a degree sign or a dash is one character
+    auto width = [](const std::string& s) {
+        usize n = 0;
+        for (unsigned char ch : s) n += (ch & 0xC0) != 0x80;
+        return n;
+    };
+    if (chars == 0) chars = wrap_;
+    std::string line, word;
+    bool first = true;
+    auto flush = [&] {
+        this->text(line, c, first ? indent : indent + 1);
+        line.clear();
+        first = false;
+    };
+    usize at = 0;
+    while (at <= text.size()) {
+        const usize space = std::min(text.find(' ', at), text.size());
+        word = text.substr(at, space - at);
+        const usize limit = first ? chars : chars - 2;
+        if (!line.empty() && width(line) + 1 + width(word) > limit) flush();
+        line += (line.empty() ? "" : " ") + word;
+        at = space + 1;
+    }
+    if (!line.empty()) flush();
+}
+
 void Panel::text(std::string text, Colour c, int indent) {
     Item i;
     i.kind = Item::Kind::Text;

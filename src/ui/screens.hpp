@@ -138,6 +138,9 @@ private:
     const civic::PitFacts& draft_facts(); // the AI's figures for the draft, worked out once per draft
     civic::PitDraft shown_pit() const;   // the pit drawn: the draft for the plan, else the deepest approved
     u32 propose_draft();                  // puts the draft to the committees; its id, or 0
+    u32 propose_work(civic::Work kind);   // and another work (step 8)
+    // the stocks and flows (flows_ui.cpp)
+    float draw_flows(const UiInput& in, float x, float w, float h, DrawList& out); // its right edge, or 0
     // the proposal card (proposal_ui.cpp)
     void draw_proposal_card(const UiInput& in, float w, float h, DrawList& out);
     void adopt_counter(u32 id, const civic::PitDraft& counter);
@@ -213,6 +216,8 @@ private:
     std::optional<civic::PitDraft> facts_for_, design_for_;
     gen::PitDesign pit_design_;             // the design of the pit shown
     bool card_open_ = false;                // the proposal card
+    u32 card_id_ = 0;                       // the proposal it shows; 0: the newest
+    bool flows_open_ = false;               // the stocks and flows (B)
     gen::Spoil pit_spoil_;
     std::shared_ptr<view::PitShape> pit_shape_;
     std::vector<Rect> panels_; // the panels drawn last frame: a click on one is not a click on the globe

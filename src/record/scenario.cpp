@@ -9,11 +9,13 @@ namespace {
 constexpr const char* kFirstPit =
     "radius=5000 depth=500 slope=45 pace=5000000000 tonnes=91272654587 volume=35368166172 loose=55771403952 "
     "useful=82519177435 placed=8753477152 strength=200 soil=30 buildable=7015 knowledge=0 "
+    "uses=3737883078,61274340056,0,17506954301,8753477150,2 "
     "stages=17888636730,37415034711,56144838733,74090421202,91272654587,107708152930,123409562122,"
     "138397484893,152688531539,166295621435";
 constexpr const char* kDeeperPit =
     "radius=5000 depth=1000 slope=45 pace=2000000000 tonnes=166295621435 volume=63678719700 loose=101068289596 "
     "useful=150039847598 placed=16255773837 strength=200 soil=30 buildable=7015 knowledge=0 "
+    "uses=3737883078,113790416849,0,32511547671,16255773835,2 "
     "stages=17888636730,37415034711,56144838733,74090421202,91272654587,107708152930,123409562122,"
     "138397484893,152688531539,166295621435";
 
@@ -31,7 +33,9 @@ Session standard_scenario(JobSystem* jobs) {
     s.tick(600);                      // ten hours
     s.transfer(3, 5, 250000);         // people moved between regions
     s.tick(1440);                     // a day
-    propose(s, kFirstPit);            // the First Centre's pit: assessed, decided, dug in the jump
+    s.propose_work(civic::Work::SeaLoop);        // a heat loop to the sea (step 8)...
+    propose(s, kFirstPit);                       // ...the First Centre's pit, assessed, decided, dug in the jump...
+    s.propose_work(civic::Work::CompostPrinter); // ...and a compost printer for the camp's jars
     s.start_jump(kYear * 1000);       // a thousand years, run to the end
     while (!s.continue_jump(97, sim::JumpStopsOn::Nothing)) {}
     s.transfer(10, 11, 1000000);
@@ -40,6 +44,8 @@ Session standard_scenario(JobSystem* jobs) {
     while (!s.continue_jump(7, sim::JumpStopsOn::Nothing)) {}
     s.withdraw(deeper);                        // ...and withdrawn before the decision
     propose(s, kDeeperPit);                    // put again, and left to run in the long jump
+    s.propose_work(civic::Work::GridTie);      // with more of the grid,
+    s.propose_work(civic::Work::Recycling);    // and a recycling centre
     s.start_jump(kYear * 1000000);    // a million years, stopped by the first critical event
     while (!s.continue_jump(13, sim::JumpStopsOn::CriticalOnly)) {}
     s.tick(60);

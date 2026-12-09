@@ -170,6 +170,22 @@ u32 Interface::propose_draft() {
     const civic::Proposal* p = session_->world().proposal(id);
     status("Proposal " + std::to_string(id) + " put to the committees: the teams report by " + date_text(p->assessed) + ".");
     card_open_ = true;
+    card_id_ = id;
+    return id;
+}
+
+u32 Interface::propose_work(civic::Work kind) {
+    if (!session_) return 0;
+    const u32 id = session_->propose_work(kind);
+    if (!id) {
+        status("The committees cannot take " + std::string(civic::work_info(kind).name) + " now.");
+        return 0;
+    }
+    const civic::Proposal* p = session_->world().proposal(id);
+    status("Proposal " + std::to_string(id) + ", " + std::string(civic::work_info(kind).name) +
+           ", put to the committees: the teams report by " + date_text(p->assessed) + ".");
+    card_open_ = true;
+    card_id_ = id;
     return id;
 }
 
@@ -239,7 +255,10 @@ float Interface::draw_first_centre(const UiInput& in, float w, float h, DrawList
     if (open && open->stage == civic::Stage::Construction && open->target_tonnes > 0) {
         const i64 left = std::max<i64>(0, open->target_tonnes - dug);
         p.bar(static_cast<double>(dug) / static_cast<double>(open->target_tonnes),
-              "to " + group_thousands(open->work.depth_m) + " m: " + years_text(left, open->work.pace_tpy) + " more");
+              "to " + group_thousands(open->work.depth_m) + " m: " + years_text(left, open->pace_now) + " more");
+        if (open->pace_now < open->work.pace_tpy)
+            p.text(open->pace_now > 0 ? "Held to " + pace_text(open->pace_now) + " by the power (B)" : "Stopped: no power to dig (B)",
+                   pal::kAlarm);
     }
 
     // the draft, or the proposal's card
@@ -280,6 +299,31 @@ float Interface::draw_first_centre(const UiInput& in, float w, float h, DrawList
         p.text("Proposal " + std::to_string(open->id) + ": " + group_thousands(open->work.depth_m) + " m, " +
                std::to_string(open->work.overall_deg) + "\xC2\xB0, " + pace_text(open->work.pace_tpy));
         p.buttons({{card_open_ ? "Its card is open (P)" : "Open its card (P)", true, [this] { card_open_ = !card_open_; }, false}});
+    }
+
+    // the other works (step 8)
+    p.gap();
+    p.heading("The works", "what keeps the dig going (B: stocks and flows)");
+    {
+        std::string line = "In service:";
+        static constexpr civic::Work kList[] = {civic::Work::GridTie, civic::Work::SeaLoop, civic::Work::Recycling,
+                                                civic::Work::CompostPrinter};
+        static const char* const kShort[] = {"grid ties", "sea loops", "recycling centres", "compost printers"};
+        for (usize i = 0; i < std::size(kList); ++i)
+            line += std::string(i ? ", " : " ") + std::to_string(world.works_count(kList[i])) + " " + kShort[i];
+        p.text(line, pal::kDim);
+        for (civic::Work k : kList)
+            if (const civic::Proposal* o = world.open_proposal(k))
+                p.text("Proposal " + std::to_string(o->id) + ", " + std::string(civic::work_info(k).name) + ": " +
+                           civic::stage_name(o->stage),
+                       pal::kAmber, 1);
+        static const char* const kButton[] = {"A grid tie", "A sea loop", "A recycling centre", "A compost printer"};
+        std::vector<Panel::Button> row;
+        for (usize i = 0; i < std::size(kList); ++i) {
+            const civic::Work k = kList[i];
+            row.push_back({kButton[i], world.can_propose(k), [this, k] { propose_work(k); }, false});
+        }
+        p.buttons(std::move(row));
     }
 
     // the spoil

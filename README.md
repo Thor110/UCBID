@@ -19,7 +19,7 @@ tree lie the exit vectors of the OLAP Initiative, the idea the game grew from.
 
 ## Status
 
-Roadmap steps 2 to 7 are built: the skeleton (the module layout, the deterministic core, the clock,
+Roadmap steps 2 to 8 are built: the skeleton (the module layout, the deterministic core, the clock,
 the long jump, saves and replay, the settings and controls screens, CI on three systems), the globe
 (H3's hexagons, the camera on the mouse and keys, day and night from the Sun, the opening and the
 menu's turning Earth), and the baker's first data: the real Earth's heights, sea depths, countries
@@ -29,7 +29,10 @@ strata, crust and temperature down to the deepest buildable level, with the geol
 provenance views and the cut-away; and the First Centre: its pit cut from the rock in benches,
 with its spoil, what each tonne becomes and the heap it makes; and the first proposal: the pit put
 to two committees of two teams each, their estimates, doctrines and counter-proposals on one card,
-the decision, and the digging at the pace approved. See
+the decision, and the digging at the pace approved; and the stocks and flows: the old cities' stock
+of materials, the legacy grid and its uranium, the heat to the air, the sea and the rock, the yard
+of spoil by use, and the grid ties, sea loops, recycling centre and compost printers put to a third
+committee, Energy & Heat. See
 **[docs/BUILDING.md](docs/BUILDING.md)** to build it.
 
 - **[docs/DESIGN.md](docs/DESIGN.md)**: the design document.

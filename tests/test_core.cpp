@@ -9,6 +9,8 @@
 #include "planet/address.hpp"
 #include "gen/names.hpp"
 #include "civic/committees.hpp"
+
+#include <cstdint>
 #include "olap/grid.hpp"
 
 #include <atomic>
@@ -57,6 +59,13 @@ TEST("core", "128-bit helpers") {
     u64 rem = 0;
     CHECK_EQ(div_u128(U128{1, 0}, 3, &rem), 0x5555555555555555ull); // 2^64 / 3
     CHECK_EQ(rem, 1ull);
+    // a * b / c, exact past 64 bits: two gigawatts for a million years, in gigajoules
+    const i64 seconds = kYear * 1'000'000;
+    CHECK_EQ(mul_div(2'000'000'000, seconds, 1'000'000'000), 2 * seconds);
+    CHECK_EQ(mul_div(7, 3, 2), i64{10});
+    CHECK_EQ(mul_div(i64{1} << 62, 6, 3), i64{INT64_MAX}); // 2^63 does not fit: clamped
+    CHECK_EQ(mul_div(i64{1} << 62, 3, 4), (i64{3} << 60));
+    CHECK_EQ(mul_div(0, 5, 3), i64{0});
 }
 
 TEST("core", "fixed point: exact, floored") {

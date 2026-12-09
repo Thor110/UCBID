@@ -52,7 +52,8 @@ target_link_libraries(ucbid_sim PUBLIC ucbid_core ucbid_planet ucbid_civic)
 
 ucbid_module(civic
     src/civic/committees.cpp
-    src/civic/proposal.cpp)
+    src/civic/proposal.cpp
+    src/civic/works.cpp)
 target_link_libraries(ucbid_civic PUBLIC ucbid_core)
 
 ucbid_module(olap src/olap/grid.cpp)
@@ -82,6 +83,7 @@ ucbid_module(ui
     src/ui/centre_ui.cpp
     src/ui/panel.cpp
     src/ui/proposal_ui.cpp
+    src/ui/flows_ui.cpp
     src/ui/geology_ui.cpp
     src/ui/globe_ui.cpp
     src/ui/screens.cpp)

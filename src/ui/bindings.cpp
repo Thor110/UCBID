@@ -54,6 +54,7 @@ constexpr ActionInfo kInfos[] = {
     {A::FirstCentre, "first_centre", "The First Centre", kGame, {"G", ""}},
     {A::PitPlan, "pit_plan", "The pit: as dug, or as designed", kGame, {"N", ""}},
     {A::Proposals, "proposals", "Proposals and committees", kGame, {"P", ""}},
+    {A::Flows, "flows", "Stocks and flows", kGame, {"B", ""}},
     {A::Ledger, "ledger", "The orbit ledger and the scoreboard", kGame, {"L", ""}},
     {A::DecisionLog, "decision_log", "The decision log", kGame, {"O", ""}},
     {A::QuickSave, "quick_save", "Quick save", kGame, {"F5", ""}},

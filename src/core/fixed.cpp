@@ -1,5 +1,6 @@
 #include "core/fixed.hpp"
 
+#include <cstdint>
 #include <cstdlib>
 
 namespace ucbid {
@@ -32,6 +33,15 @@ u64 div_u128(U128 n, u64 d, u64* rem) {
     }
     if (rem) *rem = r;
     return q;
+}
+
+i64 mul_div(i64 a, i64 b, i64 c) {
+    if (a <= 0 || b <= 0 || c <= 0) return 0;
+    const U128 p = mul_u64(static_cast<u64>(a), static_cast<u64>(b));
+    const u64 d = static_cast<u64>(c);
+    if (p.hi >= d) return INT64_MAX;
+    const u64 q = div_u128(p, d);
+    return q > static_cast<u64>(INT64_MAX) ? INT64_MAX : static_cast<i64>(q);
 }
 
 namespace {

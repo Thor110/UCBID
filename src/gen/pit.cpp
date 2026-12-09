@@ -262,6 +262,7 @@ PitSettings settings_of(const civic::PitDraft& d) {
 }
 
 civic::PitFacts pit_facts(const Column& column, const civic::PitDraft& draft) {
+    static_assert(static_cast<usize>(SpoilUse::Count) == 6, "civic::PitFacts::uses_t holds the spoil's six uses");
     civic::PitFacts f;
     const PitDesign pit = design_pit(column, settings_of(draft));
     const Spoil spoil = pit_spoil(pit, column, pit.depth_dm);
@@ -271,6 +272,7 @@ civic::PitFacts pit_facts(const Column& column, const civic::PitDraft& draft) {
     for (usize u = 0; u < spoil.tonnes.size(); ++u) {
         const auto use = static_cast<SpoilUse>(u);
         (use == SpoilUse::Fill || use == SpoilUse::Waste ? f.placed_t : f.useful_t) += spoil.tonnes[u];
+        f.uses_t[u] = spoil.tonnes[u];
     }
     // the tonnes every 100 m, with the same wall, down to 1,000 m or the floor
     PitSettings deep = settings_of(draft);

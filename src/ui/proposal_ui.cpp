@@ -10,6 +10,7 @@
 #include "core/text.hpp"
 #include "core/time.hpp"
 
+#include <algorithm>
 #include <cstdio>
 
 namespace ucbid::ui {
@@ -37,6 +38,13 @@ std::string upper(std::string s) {
     for (char& c : s)
         if (c >= 'a' && c <= 'z') c = static_cast<char>(c - 'a' + 'A');
     return s;
+}
+
+std::string watts_text(i64 w) {
+    char buf[32];
+    if (w >= 1'000'000'000) std::snprintf(buf, sizeof buf, "%.1f GW", static_cast<double>(w) / 1e9);
+    else std::snprintf(buf, sizeof buf, "%.0f MW", static_cast<double>(w) / 1e6);
+    return buf;
 }
 
 std::string counter_text(const civic::PitDraft& from, const civic::PitDraft& to) {
@@ -75,10 +83,26 @@ void Interface::draw_proposal_card(const UiInput& in, float w, float h, DrawList
         panels_.push_back(p.draw(in, out, w - g, g * 4.6f, g * 30, w * 0.5f, s, pal::kTeal, true));
         return;
     }
-    const civic::Proposal& pr = all.back();
-    const auto teams = civic::pit_teams();
+    if (card_id_ == 0 || card_id_ > all.size()) card_id_ = all.back().id;
+    const civic::Proposal& pr = all[card_id_ - 1];
+    const bool pit = pr.kind == civic::Work::Pit;
+    const civic::WorkInfo& info = civic::work_info(pr.kind);
+    const auto teams = civic::teams();
     const auto committees = civic::starting_committees();
-    p.title("Proposal " + std::to_string(pr.id) + ": the First Centre's pit", "P closes");
+    p.title("Proposal " + std::to_string(pr.id) + ": " + std::string(info.name), "P closes");
+    if (all.size() > 1) {
+        // the last few, to choose between
+        std::vector<std::string> labels;
+        std::vector<u32> ids;
+        for (usize i = all.size() > 8 ? all.size() - 8 : 0; i < all.size(); ++i) {
+            ids.push_back(all[i].id);
+            labels.push_back(std::to_string(all[i].id) + (civic::stage_open(all[i].stage) ? "*" : ""));
+        }
+        int active = -1;
+        for (usize i = 0; i < ids.size(); ++i)
+            if (ids[i] == pr.id) active = static_cast<int>(i);
+        p.choices("Proposals", labels, active, [this, ids](int i) { card_id_ = ids[static_cast<usize>(i)]; });
+    }
 
     // where it is in its life
     std::string when;
@@ -86,21 +110,40 @@ void Interface::draw_proposal_card(const UiInput& in, float w, float h, DrawList
     case civic::Stage::Assessment: when = "In assessment: the teams report by " + date_text(pr.assessed); break;
     case civic::Stage::Deliberation: when = "In deliberation: the committees decide by " + date_text(pr.decided); break;
     case civic::Stage::Scheduled: when = "Approved on " + date_text(pr.decided) + "; the work begins " + date_text(pr.starts); break;
-    case civic::Stage::Construction: when = "Under construction since " + date_text(pr.starts); break;
-    case civic::Stage::InService: when = "Dug to " + group_thousands(pr.work.depth_m) + " m on " + date_text(pr.finished); break;
+    case civic::Stage::Construction:
+        when = pit ? "Under construction since " + date_text(pr.starts)
+                   : "Being built since " + date_text(pr.starts) + "; done by " + date_text(pr.next_time());
+        break;
+    case civic::Stage::InService:
+        when = pit ? "Dug to " + group_thousands(pr.work.depth_m) + " m on " + date_text(pr.finished)
+                   : "In service since " + date_text(pr.finished);
+        break;
     case civic::Stage::Deferred: when = "Deferred on " + date_text(pr.decided) + ": revise the draft and put it again"; break;
     case civic::Stage::Rejected: when = "Rejected on " + date_text(pr.decided) + ": revise the draft and put it again"; break;
     case civic::Stage::Withdrawn: when = "Withdrawn on " + date_text(pr.finished); break;
     }
     p.text(when, pr.stage == civic::Stage::Deferred || pr.stage == civic::Stage::Rejected ? pal::kAlarm : pal::kAmber);
-    p.text("Proposed " + date_text(pr.proposed) + ": " + group_thousands(pr.draft.depth_m) + " m deep, " +
-           std::to_string(pr.draft.overall_deg) + "\xC2\xB0 walls, " + pace_text(pr.draft.pace_tpy));
-    p.text("The AI's figures: " + tonnes_text(pr.facts.tonnes) + ", " + years_text(pr.facts.tonnes, pr.draft.pace_tpy), pal::kDim);
+    if (pit) {
+        p.text("Proposed " + date_text(pr.proposed) + ": " + group_thousands(pr.draft.depth_m) + " m deep, " +
+               std::to_string(pr.draft.overall_deg) + "\xC2\xB0 walls, " + pace_text(pr.draft.pace_tpy));
+        p.text("The AI's figures: " + tonnes_text(pr.facts.tonnes) + ", " + years_text(pr.facts.tonnes, pr.draft.pace_tpy), pal::kDim);
+    } else {
+        p.para("Proposed " + date_text(pr.proposed) + ": " + std::string(info.what));
+        std::string bill;
+        for (usize m = 0; m < civic::kMaterialCount; ++m)
+            if (info.bill[m] > 0)
+                bill += (bill.empty() ? "" : ", ") + std::string(civic::material_info(static_cast<civic::Material>(m)).name) + " " +
+                        group_thousands(info.bill[m]) + " t";
+        p.para("Its bill: " + bill, pal::kDim);
+    }
+    p.para("The site as shown: " + watts_text(pr.site.demand_w) + " of " + watts_text(pr.site.supply_w) + " drawn; " +
+               watts_text(pr.site.heat_w) + " of heat, " + watts_text(pr.site.rejection_w) + " can leave",
+           pal::kDim);
 
     // the committees and their teams
     const bool can_adopt = pr.stage == civic::Stage::Deliberation || pr.stage == civic::Stage::Deferred ||
                            pr.stage == civic::Stage::Rejected;
-    for (u8 c : {civic::kExcavation, civic::kMaterials}) {
+    for (u8 c : civic::committees_for(pr.kind)) {
         std::string mark = pr.stage == civic::Stage::Assessment ? "assessing" : "deliberating";
         Colour mark_colour = pal::kDim;
         for (const civic::Verdict& v : pr.verdicts)
@@ -124,10 +167,15 @@ void Interface::draw_proposal_card(const UiInput& in, float w, float h, DrawList
                 continue;
             }
             p.text(who + ": " + civic::recommendation_name(a->recommendation), colour_of(a->recommendation), 1);
-            char buf[160];
-            std::snprintf(buf, sizeof buf, "reckons %s (%.1f to %.1f), %.1f years; risk %d, benefit %d", tonnes_text(a->tonnes).c_str(),
-                          static_cast<double>(a->tonnes_lo) / 1e9, static_cast<double>(a->tonnes_hi) / 1e9, a->years10 / 10.0,
-                          a->risk, a->benefit);
+            char buf[200];
+            if (pit)
+                std::snprintf(buf, sizeof buf, "reckons %s (%.1f to %.1f), %.1f years; risk %d, benefit %d", tonnes_text(a->tonnes).c_str(),
+                              static_cast<double>(a->tonnes_lo) / 1e9, static_cast<double>(a->tonnes_hi) / 1e9, a->years10 / 10.0,
+                              a->risk, a->benefit);
+            else
+                std::snprintf(buf, sizeof buf, "reckons its bill at %s t (%s to %s), %.1f years to build; risk %d, benefit %d",
+                              group_thousands(a->tonnes).c_str(), group_thousands(a->tonnes_lo).c_str(),
+                              group_thousands(a->tonnes_hi).c_str(), a->years10 / 10.0, a->risk, a->benefit);
             p.text(buf, pal::kDim, 2);
             for (const std::string& r : a->reasons) p.text("\"" + r + "\"", pal::kText, 2);
             if (a->counter && can_adopt) {
@@ -145,21 +193,32 @@ void Interface::draw_proposal_card(const UiInput& in, float w, float h, DrawList
         p.heading("Conditions of the approval");
         for (const std::string& c : pr.conditions) p.text(c, pal::kText, 1);
     }
-    if (pr.stage == civic::Stage::Construction || pr.stage == civic::Stage::InService) {
+    if (pit && (pr.stage == civic::Stage::Construction || pr.stage == civic::Stage::InService)) {
         p.gap();
         const i64 dug = std::min(world.pit_tonnes(), pr.target_tonnes);
         p.bar(pr.target_tonnes > 0 ? static_cast<double>(dug) / static_cast<double>(pr.target_tonnes) : 1.0,
-              tonnes_text(dug) + " of " + tonnes_text(pr.target_tonnes) + " at " + pace_text(pr.work.pace_tpy));
+              tonnes_text(dug) + " of " + tonnes_text(pr.target_tonnes) + " at " +
+                  pace_text(pr.stage == civic::Stage::Construction ? pr.pace_now : pr.work.pace_tpy));
+        if (pr.stage == civic::Stage::Construction && pr.pace_now < pr.work.pace_tpy)
+            p.text(pr.pace_now > 0 ? "Held below its approved " + pace_text(pr.work.pace_tpy) + " by the power (B)"
+                                   : "Stopped: the grid has no power to give it (B)",
+                   pal::kAlarm);
+    } else if (!pit && pr.stage == civic::Stage::Construction) {
+        p.gap();
+        const double f = static_cast<double>(world.time() - pr.starts) / static_cast<double>(info.build_time);
+        p.bar(std::clamp(f, 0.0, 1.0), "built by " + date_text(pr.next_time()));
     }
 
     // what can be done
     std::vector<Panel::Button> row;
-    const GameSeconds wait = session_->until_next_stage();
+    const GameSeconds next = civic::stage_open(pr.stage) ? pr.next_time() : -1;
+    const GameSeconds wait = next > world.time() ? next - world.time() : 0;
     if (wait > 0 && !session_->jumping()) {
         const std::string what = pr.stage == civic::Stage::Assessment     ? "Wait for the teams"
                                  : pr.stage == civic::Stage::Deliberation ? "Wait for the decision"
-                                 : pr.stage == civic::Stage::Scheduled    ? "Wait for the first blast"
-                                                                          : "Wait for the last tonne";
+                                 : pr.stage == civic::Stage::Scheduled    ? (pit ? "Wait for the first blast" : "Wait for the work to begin")
+                                 : pit                                    ? "Wait for the last tonne"
+                                                                          : "Wait for it to be finished";
         row.push_back({what + " (" + format_duration(wait) + ")", true, [this, wait] { session_->start_jump(wait); }, true});
     }
     if (civic::stage_open(pr.stage)) {
@@ -168,9 +227,14 @@ void Interface::draw_proposal_card(const UiInput& in, float w, float h, DrawList
                            if (session_->withdraw(id)) status("Proposal " + std::to_string(id) + " withdrawn.");
                        }});
     }
-    if (pr.stage == civic::Stage::Deferred || pr.stage == civic::Stage::Rejected || pr.stage == civic::Stage::Withdrawn ||
-        pr.stage == civic::Stage::InService)
+    if (pit && (pr.stage == civic::Stage::Deferred || pr.stage == civic::Stage::Rejected || pr.stage == civic::Stage::Withdrawn ||
+                pr.stage == civic::Stage::InService))
         row.push_back({"A new draft (G)", true, [this] { centre_open_ = true; }, false});
+    if (!pit && (pr.stage == civic::Stage::Deferred || pr.stage == civic::Stage::Rejected || pr.stage == civic::Stage::Withdrawn) &&
+        world.can_propose(pr.kind)) {
+        const civic::Work kind = pr.kind;
+        row.push_back({"Put it again", true, [this, kind] { propose_work(kind); }, false});
+    }
     if (!row.empty()) {
         p.gap();
         p.buttons(std::move(row));

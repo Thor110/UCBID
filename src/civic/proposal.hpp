@@ -8,10 +8,14 @@
 // Then the proposal is approved, approved with conditions (the counter-proposals that carried the
 // day, applied to the work), deferred or rejected.
 //
-// The first proposal is the First Centre's pit (§6.2), which goes to two committees of two teams:
+// The first proposal is the First Centre's pit (§6.2); since roadmap step 8, the works that keep it
+// going (civic/works.hpp) are proposals too. They go to three committees of two teams:
 //
 //   - Excavation & Geology: Deep Bore (depth is shelter) and Shallow First (cost and heat rise with
 //     depth: dig a first stage, and go deeper when the walls have stood);
+//   - Energy & Heat: Old Fleet (run the old plants while their fuel lasts) and Deep Sink (every watt
+//     becomes heat: build where the heat can go before what makes it), who read the site's power and
+//     heat as the AI shows them;
 //   - Materials & Recycling: Every Tonne Used (dig no faster than the spoil can be used) and Legacy
 //     Stock First (build first from the old cities' stock; the spoil can wait in the yard).
 //
@@ -19,6 +23,7 @@
 // standing: the same on every system, so it replays from the decision log.
 #pragma once
 
+#include "civic/works.hpp"
 #include "core/seed.hpp"
 #include "core/time.hpp"
 
@@ -50,6 +55,8 @@ struct PitFacts {
     i64 loose_m3 = 0;  // its spoil, broken
     i64 useful_t = 0;  // of which topsoil, aggregate, cement rock and road base
     i64 placed_t = 0;  // and fill and waste, to be placed
+    // the spoil by use: topsoil, aggregate, cement rock, road base, fill, waste (gen::SpoilUse's order)
+    std::array<i64, 6> uses_t{};
     // The tonnes dug to 100 m, 200 m and so on, down to 1,000 m or the drafted floor if deeper, with the
     // drafted wall: what any depth a team proposes instead would come to.
     std::vector<i64> tonnes_by_100m;
@@ -67,24 +74,27 @@ i64 tonnes_to_depth(const PitFacts& facts, i32 depth_m);
 std::string pit_to_text(const PitDraft& draft, const PitFacts& facts);
 bool pit_from_text(std::string_view text, PitDraft& draft, PitFacts& facts);
 
-// The committees and teams this step brings (§8.1, §8.2).
+// The committees and teams so far (§8.1, §8.2).
 struct TeamInfo {
     u8 committee;           // index into starting_committees()
     std::string_view id;    // "deep_bore"
     std::string_view name;  // "Deep Bore"
     std::string_view doctrine;
 };
-constexpr u8 kExcavation = 0, kMaterials = 6; // in starting_committees()
-std::span<const TeamInfo> pit_teams();
+constexpr u8 kExcavation = 0, kEnergy = 3, kMaterials = 6; // in starting_committees()
+std::span<const TeamInfo> teams();
+// The committees a work goes to, in starting_committees() order.
+std::vector<u8> committees_for(Work w);
 // The teams' standing within their committees at the start: 40 to 60, from the world's seed (§8.2).
 std::vector<i32> starting_standing(Seed world);
 
 struct Assessment {
-    u8 team = 0; // index into pit_teams()
+    u8 team = 0; // index into teams()
     Recommendation recommendation = Recommendation::Approve;
-    i64 tonnes = 0, tonnes_lo = 0, tonnes_hi = 0; // the team's estimate of the work, and its range
-    i32 years10 = 0;  // its estimate of the time to dig, in tenths of a year
-    i32 risk = 0;     // 0 to 100: how likely, as the team sees it, a wall fails badly somewhere
+    i64 tonnes = 0, tonnes_lo = 0, tonnes_hi = 0; // the team's estimate of the work (the pit's tonnes, or
+                                                  // a work's bill of materials), and its range
+    i32 years10 = 0;  // its estimate of the time to dig or build, in tenths of a year
+    i32 risk = 0;     // 0 to 100: how likely, as the team sees it, the work fails badly somewhere
     i32 benefit = 0;  // 0 to 100
     std::optional<PitDraft> counter; // its own version of the plan
     std::vector<std::string> reasons;
@@ -102,8 +112,10 @@ bool stage_open(Stage s);        // still in committee, or approved and not yet 
 
 struct Proposal {
     u32 id = 0;
-    PitDraft draft;
+    Work kind = Work::Pit;
+    PitDraft draft; // the pit's (kind Pit only)
     PitFacts facts;
+    SiteFigures site; // the site as the AI showed it to the teams
     i32 from_depth_m = 0; // the pit's floor when it was put: a deepening starts there
     Stage stage = Stage::Assessment;
     // when it was put, and when each next stage is (or was) reached
@@ -114,26 +126,33 @@ struct Proposal {
     PitDraft work;                       // as approved: the draft with the conditions applied
     std::vector<std::string> conditions;
     i64 target_tonnes = 0;               // the pit dug to the work's floor, from the surface
-    i64 start_tonnes = 0;                // the pit dug when the work began
+    // The pit's digging, worked out from its last change of pace (the first blast, or when the power
+    // it can draw changed): pit tonnes then, and the pace since. A pace of 0: stopped, for want of power.
+    GameSeconds pace_from = 0;
+    i64 pace_tonnes = 0;
+    i64 pace_now = 0;
 
     // When it next moves on by itself, or -1.
     GameSeconds next_time() const;
 };
 
-// The timings (§8.3: deliberation takes game time, longer for bigger works).
+// The timings (§8.3: deliberation takes game time, longer for bigger works): the assessment takes two
+// weeks, and a day more for every 10 billion tonnes of a pit, or 100,000 tonnes of a work's bill.
 constexpr GameSeconds kDeliberation = 7 * kDay;
 constexpr GameSeconds kMobilisation = 90 * kDay; // from approval to the first blast
-GameSeconds assessment_time(const PitFacts& facts);
+GameSeconds assessment_time(const Proposal& p);
 // Digging at a pace (tonnes a year): the whole seconds to dig some tonnes (rounded up), and the tonnes
 // dug in some seconds (rounded down). Worked from the first blast, so stepping never changes them.
 GameSeconds dig_time(i64 tonnes, i64 pace);
-i64 dug_in(GameSeconds t, i64 pace); // two weeks, and a day more for every 10 billion tonnes
+i64 dug_in(GameSeconds t, i64 pace);
 
 // The teams' assessments. `world` seeds each team's reading of the figures.
 std::vector<Assessment> assess(const Proposal& p, Seed world);
 // The committees' decisions, by the teams' standing: fills verdicts, outcome, work, conditions and the
 // target, and moves the proposal on (to Scheduled, Deferred or Rejected).
 void decide(Proposal& p, const std::vector<i32>& standing);
+// The team's estimate is set against the truth: the pit's tonnes, or the work's bill.
+i64 actual_tonnes(const Proposal& p);
 // When the work is done: the team in each committee whose estimate came closest gains standing, the
 // other loses it (§8.2). Returns, for each committee, the team that gained.
 std::vector<u8> settle_standing(const Proposal& p, std::vector<i32>& standing);

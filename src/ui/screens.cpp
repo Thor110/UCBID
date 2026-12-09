@@ -54,6 +54,8 @@ void Interface::set_session(record::Session* session) {
     design_for_.reset();
     pit_design_ = {};
     card_open_ = false;
+    card_id_ = 0;
+    flows_open_ = false;
     pit_tonnes_ = -1;
     pit_shape_.reset();
 }
@@ -413,11 +415,14 @@ void Interface::game_actions(const UiInput& in, UiRequests& req) {
                 if (centre_) pit_plan_ = !pit_plan_;
                 break;
             case Action::Proposals: card_open_ = !card_open_; break;
+            case Action::Flows: flows_open_ = !flows_open_; break;
             case Action::Menu:
                 if (cut_away_) {
                     cut_away_ = false;
                 } else if (card_open_) {
                     card_open_ = false;
+                } else if (flows_open_) {
+                    flows_open_ = false;
                 } else if (centre_open_) {
                     centre_open_ = false;
                 } else if (selected_ != planet::kNoCell) {
@@ -550,13 +555,24 @@ void Interface::game_screen(const UiInput& in, float w, float h, DrawList& out, 
         const Colour c = e.kind == sim::EventKind::Critical ? pal::kAlarm
                          : e.kind == sim::EventKind::Warning ? pal::kAmber
                                                              : pal::kText;
-        out.text(w - ew, y, format_game_time(e.time) + "  " + e.text, c, s * 0.75f);
+        // cut to the panel: the whole of it is in the log, and in the line along the bottom when it happens
+        std::string line = format_game_time(e.time) + "  " + e.text;
+        if (DrawList::text_width(line, s * 0.75f) > ew - g * 0.5f) {
+            while (!line.empty() && DrawList::text_width(line + "...", s * 0.75f) > ew - g * 0.5f) {
+                // a whole character at a time
+                while (!line.empty() && (static_cast<unsigned char>(line.back()) & 0xC0) == 0x80) line.pop_back();
+                if (!line.empty()) line.pop_back();
+            }
+            line += "...";
+        }
+        out.text(w - ew, y, line, c, s * 0.75f);
     }
     }
 
     draw_centre_label(scene_.frame(w, h), out);
     panels_.clear();
     left_panel_ = draw_first_centre(in, w, h, out);
+    if (const float right = draw_flows(in, left_panel_ > 0 ? left_panel_ + g * 0.6f : g, w, h, out); right > 0) left_panel_ = right;
     draw_globe_hud(in, w, h, out);
     draw_cut_away(in, w, h, out);
     draw_legend(w, h, out);
@@ -564,7 +580,7 @@ void Interface::game_screen(const UiInput& in, float w, float h, DrawList& out, 
     out.fill({0, h - g * 1.8f, w, g * 1.8f}, faded(pal::kPanel, 0.85f));
     out.text(g, h - g * 1.4f,
              "Space pause  0-9 speed  J jump  Drag turn  Wheel zoom  WASD move  Home globe  V views  "
-             "C cut-away  G First Centre  P proposals  F5 save  Esc menu",
+             "C cut-away  G First Centre  P proposals  B flows  F5 save  Esc menu",
              pal::kDim, s * 0.7f);
 
     if (jump_open_) {

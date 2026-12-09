@@ -23,6 +23,10 @@ public:
 
     void title(std::string text, std::string right = {});
     void text(std::string text, Colour c = palette::kText, int indent = 0);
+    // Text broken at spaces into lines of at most `chars` characters (0: the panel's own measure, set by
+    // wrap_at), the later lines indented a step.
+    void para(const std::string& text, Colour c = palette::kText, int indent = 0, usize chars = 0);
+    void wrap_at(usize chars) { wrap_ = chars; }
     void heading(std::string text, std::string right = {}, Colour right_colour = palette::kDim);
     void gap();
     // A label, then a row of choices, one of them active.
@@ -49,6 +53,7 @@ private:
         double fraction = 0;
     };
     std::vector<Item> items_;
+    usize wrap_ = 84;
 };
 
 } // namespace ucbid::ui
