@@ -4,7 +4,7 @@
 the player, as Earth's planning AI, turns a unified Earth into one underground civilisation, and
 puts every planned work to the committees of Earth before it is built.*
 
-**Concept by Edward James Gordon.** Draft 13, 9 December 2026. C++20 and SDL3, the same foundation
+**Concept by Edward James Gordon.** Draft 14, 9 December 2026. C++20 and SDL3, the same foundation
 as the Potentia projects. A state space of its own, complete in itself; Sieve is an optional
 attachment, never a dependency (§16.5).
 
@@ -521,15 +521,16 @@ status.
 | --- | --- |
 | Elevation and sea-floor depth | NOAA ETOPO 2022; the GEBCO grid |
 | Continents, countries, first-level regions | Natural Earth (public domain) |
-| Ocean basins and seas | Natural Earth marine areas; Marine Regions |
-| Crustal structure and thickness | CRUST1.0 |
+| Ocean basins and seas | Marine Regions' Global Oceans and Seas; Natural Earth marine areas |
+| Crustal structure and thickness | CRUST1.0, if its authors allow; otherwise generated (§10.2) |
 | Surface rock types | GLiM |
 | Tectonic plates; active faults | PB2002; the GEM Global Active Faults database |
 | Heat flow (the geothermal gradient) | IHFC Global Heat Flow Database |
 | Groundwater and aquifers | WHYMAP |
 | Mineral deposits | USGS MRDS and USGS mineral resource data |
-| Population | GHSL; WorldPop |
-| Climate | ERA5 or WorldClim climatologies |
+| Population | WorldPop; GHSL |
+| Climate | ERA5 |
+| Carried forward to 2126 (§3) | the IPCC AR6 sea-level projections; IPCC AR6 data; the UN's World Population Prospects |
 
 ### 10.2 Seeds for what isn't known
 
@@ -679,7 +680,10 @@ game:
   in the research tree whose deciding step is the cable's material;
 - **an elevator on the Moon** needs no new material (fibres made today, such as Zylon, are strong
   enough in the Moon's weaker gravity, as Penoyre and Sandford's "spaceline" study of 2019 shows), so it is a
-  demonstrated-physics option once there is a presence on the Moon, if the Moon is kept;
+  demonstrated-physics option once there is a presence on the Moon. That presence is worth having
+  even if the Moon is lost at Departure (Edward, 9 December 2026): the people on it are left behind,
+  by choice or by necessity, and go on as a colony of their own, scored as such and shown in the
+  cutscene (§5);
 - if the Earth's elevator is ever finished, launch costs fall by orders of magnitude, and every space
   programme, the asteroid fleet (§15.6) above all, becomes cheaper. Whether the material can be made is
   not decided by the game's designers in advance; how the research line resolves is an open question
@@ -816,10 +820,16 @@ seed are its whole description.
 Names (from each region's real naming traditions), faces, bodies, households, life histories, skills,
 preferences and daily routines, all drawn by seed and address from their cohort (§11.1).
 
-### 13.6 Sound, signs, materials
+### 13.6 Sound, signs, materials, names
 
 Ambient sound, signage, surface textures (concrete, stone, steel, glass) and light, all generated, so
 that the game ships as code and data, not as asset files.
+
+**Names and logos** (Edward, 9 December 2026). The named groups, the "businesses" of the new world
+(§3), have made-up names and logos, generated from their seeds: a name from word parts suited to
+their industry, region and language, and a logo from simple shapes, marks and the two palettes (§14),
+checked against each other so no two look alike. No real company's name or logo appears in the game
+(§19).
 
 ### 13.7 Determinism
 
@@ -1461,7 +1471,8 @@ the built works), so they match the game's own Earth. NASA's Blue Marble and Bla
 - **The name**: UCBID is a codename; the released title needs a trademark search.
 - **Real organisations** are named in this document as sources (NASA, Obayashi, the IPCC and
   others), but the game itself shows no real company's names, logos or trademarks: in the story every
-  company has merged into Earth plc, and their descendants appear as its named groups (§3).
+  company has merged into Earth plc, and their descendants appear as its named groups, with
+  generated names and logos (§13.6).
 
 ## 20. Roadmap
 
@@ -1626,6 +1637,10 @@ Each step finished before the next, unless said.
   is the game's emblem; the game opens on the Earth spinning into it (§14, §18.4).
 - **Unrest seen up close** (Edward, 9 December 2026): rioting, protest and loitering visible when
   zooming into lost or rebellious places; no battles (§15.8).
+- **The data licences checked** (9 December 2026): each source's licence read at its source and
+  recorded in [DATA-LICENCES.md](DATA-LICENCES.md); WorldClim and the IHO Sea Areas rejected as
+  non-commercial and replaced (ERA5; Global Oceans and Seas); CRUST1.0 has no licence, so its authors
+  are to be asked, with a generated fallback; a few rows wait on sites this session could not reach.
 - **Keeping track** (Edward, 9 December 2026): much of this may stay an idea and never be built, so
   every idea is kept in [IDEAS.md](IDEAS.md) with its status.
 - **Contributors and stores** (Edward, 9 December 2026): no one else contributes, just Edward and
