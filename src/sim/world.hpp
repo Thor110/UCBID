@@ -25,6 +25,7 @@
 #include "core/time.hpp"
 #include "civic/proposal.hpp"
 #include "civic/sites.hpp"
+#include "sim/horizon.hpp"
 #include "sim/site.hpp"
 
 #include <array>
@@ -115,6 +116,22 @@ public:
     i64 legacy_total(civic::Material m) const;
     const civic::Tonnes& legacy_drawn() const { return drawn_; }
 
+    // The long horizon (step 13, sim/horizon.hpp). The horizon is set at the start, before anything is
+    // proposed: from a year to two billion years, and after the time already run.
+    bool set_horizon(GameSeconds horizon);
+    GameSeconds horizon() const { return horizon_; }
+    i64 sun_ppm() const { return sun_brightness_ppm(time_); }
+    u8 stages_passed() const { return stages_passed_; }
+    Ending ending() const { return ending_; }      // None while the game goes on; once ended, it stays so
+    GameSeconds ended_at() const { return ended_at_; }
+    const std::array<i64, kLosses>& lost() const { return lost_; }
+    i64 first_population() const { return first_population_; }
+    // The snapshot stone's, since it was laid (the tutorial's end), oldest first.
+    const std::vector<Snapshot>& snapshots() const { return snapshots_; }
+    // Who lives in a habitat that keeps itself: the First Centre's people, once it has kept its first
+    // on its own loops.
+    i64 sustained_people() const { return site_.sustained_at >= 0 ? site_.residents : 0; }
+
     // A digest of everything that makes up the state: equal digests, equal worlds.
     u64 state_hash() const;
 
@@ -131,6 +148,16 @@ private:
     Site site_;
     u8 site_index_ = civic::kDefaultSite;
     bool site_chosen_ = false;
+    // since step 13
+    GameSeconds horizon_ = kDefaultHorizon;
+    u8 stages_passed_ = 0;
+    Ending ending_ = Ending::None;
+    GameSeconds ended_at_ = -1;
+    std::array<i64, kLosses> lost_{};
+    i64 first_population_ = 0;
+    std::vector<Snapshot> snapshots_;
+    i64 generations_ = 0;       // the generations since the stone was laid, each with its snapshot
+    bool habitat_empty_ = false; // the First Centre, once it kept its people, stands empty
 
     civic::Proposal new_proposal(civic::Work kind) const;
     void file(civic::Proposal p);
@@ -149,6 +176,10 @@ private:
     i32 opened(civic::Work kind) const; // in service, or open
     i64 draw_legacy(civic::Material m, i64 tonnes);
     i64 take(civic::Material m, i64 tonnes); // from the yard, then the legacy stock
+    // The horizon's part of a step that ran from `from` to now (step 13): the stages of the end, the
+    // stone's snapshots, the ending.
+    void reckon_horizon(GameSeconds from, std::vector<Event>& events);
+    void snapshot(Moment m);
 };
 
 } // namespace ucbid::sim

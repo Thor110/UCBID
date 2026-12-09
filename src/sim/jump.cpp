@@ -30,6 +30,11 @@ Jump::Outcome Jump::run(World& world, usize max_steps, JumpStopsOn stops, std::v
         const GameSeconds len = next_step();
         world.step(len, events, jobs);
         done_ += len;
+        if (world.ending() != Ending::None) { // the game is over: nothing more to run
+            for (usize i = before; i < events.size(); ++i)
+                if (stop_event && events[i].kind == EventKind::Critical) *stop_event = events[i];
+            return Outcome::Stopped;
+        }
         for (usize i = before; i < events.size(); ++i) {
             const EventKind k = events[i].kind;
             const bool stop = (stops == JumpStopsOn::Everything && k != EventKind::Notice) ||

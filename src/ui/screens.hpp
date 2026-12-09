@@ -152,6 +152,7 @@ private:
     float draw_master_plan(const UiInput& in, float x, float w, float h, DrawList& out); // its right edge, or 0
     void draw_rings(const view::Frame& f, DrawList& out) const;
     float draw_architecture(const UiInput& in, float x, float w, float h, DrawList& out); // its right edge, or 0
+    float draw_scoreboard(const UiInput& in, float x, float w, float h, DrawList& out);   // its right edge, or 0
     const gen::Building& building_shown();
     const gen::Track* track(u8 arc, u8 from); // worked out once, from the Earth anchor; null without it
     u32 propose_line(u8 arc, u8 from);
@@ -252,6 +253,12 @@ private:
     planet::CellId people_cell_ = planet::kNoCell; // the place they were shown for
     bool tutorial_open_ = true;             // the tutorial (T)
     u8 site_shown_ = 0;                     // the site under discussion in the opening debate
+    int horizon_pick_ = 0;                  // and the horizon chosen with it, of sim::horizon_presets()
+    bool score_open_ = false;               // the scoreboard and the time-lapse (L)
+    bool ending_shown_ = false;             // the ending has opened the scoreboard once
+    i64 lapse_at_ = -1;                     // the snapshot shown, by index; -1: the latest
+    bool lapse_playing_ = false;
+    i64 lapse_ms_ = 0;                      // real time since the shown snapshot came up
     u8 centre_site_ = 0;                    // the site centre_ was worked out for
     std::map<u8, std::string> site_rock_;
     gen::Spoil pit_spoil_;

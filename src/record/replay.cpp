@@ -42,6 +42,16 @@ bool Session::choose_site(u8 site) {
     return true;
 }
 
+bool Session::set_horizon_years(i64 years) {
+    if (years < 1 || years > sim::kLongestHorizon / kYear || !world_.set_horizon(years * kYear)) return false;
+    Entry e;
+    e.time = world_.time();
+    e.verb = Verb::Horizon;
+    e.a = years;
+    log_.entries.push_back(std::move(e));
+    return true;
+}
+
 u32 Session::propose(const civic::PitDraft& draft, const civic::PitFacts& facts) {
     const u32 id = world_.propose(draft, facts);
     if (!id) return 0;
@@ -185,6 +195,10 @@ std::optional<Session> Session::replay(const DecisionLog& log, std::string* erro
                 return fail("the site chosen at " + std::to_string(e.time) + " is not possible in this world");
             break;
         }
+        case Verb::Horizon:
+            if (!s.set_horizon_years(e.a))
+                return fail("the horizon set at " + std::to_string(e.time) + " is not possible in this world");
+            break;
         case Verb::Withdraw:
             if (!s.withdraw(static_cast<u32>(e.a)))
                 return fail("a withdrawal at " + std::to_string(e.time) + " is not possible in this world");

@@ -19,7 +19,7 @@ tree lie the exit vectors of the OLAP Initiative, the idea the game grew from.
 
 ## Status
 
-Roadmap steps 2 to 12 are built: the skeleton (the module layout, the deterministic core, the clock,
+Roadmap steps 2 to 13 are built: the skeleton (the module layout, the deterministic core, the clock,
 the long jump, saves and replay, the settings and controls screens, CI on three systems), the globe
 (H3's hexagons, the camera on the mouse and keys, day and night from the Sun, the opening and the
 menu's turning Earth), and the baker's first data: the real Earth's heights, sea depths, countries
@@ -41,7 +41,9 @@ the OLAP grid laid on the globe in whole numbers, its 13 land stations where the
 the maglev ring lines along it, their routes worked out over the real Earth, built station by station
 towards the first line round the planet; and the first architecture: buildings grown by shape
 grammars from their brief and seed (terrace housing, a vaulted cavern hall, a maglev station) in
-board-marked concrete, rock, glass and light, with the terrace blocks lining the pit's berms. See
+board-marked concrete, rock, glass and light, with the terrace blocks lining the pit's berms; and the horizon: the Sun brightening on its real curve,
+the stages of the end, the game won as the Long Wait or lost, and the scoreboard, opened by the
+whole reign's time-lapse from the snapshot stone. See
 **[docs/BUILDING.md](docs/BUILDING.md)** to build it.
 
 - **[docs/DESIGN.md](docs/DESIGN.md)**: the design document.

@@ -117,12 +117,12 @@ the roadmap step that built it).
 | 5.1 | The game can be lost | Edward, 9 Dec 2026 | designed (§5) |
 | 5.2 | A timer to the end of habitability; the score is the share of humanity saved | Edward, 9 Dec 2026 | designed (§5) |
 | 5.3 | The timer based on reality, 500 million years if nothing better | Edward, 9 Dec 2026 | designed (§5.1): 500 Myr is a real stage (most land plants fail) |
-| 5.4 | The horizon adjustable in steps of 0.5 billion years, up to 2 billion at most | Edward, 9 Dec 2026 | designed (§5) |
+| 5.4 | The horizon adjustable in steps of 0.5 billion years, up to 2 billion at most | Edward, 9 Dec 2026 | designed (§5); **built** (step 13, 9 Dec 2026: chosen in the opening debate, logged and replayed) |
 | 5.5 | "2 billion years is when the Sun swallows the Earth" | Edward, 9 Dec 2026 | finding: no; the Sun's red-giant tip, when the Earth may be swallowed, is about 7.6 billion years away (Schröder & Smith 2008). 2 billion years is still a good maximum: past every estimate for surface life |
 | 5.6 | The Long Wait: if Departure isn't possible, a quieter, rather sad ending where humanity at least has a habitat to wait for the end in | Edward, 9 Dec 2026 | designed (§5) |
 | 5.7 | Departure with all of humanity as the true end-game, if real-world technology allows it | Edward, 9 Dec 2026 | designed (§5, §15.6) |
 | 5.8 | Departure as a secret ending: the lore gives the goal away, but whether it can be done stays unknown to new players until they try and succeed | Edward, 9 Dec 2026 | designed (§5) |
-| 5.10 | The end of the game is a scoreboard: lives saved, resources used, time survived and more | Edward, 9 Dec 2026 | designed (§5) |
+| 5.10 | The end of the game is a scoreboard: lives saved, resources used, time survived and more | Edward, 9 Dec 2026 | designed (§5); **built** in part (step 13, 9 Dec 2026: the scoreboard on L and at the end, with the Lost and Long Wait endings; trust and the other endings to come) |
 | 5.11 | The likely end for most or all players is the Long Wait, death by the Sun, lived out in a hospitable world rather than fighting for scraps while slowly boiled alive | Edward, 9 Dec 2026 | designed (§5, §15.6) |
 | 5.12 | Why this exists: to convince humanity to set this as its long-term goal | Edward, 9 Dec 2026 | the purpose (DESIGN §2) |
 | 5.13 | Col-lapse: the alternative to the OLAP Initiative, humanity waiting out the Sun's end across colonies on Earth, the Moon, Mars, other moons, stations and mining ships, each generation wondering if it will be the last | Edward, *Col-lapse* (a short, drafted for OLAP) | revised by 5.14 |
@@ -168,9 +168,9 @@ the roadmap step that built it).
 | 6.31 | The Long Wait may outlast the surface's end: a sealed civilisation with fusion and heat pumps might hold on far beyond it | Claude, 9 Dec 2026 | open: for the simulation to answer |
 | 6.26 | Real, powerful engines for every step: to space, across to the asteroids, bringing them into position, returning in reusable ships; the time each journey takes | Edward, 9 Dec 2026 | designed (§15.6) |
 | 6.32 | Colony ships that leave most of humanity behind, suggested by the player or others; a tough decision that could cause civil war across the globe | Edward, 9 Dec 2026 | proposed (§15.8): the Lifeboats; unrest modelled in the simulation, not as battles; the AI uses no force |
-| 6.33 | The snapshot stone: the temple-like stone floor from *Time-lapse*, with sockets for the tripod, as the First Centre's founding stone, from which a snapshot is taken every generation and at every great moment | Edward, *Time-lapse* (2025) and its moodboard; 9 Dec 2026 | proposed (§17.3) |
-| 6.34 | The crowds at the snapshots thin out over the generations until one caretaker is left, mirroring the loss of communal effort | Edward, *Time-lapse* moodboard | proposed (§17.3): the crowd drawn from population, wellbeing and trust, so it may also grow |
-| 6.35 | The whole reign's time-lapse played at the start of the scoreboard | Claude, 9 Dec 2026 | proposed (§17.3) |
+| 6.33 | The snapshot stone: the temple-like stone floor from *Time-lapse*, with sockets for the tripod, as the First Centre's founding stone, from which a snapshot is taken every generation and at every great moment | Edward, *Time-lapse* (2025) and its moodboard; 9 Dec 2026 | proposed (§17.3); **built** (step 13, 9 Dec 2026: the stone laid at the tutorial's end, a snapshot every generation and at great moments, drawn procedurally) |
+| 6.34 | The crowds at the snapshots thin out over the generations until one caretaker is left, mirroring the loss of communal effort | Edward, *Time-lapse* moodboard | proposed (§17.3): the crowd drawn from population, wellbeing and trust, so it may also grow; **built** (step 13, 9 Dec 2026: from the First Centre's people and their dividend, down to a caretaker in a suit; trust to come) |
+| 6.35 | The whole reign's time-lapse played at the start of the scoreboard | Claude, 9 Dec 2026 | proposed (§17.3); **built** (step 13, 9 Dec 2026: the time-lapse heads the scoreboard, to play or step through) |
 | 6.36 | The drafts of *Time-lapse* and *Col-lapse* among the Founder's papers | Claude, 9 Dec 2026 | proposed (§15.7) |
 | 6.37 | *Time-lapse*'s closing words ("they said that it mattered, that we could make everything happen… that now… it's up to you") as the last line of the game | Edward, *Time-lapse* moodboard | idea |
 | 6.38 | A snapshot stone at each of the 26 junctions, later | Claude, 9 Dec 2026 | open (DESIGN §22) |

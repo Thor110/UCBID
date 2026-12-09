@@ -23,7 +23,8 @@
 // draft and the AI's figures for it, so the log replays without the Earth anchor; what the committees
 // make of it follows from those, the seed and the time. "site" (step 9) is where the First Centre starts,
 // chosen in the opening debate, by its id in civic::sites(). A ring line (step 11) carries
-// its arc of the OLAP grid and the AI's figures for it (civic::line_to_text), like the pit.
+// its arc of the OLAP grid and the AI's figures for it (civic::line_to_text), like the pit. "horizon"
+// (step 13) is the game's horizon in whole years, set at the start: "@0 horizon 1000000000".
 #pragma once
 
 #include "core/seed.hpp"
@@ -34,12 +35,13 @@
 
 namespace ucbid::record {
 
-enum class Verb { Note, Transfer, Jump, Propose, Withdraw, Site, End };
+enum class Verb { Note, Transfer, Jump, Propose, Withdraw, Site, Horizon, End };
 
 struct Entry {
     GameSeconds time = 0;
     Verb verb = Verb::Note;
     i64 a = 0, b = 0, c = 0; // transfer: from, to, people. jump: requested, ran. propose, withdraw: the id.
+                             // horizon: its years.
     std::string text;        // note: the text. propose: the pit's draft and its figures (civic::pit_to_text),
                              // or another work's kind ("kind=grid_tie"). site: the site's id.
 };

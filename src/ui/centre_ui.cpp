@@ -41,7 +41,10 @@ std::string pace_text(i64 pace) {
     return buf;
 }
 
-std::string date_text(GameSeconds t) { return format_game_time(t).substr(0, 10); }
+std::string date_text(GameSeconds t) {
+    const std::string s = format_game_time(t);
+    return s.rfind("year ", 0) == 0 ? s : s.substr(0, 10); // a date, or past 10,000 years in, the year alone
+}
 
 namespace {
 

@@ -35,6 +35,7 @@ u32 propose(Session& s, const char* text) {
 Session standard_scenario(JobSystem* jobs) {
     Session s(kScenarioSeed, kScenarioRegions, jobs);
     s.choose_site(civic::kDefaultSite); // the opening debate settled on Kymenlaakso (step 9)
+    s.set_horizon_years(1'000'000'000); // and the horizon on a billion years (step 13)
     s.note("the standard scenario begins");
     s.tick(600);                      // ten hours
     s.transfer(3, 5, 250000);         // people moved between regions

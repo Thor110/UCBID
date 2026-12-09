@@ -28,6 +28,8 @@ public:
     bool transfer(i32 from, i32 to, i64 people);
     // Where the First Centre starts (step 9): one of civic::sites(), before anything is proposed.
     bool choose_site(u8 site);
+    // The horizon (step 13), in whole years: at the start, before anything is proposed.
+    bool set_horizon_years(i64 years);
     // The First Centre's pit put to the committees (step 7): its id, or 0 if refused.
     u32 propose(const civic::PitDraft& draft, const civic::PitFacts& facts);
     // Another work put to the committees (step 8), logged as "kind=sea_loop": its id, or 0 if refused.

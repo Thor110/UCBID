@@ -60,6 +60,11 @@ void Interface::set_session(record::Session* session) {
     people_open_ = false;
     plan_open_ = false;
     arch_open_ = false;
+    score_open_ = false;
+    ending_shown_ = false;
+    horizon_pick_ = 0;
+    lapse_at_ = -1;
+    lapse_playing_ = false;
     tutorial_open_ = true;
     site_shown_ = civic::kDefaultSite;
     centre_tried_ = false; // the First Centre is where this game's site is
@@ -438,6 +443,10 @@ void Interface::game_actions(const UiInput& in, UiRequests& req) {
             case Action::MasterPlan:
             case Action::View10: plan_open_ = !plan_open_; break;
             case Action::Architecture: arch_open_ = !arch_open_; break;
+            case Action::Ledger:
+                score_open_ = !score_open_;
+                lapse_at_ = -1;
+                break;
             case Action::Tutorial: tutorial_open_ = !tutorial_open_; break;
             case Action::Menu:
                 if (cut_away_) {
@@ -448,6 +457,8 @@ void Interface::game_actions(const UiInput& in, UiRequests& req) {
                     flows_open_ = false;
                 } else if (people_open_) {
                     people_open_ = false;
+                } else if (score_open_) {
+                    score_open_ = false;
                 } else if (arch_open_) {
                     arch_open_ = false;
                 } else if (plan_open_) {
@@ -613,11 +624,19 @@ void Interface::game_screen(const UiInput& in, float w, float h, DrawList& out, 
 
     draw_centre_label(scene_.frame(w, h), out);
     draw_rings(scene_.frame(w, h), out);
+    // the ending opens the scoreboard, once (step 13)
+    if (session_ && session_->world().ending() != sim::Ending::None && !ending_shown_) {
+        ending_shown_ = true;
+        score_open_ = true;
+        lapse_at_ = -1;
+        status(std::string("The game is over: ") + sim::ending_name(session_->world().ending()));
+    }
     left_panel_ = debating() ? draw_site_debate(in, w, h, out) : draw_first_centre(in, w, h, out);
     if (const float right = draw_flows(in, left_panel_ > 0 ? left_panel_ + g * 0.6f : g, w, h, out); right > 0) left_panel_ = right;
     if (const float right = draw_people(in, left_panel_ > 0 ? left_panel_ + g * 0.6f : g, w, h, out); right > 0) left_panel_ = right;
     if (const float right = draw_master_plan(in, left_panel_ > 0 ? left_panel_ + g * 0.6f : g, w, h, out); right > 0) left_panel_ = right;
     if (const float right = draw_architecture(in, left_panel_ > 0 ? left_panel_ + g * 0.6f : g, w, h, out); right > 0) left_panel_ = right;
+    if (const float right = draw_scoreboard(in, left_panel_ > 0 ? left_panel_ + g * 0.6f : g, w, h, out); right > 0) left_panel_ = right;
     draw_globe_hud(in, w, h, out);
     draw_cut_away(in, w, h, out);
     draw_legend(w, h, out);
@@ -626,7 +645,7 @@ void Interface::game_screen(const UiInput& in, float w, float h, DrawList& out, 
     {
         // the keys, as many as fit, the most needed first
         static const char* kHints[] = {"Space pause", "0-9 speed",  "J jump",     "G First Centre", "P proposals",
-                                       "B flows",     "H people",   "M plan",     "K buildings", "T tutorial",     "Esc menu",
+                                       "B flows",     "H people",   "M plan",     "K buildings", "L scoreboard", "T tutorial",     "Esc menu",
                                        "Drag turn",   "Wheel zoom", "WASD move",  "Home globe",     "V views",
                                        "C cut-away",  "F5 save"};
         std::string line;

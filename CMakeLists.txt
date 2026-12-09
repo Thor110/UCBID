@@ -55,7 +55,9 @@ ucbid_module(sim
     src/sim/jump.cpp
     src/sim/tutorial.cpp
     src/sim/people.cpp
-    src/sim/dividend.cpp)
+    src/sim/dividend.cpp
+    src/sim/horizon.cpp
+    src/sim/score.cpp)
 target_link_libraries(ucbid_sim PUBLIC ucbid_core ucbid_planet ucbid_civic)
 
 ucbid_module(civic
@@ -95,6 +97,7 @@ ucbid_module(ui
     src/ui/flows_ui.cpp
     src/ui/people_ui.cpp
     src/ui/architecture_ui.cpp
+    src/ui/scoreboard_ui.cpp
     src/ui/plan_ui.cpp
     src/ui/site_ui.cpp
     src/ui/tutorial_ui.cpp

@@ -46,7 +46,11 @@ const std::string& Interface::site_rock(u8 site) {
 }
 
 void Interface::choose_site(u8 site) {
-    if (!session_ || !session_->choose_site(site)) return;
+    if (!session_) return;
+    // the horizon chosen with it (step 13), logged first; the default needs no entry
+    const GameSeconds horizon = sim::horizon_presets()[static_cast<usize>(horizon_pick_)];
+    if (horizon != session_->world().horizon() && !session_->set_horizon_years(horizon / kYear)) return;
+    if (!session_->choose_site(site)) return;
     const civic::SiteInfo& s = civic::site_info(site);
     status("The committees agree: the First Centre starts at " + std::string(s.place) +
            (s.difficulty.empty() ? std::string(".") : " (" + std::string(s.difficulty) + ")."));
@@ -112,6 +116,17 @@ float Interface::draw_site_debate(const UiInput& in, float w, float h, DrawList&
         p.para(std::string(a.for_it ? "For" : "Against") + ", " + std::string(t.name) + ": " + a.text,
                a.for_it ? pal::kTeal : pal::kAmber, 1);
     }
+    // the horizon (step 13, §5)
+    p.gap();
+    p.heading("The horizon", "how long the planet stays habitable", pal::kDim);
+    p.choices("Years", {"500 million", "1 billion", "1.5 billion", "2 billion"}, horizon_pick_,
+              [this](int k) { horizon_pick_ = k; });
+    p.para(horizon_pick_ == 0 ? "The default: the end of the world as a place to grow food in the open, when most land "
+                                "plants fail at the surface (the first stage of the end)."
+                              : "The stages of the end come in the game, on their own times: the plants fail at 500 "
+                                "million years, the oxygen-rich air ends at 1.08 billion, the oceans go at 1.1 billion, "
+                                "the biosphere at 1.2.",
+           pal::kDim);
     p.gap();
     p.buttons({{"Start here", true, [this] { choose_site(site_shown_); }, true},
                {"Let the committees choose (random)", true,

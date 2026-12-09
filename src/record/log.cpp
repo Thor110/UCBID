@@ -13,6 +13,7 @@ const char* verb_name(Verb v) {
     case Verb::Propose: return "propose";
     case Verb::Withdraw: return "withdraw";
     case Verb::Site: return "site";
+    case Verb::Horizon: return "horizon";
     case Verb::End: return "end";
     }
     return "?";
@@ -41,6 +42,7 @@ std::string DecisionLog::to_text() const {
         case Verb::Propose: s += " " + std::to_string(e.a) + " " + e.text; break;
         case Verb::Withdraw: s += " " + std::to_string(e.a); break;
         case Verb::Site: s += " " + e.text; break;
+        case Verb::Horizon: s += " " + std::to_string(e.a); break;
         case Verb::End: break;
         }
         s += "\n";
@@ -112,6 +114,9 @@ bool DecisionLog::parse(const std::string& text, DecisionLog& out, std::string* 
                 e.verb = Verb::Site;
                 if (words.size() != 3) return fail(error, ln, "site needs: the site's id");
                 e.text = std::string(words[2]);
+            } else if (verb == "horizon") {
+                e.verb = Verb::Horizon;
+                if (words.size() != 3 || !num(2, e.a) || e.a < 1) return fail(error, ln, "horizon needs: its years");
             } else if (verb == "end") {
                 e.verb = Verb::End;
             } else {

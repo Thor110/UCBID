@@ -895,10 +895,16 @@ TEST("pit", "the game: the draft put to the committees, the card, waiting, the p
     frame();
     // the opening debate: where the First Centre starts (the easy site, shown first)
     CHECK(shown("Where the First Centre starts") != nullptr);
+    // and the horizon (step 13): a billion years, logged before the site
+    CHECK(shown("The horizon") != nullptr);
+    click("1 billion");
+    CHECK(shown("oxygen-rich air ends") != nullptr);
     click("Start here");
     CHECK(session.world().site_chosen());
     CHECK_EQ(int{session.world().site_index()}, int{civic::kDefaultSite});
     CHECK(session.log().entries.back().verb == record::Verb::Site);
+    CHECK(session.log().entries.size() >= 2 && session.log().entries[session.log().entries.size() - 2].verb == record::Verb::Horizon);
+    CHECK_EQ(session.world().horizon(), kYear * 1'000'000'000);
     CHECK(shown("Where the First Centre starts") == nullptr);
     // no proposals yet: P shows an empty card
     in.pressed = {"P"};

@@ -1,5 +1,7 @@
 #include "sim/world.hpp"
 
+#include "sim/dividend.hpp"
+
 #include "core/random.hpp"
 
 #include <algorithm>
@@ -33,6 +35,7 @@ World World::create(Seed seed, i32 region_count) {
         g.cohorts = Cohorts::start(g.population, 0, seed.child("cohorts").child(static_cast<u64>(r)));
     }
     w.standing_ = civic::starting_standing(seed);
+    w.first_population_ = w.total_population();
     // the old cities' stock (§11.3): a person's share of each material, region by region, more or less
     w.legacy_.resize(static_cast<usize>(region_count));
     for (i32 r = 0; r < region_count; ++r) {
@@ -54,10 +57,13 @@ i64 World::total_population() const {
 }
 
 void World::step(GameSeconds dt, std::vector<Event>& events, JobSystem* jobs) {
+    if (dt <= 0 || ending_ != Ending::None) return;
+    dt = std::min(dt, horizon_ - time_); // the game ends at the horizon, not past it
     if (dt <= 0) return;
     const Fixed years = Fixed::ratio(dt, kYear);
     const Seed step_seed = seed_.child("step").child(steps_);
     std::vector<std::vector<Event>> found(regions_.size());
+    std::vector<i64> disaster_lost(regions_.size(), 0);
 
     auto one = [&](usize i) {
         Region& g = regions_[i];
@@ -75,6 +81,7 @@ void World::step(GameSeconds dt, std::vector<Event>& events, JobSystem* jobs) {
             const i64 people = lost.scale(g.population);
             g.cohorts.take(people, g.population); // of every age
             g.population -= people;
+            disaster_lost[i] = people;
             Event e;
             e.time = time_ + dt;
             e.kind = lost >= Fixed::ratio(25, 100) ? EventKind::Critical : EventKind::Warning;
@@ -89,14 +96,103 @@ void World::step(GameSeconds dt, std::vector<Event>& events, JobSystem* jobs) {
 
     for (auto& list : found)
         for (auto& e : list) events.push_back(std::move(e));
+    for (i64 n : disaster_lost) lost_[static_cast<usize>(Loss::Disasters)] += n;
     site_.cohorts.advance(time_, time_ + dt, site_.residents, site_.residents);
     advance_works(time_ + dt, events);
+    const GameSeconds from = time_;
     time_ += dt;
     ++steps_;
+    reckon_horizon(from, events);
+}
+
+bool World::set_horizon(GameSeconds horizon) {
+    if (!proposals_.empty() || ending_ != Ending::None) return false;
+    if (horizon < kYear || horizon > kLongestHorizon || horizon <= time_) return false;
+    horizon_ = horizon;
+    return true;
+}
+
+void World::snapshot(Moment m) {
+    Snapshot s;
+    s.time = time_;
+    s.moment = m;
+    s.stage = stages_passed_;
+    s.ground = stages_passed_ == 0 ? Ground::Green : stages_passed_ == 1 ? Ground::Failing : stages_passed_ == 2 ? Ground::Dead : Ground::Dry;
+    s.brightness_ppm = sun_ppm();
+    s.residents = site_.residents;
+    s.population = total_population() + site_.residents;
+    s.wellbeing = site_.residents > 0 ? centre_dividend(*this).total() : 0;
+    s.crowd = crowd_for(s.residents, s.wellbeing, s.population);
+    snapshots_.push_back(s);
+    thin_snapshots(snapshots_);
+}
+
+void World::reckon_horizon(GameSeconds from, std::vector<Event>& events) {
+    // the stone, laid when the First Centre first keeps its people on its own loops
+    const bool stone = site_.sustained_at >= 0;
+    if (stone && snapshots_.empty()) snapshot(Moment::Founding);
+    // the stages of the end (§5.1), each at its time: what the surface can carry falls, and those it can
+    // no longer carry are lost
+    while (stages_passed_ < end_stages().size() && time_ >= end_stages()[stages_passed_].years * kYear) {
+        const EndStage& st = end_stages()[stages_passed_];
+        i64 gone = 0;
+        for (Region& g : regions_) {
+            g.capacity = g.capacity * st.surface_left_pct / 100;
+            if (g.population > g.capacity) {
+                const i64 n = g.population - g.capacity;
+                g.cohorts.take(n, g.population);
+                g.population -= n;
+                gone += n;
+            }
+        }
+        lost_[static_cast<usize>(Loss::Stages)] += gone;
+        ++stages_passed_;
+        events.push_back({time_, EventKind::Critical, -1,
+                          std::string(st.title) + ": " + st.text + (gone > 0 ? "; " + group_thousands(gone) + " lost at the surface" : "")});
+        if (stone) snapshot(Moment::Stage);
+    }
+    if (stone) {
+        if (site_.round_at > from && site_.round_at <= time_) snapshot(Moment::Round);
+        // a generation's snapshot: one a step at most, however long the step
+        const i64 gens = (time_ - site_.sustained_at) / kGeneration;
+        if (gens > generations_) {
+            generations_ = gens;
+            snapshot(Moment::Generation);
+        }
+        // the First Centre standing empty
+        if (site_.residents == 0 && !habitat_empty_) {
+            habitat_empty_ = true;
+            events.push_back({time_, EventKind::Critical, -1,
+                              "The First Centre stands empty: no habitat keeps anyone now. Unless one does by the horizon, "
+                              "humanity has nowhere to wait"});
+            snapshot(Moment::Lost);
+        } else if (site_.residents > 0) {
+            habitat_empty_ = false;
+        }
+    }
+    // the ending
+    const i64 alive = total_population() + site_.residents;
+    if (alive <= 0) {
+        ending_ = Ending::Lost;
+    } else if (time_ >= horizon_) {
+        lost_[static_cast<usize>(Loss::Stayed)] += total_population();
+        ending_ = sustained_people() > 0 ? Ending::LongWait : Ending::Lost;
+    }
+    if (ending_ != Ending::None) {
+        ended_at_ = time_;
+        std::string text = alive <= 0 ? "Humanity has died out. The game is lost"
+                           : ending_ == Ending::LongWait
+                               ? "The horizon: " + group_thousands(sustained_people()) +
+                                     " people wait out the end underground, in habitats that keep themselves. The Long Wait"
+                               : "The horizon: no habitat keeps anyone, and the " + group_thousands(total_population()) +
+                                     " people at the surface have nowhere to go. The game is lost";
+        events.push_back({time_, EventKind::Critical, -1, std::move(text)});
+        if (stone) snapshot(Moment::Ending);
+    }
 }
 
 bool World::choose_site(u8 site) {
-    if (site >= civic::sites().size() || site_chosen_ || !proposals_.empty()) return false;
+    if (site >= civic::sites().size() || site_chosen_ || !proposals_.empty() || ending_ != Ending::None) return false;
     site_index_ = site;
     site_chosen_ = true;
     return true;
@@ -104,7 +200,7 @@ bool World::choose_site(u8 site) {
 
 bool World::transfer(i32 from, i32 to, i64 people) {
     const auto n = static_cast<i32>(regions_.size());
-    if (from < 0 || to < 0 || from >= n || to >= n || from == to || people < 0) return false;
+    if (from < 0 || to < 0 || from >= n || to >= n || from == to || people < 0 || ending_ != Ending::None) return false;
     Region& a = regions_[static_cast<usize>(from)];
     if (people > a.population) return false;
     Region& b = regions_[static_cast<usize>(to)];
@@ -171,7 +267,7 @@ void World::file(civic::Proposal p) {
 }
 
 u32 World::propose(const civic::PitDraft& d, const civic::PitFacts& f) {
-    if (open_proposal(Work::Pit)) return 0;
+    if (open_proposal(Work::Pit) || ending_ != Ending::None) return 0; // the game over, nothing more is put
     if (d.radius_m < 500 || d.radius_m > 20000 || d.depth_m < 50 || d.depth_m > 5000 || d.overall_deg < 20 ||
         d.overall_deg > 70 || d.pace_tpy <= 0 || f.tonnes <= 0 || f.tonnes_by_100m.empty())
         return 0;
@@ -216,6 +312,7 @@ i32 World::terrace_levels() const {
 }
 
 bool World::can_propose(Work kind) const {
+    if (ending_ != Ending::None) return false;
     if (kind == Work::RingLine) return works_count(Work::Tunnel) > 0; // the first maglev link is its start
     if (kind == Work::Pit || kind >= Work::Count || open_proposal(kind)) return false;
     if (works_count(kind) >= civic::work_info(kind).most) return false;
@@ -282,7 +379,7 @@ u32 World::propose_line(const civic::LineFacts& f) {
 }
 
 bool World::withdraw(u32 id) {
-    if (id == 0 || id > proposals_.size()) return false;
+    if (id == 0 || id > proposals_.size() || ending_ != Ending::None) return false;
     civic::Proposal& p = proposals_[id - 1];
     if (!civic::stage_open(p.stage)) return false;
     p.stage = Stage::Withdrawn;
@@ -792,6 +889,14 @@ u64 World::state_hash() const {
     h.add(site_.sustained_at);
     h.add(site_.line_spoil_t).add(site_.round_at);
     for (i64 c : site_.carry) h.add(c);
+    // the horizon (step 13)
+    h.add(horizon_).add(u64{stages_passed_}).add(u64{static_cast<u8>(ending_)}).add(ended_at_);
+    for (i64 n : lost_) h.add(n);
+    h.add(first_population_).add(generations_).add(u64{habitat_empty_}).add(static_cast<u64>(snapshots_.size()));
+    for (const Snapshot& sn : snapshots_) {
+        h.add(sn.time).add(u64{static_cast<u8>(sn.moment)}).add(u64{sn.stage}).add(u64{static_cast<u8>(sn.ground)});
+        h.add(sn.brightness_ppm).add(sn.population).add(sn.residents).add(static_cast<i64>(sn.wellbeing)).add(static_cast<i64>(sn.crowd));
+    }
     return h.digest();
 }
 

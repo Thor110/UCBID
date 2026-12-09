@@ -4,7 +4,7 @@
 the player, as Earth's planning AI, turns a unified Earth into one underground civilisation, and
 puts every planned work to the committees of Earth before it is built.*
 
-**Concept by Edward James Gordon.** Draft 26, 9 December 2026. C++20 and SDL3, the same foundation
+**Concept by Edward James Gordon.** Draft 27, 9 December 2026. C++20 and SDL3, the same foundation
 as the Potentia projects. A state space of its own, complete in itself; Sieve is an optional
 attachment, never a dependency (§16.5).
 
@@ -1407,7 +1407,7 @@ Defaults, all rebindable:
 | The master plan: the OLAP grid and the ring lines | M |
 | Architecture: the shape grammars | K |
 | The tutorial | T |
-| The orbit ledger and the scoreboard so far | L |
+| The orbit ledger and the scoreboard so far, with the time-lapse | L |
 | The decision log | O |
 | Quick save / quick load | F5 / F9 |
 | Screenshot | F12 |
@@ -1824,6 +1824,45 @@ Each step finished before the next, unless said.
     them with the renderer's lighting.*
 13. **The horizon**: epoch time, the Sun's brightening, events, winning and losing, the score, the
     snapshot stone and the time-lapse (§17.3).
+
+    *Built, 9 December 2026. **The horizon** (`sim/horizon`): set in the opening debate with the site
+    (500 million years, the default, to 2 billion in steps of half; any number of years from one to
+    two billion through the log), logged as `horizon` before anything is proposed, and replayed. **The
+    Sun** brightens on Gough's curve, in whole millionths of today's: 1.107 times at 1.1 billion years,
+    1.21 at 2 billion. **The stages of the end** (§5.1) come at their own times whatever the horizon:
+    the plants fail at 500 million years (the surface can carry a quarter of what it could), the
+    oxygen-rich air ends at 1.08 billion (the surface can carry no one), the oceans go at 1.1 billion,
+    the biosphere at 1.2; each a critical event, the people the surface can no longer carry lost to
+    it. **The endings**: the game ends at the horizon (a step that would pass it stops there), as *the
+    Long Wait* if anyone lives in a habitat that keeps itself (the First Centre, once it has kept its
+    first people on its own loops), the people still at the surface counted as lost, as those who
+    stayed; otherwise, and whenever humanity dies out, it is *Lost*. Once over, the world moves no
+    more, nothing more can be put or moved, and a jump stops; a critical event says so. The First
+    Centre standing empty after it kept its people is a critical event of its own. **The snapshot
+    stone** (§17.3): laid when the First Centre first keeps its people on its own loops, the tutorial's
+    end; from then a snapshot every generation (25 years; one a step at most, however long the step)
+    and at every great moment (the first line round the planet, each stage of the end, the First
+    Centre standing empty, the end). A snapshot is a few numbers kept in the world: when and why, the
+    stages passed and so the ground round the stone (green, failing, dead, dry), the Sun's brightness,
+    humanity's number, the First Centre's people and their dividend, and the crowd at the stone, drawn
+    from them (one in 150 of its people, as many again as they are well, at most 400; a lone caretaker
+    in a suit once no one lives there; no one once humanity is gone). Past 1,024 snapshots every other
+    generation's is let go, never a great moment's, so any game keeps a time-lapse of about that size.
+    **The scoreboard** (`sim/score`, L, and by itself at the end): the time-lapse first, the stone
+    drawn from its parts (the emblem of the Earth in a gear at the centre, concentric rings, the six
+    tripod circles, a star chart and pictographs from the seed, the degrees round the edge) under a sky
+    as bright as the Sun was, with the crowd round it and the camera on its tripod, played (the whole
+    lapse in about half a minute) or stepped through; then the population over the game (each tenfold
+    of years the same width, the point under the pointer read out); then the ending, the time survived,
+    the lives saved and their share of all alive, the lives lost and to what, the rock dug, what was
+    recovered and composted, the old cities' stock drawn and left, the grid's arcs in service, the Sun,
+    the stages passed and the next. The standard scenario sets a horizon of a billion years. As things
+    stand the legacy uranium is spent within a few centuries and the First Centre has no power of its
+    own, so a long game ends Lost; and the stand-in regions' disasters, rolled once a step, make the
+    losses to them at million-year steps a stand-in's too. Still to come: power that outlasts the
+    legacy grid; the other endings (§15) and the Col-lapse cutscene (§5); the trust on the scoreboard
+    (step 14); real events from hazard data in place of the stand-in's disasters; the snapshot
+    interval as a setting; the stone in the world, at the pit's rim.*
 14. **The full committee set, the General Meeting, trust.**
 15. **Random planets**: the same pipeline, without an anchor.
 16. **The OLAP end-game**: flywheels, alignment, accelerators, the orbit, the Founder's papers.
