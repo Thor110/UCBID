@@ -4,7 +4,7 @@
 the player, as Earth's planning AI, turns a unified Earth into one underground civilisation, and
 puts every planned work to the committees of Earth before it is built.*
 
-**Concept by Edward James Gordon.** Draft 2, 9 December 2026. C++20 and SDL3, the same foundation
+**Concept by Edward James Gordon.** Draft 3, 9 December 2026. C++20 and SDL3, the same foundation
 as the Potentia projects. A state space of its own, complete in itself; Sieve is an optional
 attachment, never a dependency (§16.5).
 
@@ -62,11 +62,10 @@ runs out, the score is the share of humanity that was saved.
 This is not only a game. It is a way of thinking a real plan through, without trusting that anyone
 will invent physics-breaking engines, or that they could evacuate everyone into space if they did:
 
-- **The long run.** The Sun grows brighter by roughly 1% every 110 million years. Published
-  estimates of when the Earth stops supporting complex surface life vary with the model: the end of
-  most plant photosynthesis at about 0.5 to 1 billion years from now, the loss of the oceans (a moist
-  or runaway greenhouse) at about 1 to 1.5 billion years. The game's timer is a setting (§5),
-  defaulting to Edward's 500 million years.
+- **The long run.** The Sun grows brighter by roughly 1% every 110 million years, and the surface
+  fails in stages, not all at once (§5.1). The first stage, most land plants failing, comes at about
+  500 million years in some models; the oceans go at about 1.1 billion. The game's timer is set from
+  these stages, defaulting to 500 million years.
 - **The medium run.** Asteroid and comet impacts, supervolcanic eruptions, nuclear winter, ice ages,
   pandemics, solar storms: each is survivable by a civilisation that already lives below the
   surface, with its own air, water, food and power.
@@ -127,8 +126,10 @@ The simulation should be truthful about all of this, and show where its numbers 
 ## 5. Winning, losing and the score
 
 - **The timer.** Every game has a **horizon**: the time from the start (2026 on Earth) to the end of
-  the planet's habitability. Presets: *500 million years* (the default), *1 billion*, *1.5 billion*,
-  and *custom*; on a generated planet, the horizon is worked out from its star and orbit.
+  the planet's habitability, set at setup in steps of half a billion years (0.5, 1, 1.5, 2), shifted
+  up or down, or typed in, up to **2 billion years** at most, which is past every estimate for life on
+  the surface. The default is **500 million years**, the first stage below (§5.1). On a generated
+  planet the stages are worked out from its star and orbit.
 - **The score: humanity saved.** At the horizon the game reports the **share of humanity then alive
   that lives in habitats able to go on sustaining themselves past it**: closed loops of air, water and
   food, power, and somewhere to put the heat. Alongside it: the population curve over the whole game,
@@ -138,8 +139,39 @@ The simulation should be truthful about all of this, and show where its numbers 
   - the habitats fail and cannot be recovered (no sustained habitat remains); or
   - the General Meeting dismisses the AI, and the player chose *dismissal ends the game* at the start.
     Otherwise a dismissed AI is succeeded by a new one, which inherits the log and a trust of zero.
-- **Bonus endings** come from the OLAP end-game (§15): a widened orbit that keeps the Earth
-  habitable past the horizon, colonies sent out, or the Earth itself leaving the solar system.
+- **The endings**, from the worst to the furthest (§15):
+
+  | Ending | How |
+  | --- | --- |
+  | **Lost** | humanity dies out, or no sustained habitat remains |
+  | **The Long Wait** | humanity reaches the horizon safe underground, and waits for the end there. The quiet, rather sad ending: at least humanity has a place to wait in, rather than boiling alive |
+  | **Widened Orbit** | steered gravity assists move the Earth out as the Sun brightens, and it stays habitable past the horizon (§15.5) |
+  | **Colonies** | the launch accelerators send part of humanity elsewhere; scored beside any other ending |
+  | **Departure: Everyone** | **the true end-game**: the Earth leaves the solar system, carrying all of humanity with it (§15.6) |
+
+  Every ending reports the score above. The aim the game holds up is the last one: the insane goal of
+  taking all of humanity along when it leaves the solar system.
+
+### 5.1 The stages of the end, from the literature
+
+The Sun's brightening is modelled on its real curve (Gough 1981, as in Potentia's OLAP simulation;
+it holds until the Sun leaves its main sequence, about 6 billion years from now),
+and the surface fails in stages. Each stage is both a setup preset for the horizon and an event in
+the simulation, whatever horizon is chosen: the stages before it happen during the game, and change
+it.
+
+| From now | Stage | Source | What changes underground |
+| --- | --- | --- | --- |
+| **~500 Myr** | most land plants (C3 photosynthesis, which includes most crops) fail at the surface, in some models | as cited by Ozaki & Reinhard (2021) | surface farming ends; the deep farms feed everyone, with their own CO₂ |
+| **~0.8–1.2 Gyr** | the biosphere's remaining lifespan, central estimate ~1.2 Gyr | 2026 review, *Biogeosciences* 23, 1199 | the surface is dead; the ecology archives are all that remain |
+| **1.08 ± 0.14 Gyr** | the oxygen-rich atmosphere ends | Ozaki & Reinhard (2021), *Nature Geoscience* | the habitats make all their own oxygen; surface air is no longer usable |
+| **~1.1 Gyr** | sunlight reaches 1.107× today's: the runaway greenhouse, and the oceans are lost | Kopparapu et al. (2014), with Gough (1981) | the deep-ocean heat sink goes (§11.5); radiators and heat pumps only |
+| **up to ~1.6–1.9 Gyr** | the latest estimates for plant survival, limited by temperature | Graham (2024), arXiv 2409.10714 | an *optimistic* preset |
+
+The default, 500 million years, is the first of these: the end of the world as a place to grow food
+in the open. At 2 billion years, the maximum, sunlight is about 1.21 times today's. (The Sun does not
+swallow the Earth then: that, if it happens at all, comes at the tip of its red-giant phase, about 7.6
+billion years from now, Schröder & Smith 2008.)
 
 ## 6. The opening: the First Centre
 
@@ -153,12 +185,54 @@ slope, it holds about 15 km³ of rock at 200 m deep (about 41 billion tonnes), 3
 humanity's material extraction today, of every kind, is of the order of 100 billion tonnes a year. So
 **the first lesson is the spoil**: where 40 billion tonnes of rock goes, and what it becomes.
 
-**The tutorial, step by step:**
+### 6.1 Where it starts
 
-1. **Choose the site.** Candidates are offered from the data: stable, ancient continental crust,
-   low seismic risk, dry ground, near water and a coast for heat, near legacy stock and power. The
-   committees' teams already disagree (§8.2). Optionally, the site is one of the OLAP grid's stations
-   (§15.1).
+**The committees of the world decide where to start.** In the story, the opening is their first
+debate, with the AI's analysis of every candidate put before them. In play, the site is the
+difficulty setting: each land station's difficulty is not scripted but **measured from the data**
+(water, the rock, distance to a deep-sea heat sink, legacy stock and infrastructure nearby, climate,
+seismic risk), so a harder start is harder for real reasons. Proposed (to be settled):
+
+| Difficulty | Site | Why |
+| --- | --- | --- |
+| **Easy** | southern Finland (the default) | the best rock, water everywhere, deep expertise, a sea close by |
+| **Normal** | Bloemfontein, South Africa | excellent rock (the Kaapvaal craton), but scarce water, and about 500 km from the sea |
+| **Hard** | the Central African Republic | the Congo craton, but more than 1,000 km from any sea, little infrastructure, and a long way from legacy stock |
+| **Very hard** | the Sahara, Mali and Mauritania | no water, extreme heat, far from the sea |
+| **Random** | any land station | the committees choose |
+
+Edward would start in Africa: there is a fitting symmetry in the great work beginning in the continent
+where humanity began.
+
+The OLAP grid's orientation on the globe is a setup option; the default is the orientation with the
+most stations on land, found by Potentia's grid search (seeded, so it is always the same answer):
+**13 of the 26 stations on land**. (The documents' own picture, with a quad-station on the North Pole,
+puts 6 on land.) Those 13, from Natural Earth's 1:110m land:
+
+| Station | Where | Notes for a First Centre |
+| --- | --- | --- |
+| **quad, 60.9° N 26.4° E** | **southern Finland, near Kouvola** | **the default.** The Fennoscandian Shield: granite and gneiss 1.6 to 1.9 billion years old (around Kouvola, the rapakivi granite of the Wiborg batholith), among the most stable rock on Earth, with little seismic risk. Finland already builds deep: Helsinki has an underground master plan, and Onkalo is the world's first deep repository for spent nuclear fuel. The Baltic is near but shallow, so the heat loop to the deep ocean is a long one. |
+| quad, 20.2° N 104.9° W | western Mexico, Jalisco | active margin, earthquakes and volcanoes |
+| dual, 59.3° N 126.7° E | Yakutia, Siberia | the Siberian craton, under permafrost |
+| dual, 22.0° N 6.4° W | Mali and Mauritania, Sahara | the West African craton; dry, far from the sea |
+| dual, 21.9° N 58.9° E | eastern Oman | close to the deep Arabian Sea for heat; a hot climate |
+| dual, 59.5° N 74.3° W | Nunavik, northern Quebec | the Canadian Shield; stable, remote |
+| dual, 0.1° S 116.2° E | Borneo, Kalimantan | rainforest, deep weathered ground |
+| dual, 29.1° S 26.2° E | Bloemfontein, South Africa | the Kaapvaal craton, home of the world's deepest mines |
+| dual, 0.1° N 63.8° W | the Amazon, Brazil | rainforest; the Ecology committee objects |
+| tri, 30.4° S 135.3° E | South Australia, near Lake Torrens | the Gawler craton; dry, stable, mineral-rich |
+| tri, 30.2° N 97.3° E | the Tibet–Yunnan border | high mountains, high seismic risk |
+| tri, 64.4° N 154.0° W | interior Alaska | permafrost, active faults |
+| tri, 6.1° N 26.3° E | the Central African Republic | the Congo craton |
+
+The game recomputes these from its own higher-resolution land data (§10.1), so a station near a
+coast may move between land and sea; the default is chosen to be well inland.
+
+### 6.2 The tutorial, step by step
+
+1. **The site.** The First Centre is always **one of the land-based intersections of the OLAP grid**
+   (§15.1, §6.1). There is a fixed default, with a choice of any other land station, or a random one.
+   The committees' teams already disagree about it (§8.2).
 2. **Survey.** The first proposal: a survey that turns the site's generated geology into inferred
    geology (§10.3) and tightens every later estimate.
 3. **The first bench.** The first excavation proposal, which goes to Excavation, Materials, Water and
@@ -458,6 +532,24 @@ aquifer breaches, collapses, fires, disease, and extinction-class threats (impac
 nuclear winter, gamma-ray bursts, glaciation, solar brightening). Each is detected first as a
 probability, then a warning, then an event, giving the committees time to prepare.
 
+**People are lost to the weather and the sea.** For the first centuries, most of humanity still lives
+on the surface, much of it on coasts, while the underground is built. Storms, floods, heat waves and
+the rising sea (on today's projections, tens of centimetres to about a metre by 2100, and metres over
+the centuries after) can wipe whole cities away, and every life lost counts against the score. Much
+later, each pass of a steered asteroid raises tides of several times the Moon's (§15.5), a danger to
+coasts, sea-floor tunnels and the heat exchangers.
+
+### 11.10 Relief cities and work centres
+
+The answer, while the underground is built, is to **head for high ground**. **Relief cities** are
+quick to build, on high and safe ground, and placed to feed people towards the **work centres**: the
+excavations, foundries, farms and laboratories of the great work. The aim is for everyone to end up
+doing what they are best at: people's skills are part of their cohorts (§11.1), the work centres need
+particular skills, and training closes the gap. In a society of shareholders, people are invited,
+not ordered: the AI offers homes, training and work, and moving people against their will costs
+trust at the General Meeting (to be discussed). Relief cities are temporary by design, and their
+people move on into the underground as it opens.
+
 ## 12. Building
 
 ### 12.1 What can be built
@@ -475,7 +567,7 @@ of 59 facilities):
 | **Operations** | district control rooms, the central command and planning hall (the AI's own seat), administration, data centres |
 | **Research & development** | laboratories, AI labs, biotech and gene labs, agricultural research, simulation and training centres, materials synthesis, robotics factories, observatories |
 | **Community & social** | public halls and parks, sport and fitness, pools, markets, hotels and retreats, museums, arts centres, schools and lecture halls, archives and libraries, visitor centres, medical bays, wellness |
-| **Backup & emergency** | fail-safe pods, refuges and evacuation centres, emergency medical units, seed and knowledge vaults |
+| **Backup & emergency** | fail-safe pods, refuges and evacuation centres, relief cities on high ground, emergency medical units, seed and knowledge vaults |
 | **Waste** | street recycling centres, compost printers, sorting plants, salvage yards |
 | **Surface** | entrances, radio telescope arrays, rewilding projects, eco-design zones, salvage of the old cities |
 | **OLAP (late)** | flywheel halls, alignment chambers, launch accelerators (§15) |
@@ -587,17 +679,20 @@ cube) crossing at **26 stations**: 6 quad-stations, 12 dual-stations and 8 tri-s
 underground habitats, surface access, depots, and maglev joining each station to the next (*The OLAP
 Initiative*, pp.3, 5, 7). In the game:
 
-- the grid is offered as a **master plan**: an overlay the player can orient on the globe (Potentia's
-  simulation already searches for the orientation that puts the most stations on land), and choose to
-  follow or not;
+- the grid's layout across the globe stays whatever becomes of the flywheels: it is the game's
+  **master plan**, an overlay oriented at setup (§6.1), whose land stations are the sites of the great
+  centres, the First Centre among them;
 - its rings are the natural route for the **global maglev rings**, built over the course of the game
   whether or not the OLAP end-game is pursued;
 - stations at sea are built late, as the plan itself says.
 
 ### 15.2 Flywheels: the steering wheel
 
-Networks of planetary flywheels, or maglev mass streams running in the rings, can **turn the Earth's
-axis and change the length of its day**, as reaction wheels turn a satellite. Potentia's simulation
+The whole system is for **steering, in the sense of orientation** (Edward, 6 November and 9 December
+2026). Networks of planetary flywheels, or maglev mass streams running in the rings, can **turn the
+Earth's axis and change the length of its day**, as reaction wheels turn a satellite: setting the
+tilt that gives the seasons, the length of the day, and, on the Departure route, which face of the
+planet leads. Potentia's simulation
 checked the published arithmetic and found it right: a 0.1% change of the Earth's spin is 5.86 × 10³⁰
 kg m²/s. Held all at once, that needs about 5.6 × 10²⁵ kg in 1 km wheels at 1 rpm (9.4 Earth masses),
 but the nine rings, run as maglev mass streams near orbital speed, need about 1.2 × 10²⁰ kg: an
@@ -633,39 +728,135 @@ paths cross. In the game they carry:
 
 ### 15.5 Moving the orbit, and the perihelion tug
 
-The idea: the flywheel network gives the Earth a tug at each closest pass to the Sun, so that it
-steals energy from the Sun and its orbit widens. The game keeps this as a research line, and its
-answer is part of the story. The numbers:
+**The idea**: the flywheel network gives the Earth a tug at each closest pass to the Sun, so that it
+gains energy from the Sun's pull and its orbit widens. The game keeps it as a research line, and the
+answer is part of the story.
 
-- **Forces inside a body cannot move its centre of mass.** The flywheels can trade spin between the
-  wheels and the Earth, but the total stays the same.
-- **The Sun's gravity can trade the Earth's spin for orbit**, as the Earth's tides are pushing the
-  Moon outwards now, by pulling on a mass that is out of line. But the reservoir is far too small. To
-  keep today's sunlight for a billion years, the Earth needs to move out to about 1.05 AU. That raises
-  its orbital angular momentum by about 6.6 × 10³⁸ kg m²/s, **about 110,000 times all of the Earth's
-  spin**, and its orbital energy by about 1.3 × 10³² J, **about 600 times all of the Earth's
-  rotational energy**. Even turning every bit of the Earth's spin into orbit would move it about a
-  hundred-thousandth of the way.
+**The target.** To keep today's sunlight, the Earth must move out as the Sun brightens: to about
+**1.023 AU** by 500 million years from now (5.9 × 10³¹ J added to its orbit, with the Moon), and to
+about **1.047 AU** by a billion years (1.2 × 10³² J).
 
-So the tug can't do it however many passes there are, and the in-game Research committee finds this
-out. What can do it, within known physics:
+**What the tug can do: something, but far too little.** There *is* a real mechanism: a body that
+reshapes itself in step with its orbit can change that orbit with no propellant, because the Sun's
+pull is slightly stronger on its near side than its far side. It has been proposed for space tethers
+that lengthen and shorten as they orbit. But for the Earth:
 
-- **Gravity assists** (after Korycansky, Laughlin & Adams, 2001): a large asteroid, about 10¹⁹ kg,
-  steered to pass close to the Earth and then to Jupiter or Saturn, carries orbital energy from the
-  giant planets to the Earth. Potentia's simulation finds one pass every few thousand years enough to
-  keep pace with the Sun. Steering the asteroid needs the launch accelerators and engines in space.
-  This is the **Widened Orbit** ending: the Earth stays habitable past the horizon.
-- **Throwing mass away** with the accelerators: possible, but against OLAP's own principle that
-  nothing is thrown off. Offered only "if it becomes necessary".
+- the difference in the Sun's pull across the Earth is only (Earth's radius / its distance)² ≈ 2 ×
+  10⁻⁹ of the pull itself;
+- the orbit is nearly a circle (0.983 to 1.017 AU), so there is little rhythm to pump, and the
+  perihelion has no special power without one;
+- the Sun does not pay: it is the fixed centre, so every joule comes from the machinery doing the
+  reshaping.
 
-### 15.6 Leaving the solar system
+Potentia's simulation (`sunNudges`) gives the energy gained per orbit as at most about (G M☉ M / 2a)
+× f × (R/a)² × e, where f is the share of the Earth's mass moved across its radius each orbit and e
+the eccentricity. Even moving **the whole mass of the Earth** across its own radius every year
+(f = 1, impossible in itself) would take about 740 million years to reach the 500-million-year
+target: slower than the Sun brightens. Using the Earth's spin instead, as the tides are now pushing
+the Moon outwards, fails too: the whole of the Earth's spin is about 1/110,000 of the angular
+momentum needed to reach 1.05 AU, and its rotational energy about 1/600 of the energy.
 
-The full OLAP route, as Potentia's simulation plays it out: leave the solar system (about 8,000 years
-to 50,000 AU, at the Earth's present orbital speed); cross the Oort cloud, which is not a wall (about
-10⁻⁷ expected collisions on the way through); fall towards the Galactic Centre and slingshot round it
-towards another galaxy; leave colonies on the way. In the game this is the **Departure** ending, the
-furthest reach of the tree, with the AI's simulation of it (the feasibility ledger of
-`Pages/space.html`, ported) as an in-game screen.
+So **the tug cannot move the orbit in the time there is**, and the in-game Research committee finds
+this out. The flywheels stay what OLAP calls them: the steering wheel (§15.2).
+
+**What can: steered gravity assists** (Korycansky, Laughlin & Adams 2001, *Astrophysics and Space
+Science* 275, 349). A large asteroid, about 10¹⁹ kg (some 200 km across), is steered on an orbit that
+passes close by the Earth, then by Jupiter, again and again. At each pass by the Earth it gives the
+Earth a little of Jupiter's orbital energy; Jupiter moves inward by about a thousandth of an AU over
+the whole programme. With Potentia's settings (passing at 5 km/s, 10,000 km from the Earth's centre,
+half of each kick along the Earth's path), each pass gives the Earth about 1 cm/s, 9 × 10²⁶ J:
+
+| Horizon | Move out to | Passes needed | One pass every |
+| --- | --- | --- | --- |
+| 500 million years | 1.023 AU | about **65,000** | about 7,700 years |
+| 1 billion years | 1.047 AU | about **131,000** | about 7,600 years |
+| 1.1 billion years (the oceans) | 1.052 AU | about **145,000** | about 7,600 years |
+
+Every one of those passes is an event for the Resilience committee:
+
+- the asteroid is a thousand to ten thousand times the mass of the one that ended the dinosaurs, and
+  one error is the end of everything;
+- a pass at 10,000 km raises tides of about eight times the Moon's for a few hours;
+- 10,000 km is inside the distance at which the Earth's pull can break up such a body (its Roche
+  limit, about 11,000 to 22,000 km, rubble or solid). Passing further out is safer but gives smaller
+  kicks: at 22,000 km, about 95,000 passes for 500 million years.
+
+Steering the asteroid between passes needs engines in space and the launch accelerators (§15.4). This
+is the **Widened Orbit** ending: the Earth stays habitable past the horizon.
+
+**The orbit ledger.** Once the programme starts, the game keeps it as a standing set of statistics,
+always one click away: the target orbit and the orbit now; passes made and passes still needed; the
+interval between passes needed to finish before the horizon, against the interval achieved; the
+asteroids in service; the chance of an impact on each pass, and the impacts narrowly avoided; how far
+Jupiter has moved; and whether the Moon is still with us.
+
+**The impact risk is a real game risk.** Every asteroid in service is a body of extinction class.
+A guidance failure, a break-up inside the Roche limit, or a sabotaged pass can put one on the Earth.
+It is the price of the Widened Orbit and of Departure, and the committees know it.
+
+**Throwing mass away** with the accelerators is possible too, but against OLAP's own principle that
+nothing is thrown off, so it is offered only "if it becomes necessary".
+
+### 15.6 Leaving the solar system: Departure
+
+**The true end-game** (Edward, 9 December 2026): to take all of humanity with us when we leave the
+solar system. Is it possible with gravity assists? In principle, yes. The estimates below are
+Claude's, made with Potentia's flyby model and simple orbits (kicks given at the Earth's closest point
+to the Sun, no losses); they are order-of-magnitude figures, to be put into the in-game simulation and
+checked there.
+
+**The energy exists.** Unbinding the Earth (and the Moon) from the Sun takes about 2.7 × 10³³ J. That
+is about 1.7% of Jupiter's own orbital energy; taking it from Jupiter through the asteroids moves
+Jupiter inward from 5.20 to about 5.12 AU. So it does not break the solar system.
+
+**Two ways out:**
+
+1. **Straight out, by asteroid passes alone**: the Earth's speed must rise from 29.8 to 42.1 km/s at
+   1 AU, 12.3 km/s in all.
+2. **Out to Jupiter, then one slingshot**, which needs less: raise the far end of the Earth's orbit
+   to about 6 AU with passes at its near end (9.2 km/s, three quarters of the first way), then let the
+   Earth meet Jupiter. A pass about 10 Jupiter radii from Jupiter turns the Earth's path enough to throw
+   it out of the solar system, as Voyager and the other probes were thrown. (With the far end at only
+   5.2 AU, just touching Jupiter's orbit, it falls short.)
+
+**How many passes?** For the second way:
+
+| Asteroid, and how close it passes | Kick per pass | Passes needed | At one pass every 7,700 years |
+| --- | --- | --- | --- |
+| 10¹⁹ kg, at 10,000 km | 0.5–1.0 cm/s | about 0.9 to 1.8 million | 7 to 14 billion years |
+| 10²⁰ kg, at 22,000 km | 3.5–7 cm/s | about 130,000 to 265,000 | 1 to 2 billion years |
+| a Ceres-sized body (9.4 × 10²⁰ kg), at 50,000 km | 19–38 cm/s | about 25,000 to 49,000 | 190 to 380 million years |
+
+(The ranges are for half or all of each kick lying along the Earth's path.) So one asteroid of the
+Widened Orbit's size is far too slow; to leave within a billion years needs **a fleet of a dozen or
+so working in turn**, or **far bigger bodies**. A Ceres-sized body must pass further out, because of
+its tides (about six times the Moon's even at 50,000 km). The size of the fleet against the time left
+is the heart of the late game, and the orbit ledger tracks it.
+
+**What it costs:**
+
+- **The years on the stretched orbit.** Between the Earth and 6 AU the sunlight varies about
+  36-fold over each orbit of about six years: the surface bakes and freezes in turn. Only an
+  underground civilisation could live through that, which is the point of building one.
+- **The Moon, probably.** At 10 Jupiter radii, the Earth can hold on to things only within about
+  73,000 km, and the Moon is 384,000 km away: it is lost to Jupiter or flung off. Keeping it means
+  passing Jupiter so far out that one pass no longer throws the Earth out, and more asteroid passes
+  instead. The General Meeting decides.
+- **Jupiter's moons.** 10 Jupiter radii lies between the orbits of Europa and Ganymede.
+
+**After leaving**, sunlight fades to nothing, and the problem turns over: heat is easily lost to
+space, and energy becomes everything. The deuterium in the oceans (frozen by then, as the OLAP
+Initiative foresaw) holds about 1.7 × 10³¹ J by full fusion, enough for tens of billions of years at
+today's rate of use, if fusion is mastered; fission is the fallback.
+
+**And then the rest of the OLAP route**, as Potentia's simulation plays it out: about 8,000 years to
+50,000 AU at the Earth's present orbital speed; the Oort cloud, which is not a wall (about 10⁻⁷
+expected collisions); the fall towards the Galactic Centre and the slingshot round it towards another
+galaxy; colonies left on the way.
+
+**If it isn't possible** with the technology the game allows, or the player runs out of time, the
+game ends in the Long Wait (§5): humanity safe underground, waiting for the end. Departure is the goal
+held up, not one the game promises.
 
 ### 15.7 The Founder's papers
 
@@ -704,12 +895,19 @@ rendering, so it runs headless, in tests and in replays.
 
 ### 16.3 The grid, determinism and seeds
 
-- **The hexagonal grid**: an icosahedral hexagon grid with 12 pentagons. The first candidate is
-  **H3** (Apache 2.0, compatible with AGPL v3): about 252 km² cells at resolution 5 (sector
-  building blocks), 5.2 km² at resolution 7 (districts), 0.1 km² at resolution 9 (blocks). H3's
-  children do not nest exactly inside their parents, which is harmless here, because sectors are
-  grouped by region (§9.3), not by H3 parent. Cells are computed by the baker and stored; at run time
-  the grid is integer indices. The alternative is a grid of our own (§21).
+- **The hexagonal grid: H3** (Uber's, Apache 2.0, compatible with AGPL v3), decided 9 December 2026:
+  - about 252 km² cells at resolution 5 (sector building blocks), 5.2 km² at resolution 7
+    (districts), 0.1 km² at resolution 9 (blocks);
+  - its 12 pentagons all fall in the oceans on Earth, by design;
+  - its children do not nest exactly inside their parents, which no hexagon grid can do. That is
+    harmless here, because sectors are grouped by region (§9.3), not by H3 parent;
+  - it is used **behind the game's own grid interface** (`planet::Grid`), so it can be replaced
+    without touching the rest;
+  - H3 works in floating point when turning latitude and longitude into cells. So the baker does
+    that, once, and stores the cells; the simulation only ever handles cell indices (64-bit
+    integers) and the integer coordinates below, so the floating point never reaches a kept result;
+  - the hexagons are the map, not the geometry: tunnels, halls and tracks are placed in integer
+    coordinates and only *indexed* by cell.
 - **Coordinates**: positions are 64-bit integers (Earth-centred, in millimetres), so a tunnel can run
   all the way round the planet with no drift.
 - **Integer and fixed-point arithmetic** in the simulation and generators; never floating point
@@ -766,10 +964,9 @@ Ways to play:
 - **The code is AGPL v3**, as Potentia's is. Selling AGPL software is allowed; buyers are entitled to
   the source.
 - **Store integration** (Steam and others) means linking proprietary libraries, which AGPL does not
-  allow by itself. Two ways, to be settled before the first outside contribution: keep any store
-  integration in a separate, optional program; or, as the copyright holder, grant a **linking
-  exception** in the licence, with contributors agreeing to it (a contributor agreement), so the
-  exception can be kept.
+  allow by itself. To be worked out later (Edward, 9 December 2026): either a separate, optional
+  program, or a **linking exception** granted by the copyright holder. There are no outside
+  contributors (the code is written by Edward and Claude), so the exception stays possible.
 - **Libraries**: only those whose licences are compatible with AGPL v3: SDL3 (zlib), H3 (Apache 2.0),
   and so on, each recorded.
 - **Data**: only public domain, CC BY, CC BY-SA, or terms that allow commercial use and
@@ -837,18 +1034,48 @@ Each step finished before the next, unless said.
 - **OLAP as the far end-game** (Edward, 9 December 2026): the right research and planning lead to the
   OLAP exit vectors (materials science, machinery and the rest), as bonus endings, not core mechanics;
   the old OLAP documents and ideas used in the super end-game.
+- **Moving the orbit** (Edward and Claude, 9 December 2026): by steered gravity assists; the
+  perihelion tug stays as a research line whose finding is that it can't (§15.5). The overall system
+  is for steering, meaning orientation.
+- **The grid's layout survives** (Edward, 9 December 2026): the original flywheel design may not be
+  necessary, but the layout of rings and stations across the globe stays, as the master plan.
+- **The deadline from reality** (Edward, 9 December 2026): as close to the real estimates as
+  possible, a round 500 million years if nothing better, other limits entered at setup (§5.1).
+- **The First Centre's site** (Edward, 9 December 2026): one of the land-based intersections of the
+  grid, with a fixed default and the choice to randomise it (§6.1).
+- **H3 for the hexagons** (Edward and Claude, 9 December 2026), behind the game's own interface
+  (§16.3).
+- **Departure is the true end-game** (Edward, 9 December 2026): taking all of humanity along when
+  the Earth leaves the solar system, if real-world technology allows it; the Widened Orbit is the
+  alternative, and the Long Wait, a habitat to wait for the end in, the ending if neither is reached.
+- **The orbit ledger** (Edward, 9 December 2026): the passes needed and the interval between them kept
+  as standing statistics (§15.5).
+- **The asteroid as an extinction risk** (Edward, 9 December 2026): kept on the table as gameplay.
+- **Weather, tides, relief cities** (Edward, 9 December 2026): people and whole cities can be lost
+  to the weather and the sea; the plan is high ground and relief cities that feed people towards the
+  work centres, everyone towards what they are best at (§11.10).
+- **The horizon's range** (Edward, 9 December 2026): adjustable in steps of 0.5 billion years, up to
+  2 billion years at most.
+- **The start in Africa** (Edward, 9 December 2026): Africa as a harder start and Finland as the easy
+  one; the starting place is decided by the committees of the world (§6).
+- **Keeping track** (Edward, 9 December 2026): much of this may stay an idea and never be built, so
+  every idea is kept in [IDEAS.md](IDEAS.md) with its status.
+- **Contributors and stores** (Edward, 9 December 2026): no one else contributes, just Edward and
+  Claude; store SDKs worked out later.
 
 ## 21. Open questions
 
-1. **The grid**: H3, or a hexagonal grid of our own (exact nesting, no outside code, more work)?
-2. **The default site** of the First Centre: one fixed place on Earth, chosen candidates, or always
-   the player's choice?
-3. **Speculative technology**: off by default, or on with honest labels?
-4. **The dividend between regions**: should evening it out be a goal in itself?
-5. **Multiplayer**: one AI, or several AIs (players) serving different committees on one planet,
+1. **The sites by difficulty** (§6): Finland easy, Bloemfontein normal, the Central African Republic
+   hard, the Sahara very hard; and which is the default, Finland or an African station?
+2. **Relief cities** (§11.10): are people invited or directed to the work centres, and what does
+   directing them cost?
+3. **The Moon on Departure** (§15.6): an option, a General Meeting vote, or a consequence?
+4. **Speculative technology**: off by default, or on with honest labels?
+5. **The dividend between regions**: should evening it out be a goal in itself?
+6. **Multiplayer**: one AI, or several AIs (players) serving different committees on one planet,
    later?
-6. **Store integration**: a separate program, or a linking exception (§18)?
-7. **The title**.
+7. **Store integration**: a separate program, or a linking exception (§18), later.
+8. **The title**.
 
 ## 22. Prior art
 

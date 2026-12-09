@@ -23,3 +23,4 @@ Design stage.
 
 - **[docs/DESIGN.md](docs/DESIGN.md)**: the design document.
 - **[docs/DATA-LICENCES.md](docs/DATA-LICENCES.md)**: every dataset and library, and its licence.
+- **[docs/IDEAS.md](docs/IDEAS.md)**: every idea, built or not, with its status, and the findings worked out so far.
