@@ -30,6 +30,7 @@ World World::create(Seed seed, i32 region_count) {
         g.population = rng.between(1000000, 100000000);
         g.capacity = Fixed::ratio(rng.between(120, 300), 100).scale(g.population);
         g.growth_per_year = Fixed::ratio(rng.between(5, 30), 1000); // 0.5% to 3% of the gap a year
+        g.cohorts = Cohorts::start(g.population, 0, seed.child("cohorts").child(static_cast<u64>(r)));
     }
     w.standing_ = civic::starting_standing(seed);
     // the old cities' stock (§11.3): a person's share of each material, region by region, more or less
@@ -62,7 +63,9 @@ void World::step(GameSeconds dt, std::vector<Event>& events, JobSystem* jobs) {
         Region& g = regions_[i];
         // close the gap to capacity: a fraction growth * years of it, never more than all of it
         const Fixed f = min(g.growth_per_year * years, Fixed::one());
+        const i64 was = g.population;
         g.population += f.scale(g.capacity - g.population);
+        g.cohorts.advance(time_, time_ + dt, was, g.population);
 
         // a disaster, with probability years / kDisasterYears (at most certain)
         Rng rng(step_seed.child(static_cast<u64>(i)));
@@ -70,6 +73,7 @@ void World::step(GameSeconds dt, std::vector<Event>& events, JobSystem* jobs) {
         if (rng.chance(p)) {
             const Fixed lost = Fixed::ratio(rng.between(5, 40), 100);
             const i64 people = lost.scale(g.population);
+            g.cohorts.take(people, g.population); // of every age
             g.population -= people;
             Event e;
             e.time = time_ + dt;
@@ -85,6 +89,7 @@ void World::step(GameSeconds dt, std::vector<Event>& events, JobSystem* jobs) {
 
     for (auto& list : found)
         for (auto& e : list) events.push_back(std::move(e));
+    site_.cohorts.advance(time_, time_ + dt, site_.residents, site_.residents);
     advance_works(time_ + dt, events);
     time_ += dt;
     ++steps_;
@@ -102,8 +107,10 @@ bool World::transfer(i32 from, i32 to, i64 people) {
     if (from < 0 || to < 0 || from >= n || to >= n || from == to || people < 0) return false;
     Region& a = regions_[static_cast<usize>(from)];
     if (people > a.population) return false;
+    Region& b = regions_[static_cast<usize>(to)];
+    b.cohorts.add(a.cohorts.take(people, a.population)); // of every age
     a.population -= people;
-    regions_[static_cast<usize>(to)].population += people;
+    b.population += people;
     return true;
 }
 
@@ -551,6 +558,7 @@ void World::reckon(GameSeconds now, std::vector<Event>& events) {
     Region& home = regions_[0]; // the First Centre's people come from its own region, and go back to it
     if (site_.residents > can) {
         const i64 leave = site_.residents - can;
+        home.cohorts.add(site_.cohorts.take(leave, site_.residents));
         site_.residents = can;
         site_.moved_out += leave;
         home.population += leave;
@@ -561,6 +569,7 @@ void World::reckon(GameSeconds now, std::vector<Event>& events) {
         if (come > 0) {
             if (site_.moved_in == 0)
                 events.push_back({now, EventKind::Notice, -1, "The first people move into the First Centre's terraces"});
+            site_.cohorts.add(home.cohorts.take(come, home.population));
             site_.residents += come;
             site_.moved_in += come;
             home.population -= come;
@@ -677,7 +686,11 @@ void World::advance_works(GameSeconds end, std::vector<Event>& events) {
 u64 World::state_hash() const {
     Hasher h;
     h.add(seed_.value).add(time_).add(steps_).add(static_cast<u64>(regions_.size()));
-    for (const Region& r : regions_) h.add(r.population).add(r.capacity).add(r.growth_per_year.raw());
+    for (const Region& r : regions_) {
+        h.add(r.population).add(r.capacity).add(r.growth_per_year.raw());
+        for (i64 b : r.cohorts.born) h.add(b);
+    }
+    for (i64 b : site_.cohorts.born) h.add(b);
     // the works (step 7)
     h.add(pit_tonnes_).add(static_cast<u64>(standing_.size()));
     for (i32 s : standing_) h.add(static_cast<i64>(s));

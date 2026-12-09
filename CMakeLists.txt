@@ -40,6 +40,7 @@ target_link_libraries(ucbid_planet PUBLIC ucbid_core PRIVATE ${UCBID_H3})
 
 ucbid_module(gen
     src/gen/names.cpp
+    src/gen/people.cpp
     src/gen/geology.cpp
     src/gen/pit.cpp)
 target_link_libraries(ucbid_gen PUBLIC ucbid_core ucbid_planet ucbid_civic)
@@ -48,7 +49,9 @@ ucbid_module(sim
     src/sim/world.cpp
     src/sim/clock.cpp
     src/sim/jump.cpp
-    src/sim/tutorial.cpp)
+    src/sim/tutorial.cpp
+    src/sim/people.cpp
+    src/sim/dividend.cpp)
 target_link_libraries(ucbid_sim PUBLIC ucbid_core ucbid_planet ucbid_civic)
 
 ucbid_module(civic
@@ -86,6 +89,7 @@ ucbid_module(ui
     src/ui/panel.cpp
     src/ui/proposal_ui.cpp
     src/ui/flows_ui.cpp
+    src/ui/people_ui.cpp
     src/ui/site_ui.cpp
     src/ui/tutorial_ui.cpp
     src/ui/geology_ui.cpp

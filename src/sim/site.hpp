@@ -22,6 +22,7 @@
 #pragma once
 
 #include "civic/works.hpp"
+#include "sim/people.hpp"
 
 #include <array>
 
@@ -54,6 +55,8 @@ struct Site {
     // what each steady flow has run up below its next whole unit, so that its totals are the same
     // however finely the time is stepped (World::integrate's Carry names the slots)
     std::array<i64, 20> carry{};
+    // since step 10
+    Cohorts cohorts;             // the residents', by age
     bool operator==(const Site&) const = default;
 };
 

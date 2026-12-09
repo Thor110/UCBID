@@ -144,6 +144,8 @@ private:
     u32 propose_work(civic::Work kind);   // and another work (step 8)
     // the stocks and flows (flows_ui.cpp)
     float draw_flows(const UiInput& in, float x, float w, float h, DrawList& out); // its right edge, or 0
+    // the people and the dividend (people_ui.cpp, step 10)
+    float draw_people(const UiInput& in, float x, float w, float h, DrawList& out); // its right edge, or 0
     // the opening debate, where the First Centre starts (site_ui.cpp, step 9)
     bool debating() const; // a new game whose site is not yet chosen
     float draw_site_debate(const UiInput& in, float w, float h, DrawList& out); // its right edge, or 0
@@ -228,6 +230,9 @@ private:
     bool card_open_ = false;                // the proposal card
     u32 card_id_ = 0;                       // the proposal it shows; 0: the newest
     bool flows_open_ = false;               // the stocks and flows (B)
+    bool people_open_ = false;              // the people and the dividend (H)
+    u64 people_from_ = 0;                   // the first of the people shown close up, by index
+    planet::CellId people_cell_ = planet::kNoCell; // the place they were shown for
     bool tutorial_open_ = true;             // the tutorial (T)
     u8 site_shown_ = 0;                     // the site under discussion in the opening debate
     u8 centre_site_ = 0;                    // the site centre_ was worked out for

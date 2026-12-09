@@ -20,6 +20,11 @@ U128 mul_u64(u64 a, u64 b) {
 }
 
 u64 div_u128(U128 n, u64 d, u64* rem) {
+    // Within 64 bits, the machine's own division (the same quotient and remainder, much sooner).
+    if (n.hi == 0) {
+        if (rem) *rem = n.lo % d;
+        return n.lo / d;
+    }
     // Restoring long division, one bit at a time: slow but exact and portable.
     u64 r = n.hi % d; // n.hi < d is required for the quotient to fit; % keeps this safe regardless
     u64 q = 0;

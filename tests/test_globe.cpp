@@ -473,3 +473,42 @@ TEST("view", "the interface fits the window: as made at 1080p, larger at 4K, sma
     CHECK(settings.set("interface.ui_fit", "off"));
     CHECK_EQ(glyph(3840, 2160), 2.0f);
 }
+
+TEST("view", "the people panel: H opens it, with the dividend and the world's ages; H closes it") {
+    ui::Settings s;
+    ui::Bindings b;
+    ui::Interface ui(s, b);
+    ui.set_grid(&grid());
+    record::Session session(Seed{7}, 16);
+    ui.set_session(&session);
+    ui.show(ui::Interface::Screen::Game);
+    ui::UiContext ctx;
+    ui::DrawList dl;
+    ui::UiRequests req;
+    ui::UiInput in;
+    in.real_ms = 16;
+    auto shows = [&](std::string_view what) {
+        for (const ui::DrawCmd& c : dl.commands())
+            if (c.kind == ui::DrawCmd::Kind::Text && c.text.find(what) != std::string::npos) return true;
+        return false;
+    };
+    ui.frame(in, ctx, 1920, 1080, dl, req);
+    CHECK(shows("dividend: "));
+    CHECK(!shows("The people"));
+    in.pressed = {"H"};
+    dl.clear();
+    ui.frame(in, ctx, 1920, 1080, dl, req);
+    CHECK(shows("The people"));
+    CHECK(shows("The dividend"));
+    CHECK(shows("Survival security"));
+    CHECK(shows("The world"));
+    CHECK(shows("Mean age"));
+    in.pressed.clear();
+    dl.clear();
+    ui.frame(in, ctx, 1920, 1080, dl, req);
+    CHECK(shows("The people"));
+    in.pressed = {"H"};
+    dl.clear();
+    ui.frame(in, ctx, 1920, 1080, dl, req);
+    CHECK(!shows("The people"));
+}

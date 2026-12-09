@@ -1,6 +1,7 @@
 #include "ui/screens.hpp"
 
 #include "core/text.hpp"
+#include "sim/dividend.hpp"
 #include "view/sun.hpp"
 
 #include <algorithm>
@@ -56,6 +57,7 @@ void Interface::set_session(record::Session* session) {
     card_open_ = false;
     card_id_ = 0;
     flows_open_ = false;
+    people_open_ = false;
     tutorial_open_ = true;
     site_shown_ = civic::kDefaultSite;
     centre_tried_ = false; // the First Centre is where this game's site is
@@ -430,6 +432,7 @@ void Interface::game_actions(const UiInput& in, UiRequests& req) {
                 break;
             case Action::Proposals: card_open_ = !card_open_; break;
             case Action::Flows: flows_open_ = !flows_open_; break;
+            case Action::People: people_open_ = !people_open_; break;
             case Action::Tutorial: tutorial_open_ = !tutorial_open_; break;
             case Action::Menu:
                 if (cut_away_) {
@@ -438,6 +441,8 @@ void Interface::game_actions(const UiInput& in, UiRequests& req) {
                     card_open_ = false;
                 } else if (flows_open_) {
                     flows_open_ = false;
+                } else if (people_open_) {
+                    people_open_ = false;
                 } else if (centre_open_) {
                     centre_open_ = false;
                 } else if (selected_ != planet::kNoCell) {
@@ -538,7 +543,10 @@ void Interface::game_screen(const UiInput& in, float w, float h, DrawList& out, 
                         : clock_.paused()   ? "PAUSED"
                                             : speed_label(clock_.speed());
     out.text(g * 22, g * 0.8f, speed, clock_.paused() ? pal::kAlarm : pal::kAmber, s);
-    out.text_right(w - g, g * 0.8f, "people: " + group_thousands(world.total_population()), pal::kTeal, s);
+    out.text_right(w - g, g * 0.8f,
+                   "people: " + group_thousands(world.total_population()) + "   dividend: " +
+                       std::to_string(sim::planet_dividend(world).total()),
+                   pal::kTeal, s);
 
     // the views (§9.6), under the top bar
     const float views_end = draw_view_bar(in, g, bar.h + g * 0.3f, out);
@@ -597,6 +605,7 @@ void Interface::game_screen(const UiInput& in, float w, float h, DrawList& out, 
     draw_centre_label(scene_.frame(w, h), out);
     left_panel_ = debating() ? draw_site_debate(in, w, h, out) : draw_first_centre(in, w, h, out);
     if (const float right = draw_flows(in, left_panel_ > 0 ? left_panel_ + g * 0.6f : g, w, h, out); right > 0) left_panel_ = right;
+    if (const float right = draw_people(in, left_panel_ > 0 ? left_panel_ + g * 0.6f : g, w, h, out); right > 0) left_panel_ = right;
     draw_globe_hud(in, w, h, out);
     draw_cut_away(in, w, h, out);
     draw_legend(w, h, out);
@@ -604,9 +613,10 @@ void Interface::game_screen(const UiInput& in, float w, float h, DrawList& out, 
     out.fill({0, h - g * 1.8f, w, g * 1.8f}, faded(pal::kPanel, 0.85f));
     {
         // the keys, as many as fit, the most needed first
-        static const char* kHints[] = {"Space pause", "0-9 speed",  "J jump",        "G First Centre", "P proposals",
-                                       "B flows",     "T tutorial", "Esc menu",      "Drag turn",      "Wheel zoom",
-                                       "WASD move",   "Home globe", "V views",       "C cut-away",     "F5 save"};
+        static const char* kHints[] = {"Space pause", "0-9 speed",  "J jump",    "G First Centre", "P proposals",
+                                       "B flows",     "H people",   "T tutorial", "Esc menu",       "Drag turn",
+                                       "Wheel zoom",  "WASD move",  "Home globe", "V views",        "C cut-away",
+                                       "F5 save"};
         std::string line;
         for (const char* k : kHints) {
             const std::string next = line.empty() ? std::string(k) : line + "  " + k;

@@ -1,7 +1,8 @@
 // sim: the world's state and how it moves forward (DESIGN.md §11).
 //
-// For now the people are a stand-in: regions with people who grow towards what their region can carry,
-// and rare disasters. The first real works are here since roadmap step 7: proposals put to the
+// The people are regions with people who grow towards what their region can carry, with rare
+// disasters; since step 10 each region holds its people as cohorts by age (sim/people.hpp), which
+// every growth, move and loss keeps, and the dividend is worked out from the world (sim/dividend.hpp). The first real works are here since roadmap step 7: proposals put to the
 // committees (civic/proposal.hpp), which move on through assessment, deliberation and decision at their
 // own times, and, once approved, the First Centre's pit, dug at the pace approved. Since step 8 the
 // First Centre is a site with stocks and flows (sim/site.hpp): the works beside the pit (grid ties, sea
@@ -10,8 +11,8 @@
 // all integrated exactly between one change and the next. Since step 9 the world opens with a choice of
 // site (one of the thirteen land stations, logged before anything else), and the First Centre takes its
 // first residents: they move in a party at a time while it has homes, water, air, food and power for
-// them, and leave when it runs short (sim/tutorial.hpp follows them to the first 50,000). The rest of
-// the people's stocks and flows come with step 10. Everything the real simulation must obey, it obeys
+// them, and leave when it runs short (sim/tutorial.hpp follows them to the first 50,000), a slice of
+// their home region's cohorts. Everything the real simulation must obey, it obeys
 // already: every steady flow carries what falls below a whole unit to the next step, so that no total
 // depends on how finely the time is stepped.
 #pragma once
@@ -43,6 +44,7 @@ struct Region {
     i64 population = 0;
     i64 capacity = 0;      // what the region can carry, for now
     Fixed growth_per_year; // how fast it closes the gap, per year
+    Cohorts cohorts;       // its people by age (sim/people.hpp), since step 10
 };
 
 class World {

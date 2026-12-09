@@ -78,10 +78,10 @@ the roadmap step that built it).
 | --- | --- | --- | --- |
 | 4.1 | More simulation than game, but a builder | Edward, 9 Dec 2026 | designed (§1) |
 | 4.2 | Sectors and districts; people simulated only close up; building district to district round the Earth | Edward, 9 Dec 2026 | designed (§9, §11.1) |
-| 4.3 | People addressed by seed, not stored | Claude, 9 Dec 2026 | designed (§11.1) |
+| 4.3 | People addressed by seed, not stored | Claude, 9 Dec 2026 | designed (§11.1); **built** in part (step 10, 9 Dec 2026: every region's people as cohorts by age, exact at any step; close up, a place's people drawn by the seed, the cell and an index, with their age, household, work and a name in their country's tradition, on H; faces and changes stored against an address to come) |
 | 4.4 | Scarcity everywhere: recycling, mining, legacy stock | Edward, 9 Dec 2026 | designed (§11.3); **built** in part (step 8, 9 Dec 2026: recycling and the legacy stock, with any shortfall counted; mining to come) |
 | 4.5 | Heat dumped into the deep oceans while there are any | Edward, 9 Dec 2026 | designed (§2, §11.5); **built** in part (step 8, 9 Dec 2026: sea loops of 2 GW each to the deep ocean, and what cannot leave warming the rock round the works) |
-| 4.6 | Everything procedural: people, maglev track, tunnels, housing | Edward, 9 Dec 2026 | designed (§13) |
+| 4.6 | Everything procedural: people, maglev track, tunnels, housing | Edward, 9 Dec 2026 | designed (§13); **built** in part (step 10, 9 Dec 2026: people's names from 33 naming traditions, in each one's order and with the family name's feminine forms) |
 | 4.7 | The compost printer: household jars of organic waste turned into compost | *OLAP Recycling Facility* | designed (§11.4); **built** in part (step 8, 9 Dec 2026: the camp's jars, each tonne mixed with a tonne of the pit's topsoil, 20,000 t a year a printer; since step 9 the terraces' farms build their soil with it, 50 kg a person a year) |
 | 4.8 | The moodboard's 59 facilities as the build menu | *The OLAP Initiative Moodboard*, pp.1–2 | designed (§12.1) |
 | 4.9 | People lost to weather and tides; whole cities wiped away | Edward, 9 Dec 2026 | designed (§11.9) |

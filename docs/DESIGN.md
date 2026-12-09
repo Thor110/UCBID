@@ -4,7 +4,7 @@
 the player, as Earth's planning AI, turns a unified Earth into one underground civilisation, and
 puts every planned work to the committees of Earth before it is built.*
 
-**Concept by Edward James Gordon.** Draft 23, 9 December 2026. C++20 and SDL3, the same foundation
+**Concept by Edward James Gordon.** Draft 24, 9 December 2026. C++20 and SDL3, the same foundation
 as the Potentia projects. A state space of its own, complete in itself; Sieve is an optional
 attachment, never a dependency (§16.5).
 
@@ -1403,6 +1403,7 @@ Defaults, all rebindable:
 | The pit as dug, or as designed | N |
 | Proposals and committees | P |
 | Stocks and flows | B |
+| The people and the dividend | H |
 | The tutorial | T |
 | The orbit ledger and the scoreboard so far | L |
 | The decision log | O |
@@ -1697,6 +1698,40 @@ Each step finished before the next, unless said.
    over it, or its bar), and any panel can be moved by its title and put back by a double click.
    The key hints along the bottom show as many as fit, the most needed first.*
 10. **People**: cohorts, the dividend, individuals by address close up.
+
+    *Built, 9 December 2026. **Cohorts** (`sim/people`): every region's people, and the First
+    Centre's, are held as 21 cohorts, the people born in the same five years (the periods the same
+    for the whole world, the first from 2126), ages 0 to 104. What is kept is how many were born into
+    each; how many are alive is worked out from one life table (the survivors of 100,000 every five
+    years of age, a life expectancy at birth of about 78), so it is exact at any moment however
+    finely the time is stepped. The youngest cohort is whatever the region's total leaves when the
+    older are counted, so births are the growth and the deaths together and the total still follows
+    the region's own course; when a period ends the youngest closes at what it holds, and a jump
+    past the oldest leaves the steady shape. People who move (between regions, into the First Centre
+    and out of it) and the people a disaster takes are a slice of every cohort. The cohorts are part
+    of the world's state, and of its hash. Their occupations and households are worked out from
+    their ages: cared for under 5, learning from 5 to 19, working from 20 to 64, retired from 65; two
+    adults to a family and the children with them. **The dividend** (`sim/dividend`): the eleven
+    measures of §11.7, each 0 to 100, for every region, the First Centre and the planet (the people's
+    mean, by where they live), with equal weights until the General Meeting sits (step 14). The old
+    surface cities have their own figures from the seed, less as they crowd past three fifths of
+    what they can carry, and little survival security; the First Centre's come from what keeps its
+    people (homes, water, air, food against how many live there), its roofs, its tunnel and how much
+    of the worked ground is wild again. **People by address** (`gen/people`): close up, a place's
+    people are drawn by the world's seed, the cell and an index, the same person each time: their age
+    from the place's cohorts, their household about the place's mean, their work by age and, while
+    working, from the place's jobs (the old cities' work on the surface; in the First Centre its
+    farms, plants, schools, care and the dig, by what has been built), and their name from the naming
+    tradition of the country the cell is in (33 traditions, in the tradition's own order, the family
+    name first in Chinese, Japanese, Korean, Vietnamese and Hungarian, and the family name's
+    feminine form in the Slavic, Greek and Baltic languages: Ivanova, Kowalska, Papadopoulou). **The
+    people panel** (H) shows the dividend measure by measure, the First Centre's beside the
+    planet's; the selected place's people (its region, or the First Centre for a cell in its pit, or
+    the world with none selected) by age in twenty-year bands, what they do, their mean age and
+    household; and eight of them at a time close up. The dividend is in the top bar. Still to come:
+    faces, life histories, skills and routines (§13.5), changes stored against an address, the
+    people's own stocks and flows, and regions of their own on the map (for now a cell's region is
+    its province's, the First Centre's province being the first).*
 11. **Maglev and the rings**: track generation, the first line round the planet, the OLAP grid
     overlay. Its tests reproduce §6.1 exactly: 26 stations, the ring counts, the default orientation,
     and the 13 land stations with their countries and regions.
