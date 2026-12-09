@@ -27,6 +27,25 @@ std::optional<V3> Frame::pick(double sx, double sy) const {
     return normalise(eye + d * t);
 }
 
+V3 Frame::grab(double sx, double sy) const {
+    if (const auto hit = pick(sx, sy)) return *hit;
+    const V3 d = ray(sx, sy);
+    const double dist = length(eye);
+    const V3 e = eye * (1.0 / dist);
+    // the direction across the view towards the cursor, as seen from the planet's centre
+    V3 u = d - e * dot(d, e);
+    if (length(u) < 1e-12) u = up; // (the cursor straight away from the planet)
+    u = normalise(u);
+    // the edge seen from the eye: the planet's angular radius, and the angle out to the edge from the
+    // centre, at the planet's centre
+    const double seen = std::asin(std::min(1.0, 1.0 / dist));
+    const double edge = std::acos(std::min(1.0, 1.0 / dist));
+    const double off = std::acos(clampd(dot(d, -e), -1, 1)) - seen; // how far beyond the edge, as seen
+    const double beyond = std::max(0.0, off) / std::max(seen, 1e-6) * (kPi / 2);
+    const double a = std::min(edge + beyond, kPi - 0.01);
+    return normalise(e * std::cos(a) + u * std::sin(a));
+}
+
 bool Frame::sees(V3 centre, double radius) const {
     const V3 d = centre - eye;
     const double z = dot(d, forward);
@@ -79,10 +98,9 @@ void GlobeCamera::drag_to(V3 grabbed, double sx, double sy, double width, double
     // tilt is unchanged by a rigid turn.) Repeated a few times for the poles' clamp.
     for (int i = 0; i < 4; ++i) {
         const Frame f = frame(width, height);
-        const auto now = f.pick(sx, sy);
-        if (!now) return; // dragged off the globe: hold
-        const V3 axis = cross(*now, grabbed);
-        const double s = length(axis), c = dot(*now, grabbed);
+        const V3 now = f.grab(sx, sy);
+        const V3 axis = cross(now, grabbed);
+        const double s = length(axis), c = dot(now, grabbed);
         if (s < 1e-14) return;
         const V3 k = axis * (1.0 / s);
         const double angle = std::atan2(s, c);

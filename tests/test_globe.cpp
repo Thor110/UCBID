@@ -104,6 +104,41 @@ TEST("view", "the camera: what is drawn at a pixel is what is picked there") {
         }
 }
 
+TEST("view", "the camera: a drag keeps turning the globe when the cursor leaves it, to the screen's edge") {
+    // the whole Earth in view at 1920 x 1080: the globe a disc in the middle, space all round
+    GlobeCamera cam;
+    const Frame f = cam.frame(1920, 1080);
+    CHECK(!f.pick(30, 540).has_value()); // the left edge of the screen is off the globe
+    // grab is continuous across the globe's edge, and goes on further round past it
+    double prev = -1;
+    for (double x = 960; x >= 10; x -= 10) {
+        const V3 g = f.grab(x, 540);
+        CHECK(std::fabs(length(g) - 1) < 1e-9);
+        const double a = std::acos(clampd(dot(g, normalise(f.eye)), -1, 1));
+        CHECK(a >= prev - 1e-9); // further from the middle, further round
+        if (prev >= 0) CHECK(a - prev < 0.15); // no jumps, the edge included
+        prev = a;
+    }
+    // dragging from the middle to the edge of the globe, and on to the screen's edge: the second turns
+    // it further, and in both the grabbed point stays where the cursor is
+    const V3 grabbed = *f.pick(960, 540);
+    GlobeCamera to_edge = cam, to_screen = cam;
+    double edge_x = 960;
+    while (f.pick(edge_x - 1, 540)) edge_x -= 1;
+    to_edge.drag_to(grabbed, edge_x + 2, 540, 1920, 1080);
+    to_screen.drag_to(grabbed, 5, 540, 1920, 1080);
+    CHECK(length(to_screen.frame(1920, 1080).grab(5, 540) - grabbed) < 1e-6);
+    const V3 home = unit_from(cam.lat, cam.lng);
+    const double turned_edge = std::acos(clampd(dot(unit_from(to_edge.lat, to_edge.lng), home), -1, 1));
+    const double turned_screen = std::acos(clampd(dot(unit_from(to_screen.lat, to_screen.lng), home), -1, 1));
+    CHECK(turned_screen > turned_edge + 0.5);
+    // and a drag may start off the globe
+    GlobeCamera space = cam;
+    const V3 off = f.grab(100, 900);
+    space.drag_to(off, 300, 900, 1920, 1080);
+    CHECK(std::fabs(space.lng - cam.lng) > 0.05);
+}
+
 TEST("view", "the camera: dragging keeps the grabbed point under the cursor; the wheel zooms to it") {
     GlobeCamera cam;
     cam.height_km = 6000;

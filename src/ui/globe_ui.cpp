@@ -360,9 +360,10 @@ void Interface::globe_controls(const UiInput& in, float w, float h) {
     cursor_on_globe_ = in.mouse_y > top ? f.pick(in.mouse_x, in.mouse_y) : std::nullopt;
     const bool turn_down = held(in, bindings_, Action::TurnGlobe);
     const bool orbit_down = held(in, bindings_, Action::OrbitCamera);
-    if (pressed(in, bindings_, Action::TurnGlobe) && cursor_on_globe_ && !jump_open_) {
+    // a drag may start anywhere below the top bar, on the globe or off it, and go anywhere
+    if (pressed(in, bindings_, Action::TurnGlobe) && in.mouse_y > top && !jump_open_) {
         dragging_ = true;
-        grabbed_ = *cursor_on_globe_;
+        grabbed_ = f.grab(in.mouse_x, in.mouse_y);
         press_x_ = in.mouse_x;
         press_y_ = in.mouse_y;
         moved_while_down_ = false;

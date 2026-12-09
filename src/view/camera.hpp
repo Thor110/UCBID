@@ -29,6 +29,11 @@ struct Frame {
     // The ray through a pixel, and the point of the globe it meets first.
     V3 ray(double sx, double sy) const;
     std::optional<V3> pick(double sx, double sy) const;
+    // A point of the globe for every pixel, for turning the globe with the mouse: the picked point on
+    // the globe; off it, the point on the edge nearest the cursor, carried on round the far side the
+    // further the cursor is beyond the edge (a globe's radius further on the screen, a quarter turn
+    // further round). So a drag keeps turning the globe wherever the cursor goes.
+    V3 grab(double sx, double sy) const;
     // Whether a point of the globe faces the camera (is on the near side of the horizon).
     bool faces(V3 unit) const { return dot(unit, eye) > 1.0; }
     // Whether a sphere is at least partly inside the view.
@@ -54,7 +59,8 @@ public:
     Frame frame(double width, double height) const;
 
     // The mouse (§18.3).
-    // Turns the globe so that `grabbed` (a point of the globe) comes under the cursor at (sx, sy).
+    // Turns the globe so that `grabbed` (a point of the globe) comes under the cursor at (sx, sy), as
+    // Frame::grab places it: on the globe or anywhere off it.
     void drag_to(V3 grabbed, double sx, double sy, double width, double height);
     // Zooms by a factor (below 1 in, above 1 out), keeping the point under the cursor in place.
     void zoom_at(double factor, double sx, double sy, double width, double height);

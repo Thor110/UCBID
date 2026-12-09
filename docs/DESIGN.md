@@ -1408,7 +1408,7 @@ Defaults, all rebindable:
 
 | Action | On the globe | Close up |
 | --- | --- | --- |
-| Left button drag | turns the globe, holding the point under the cursor under it | pans the map |
+| Left button drag | turns the globe, holding the point under the cursor under it; anywhere on the screen, on the globe or off it, turning on round past the globe's edge (Edward, 9 December 2026) | pans the map |
 | Middle button drag | turns and tilts the camera round the point under the cursor | the same |
 | Wheel | zooms towards the cursor; far enough in, the globe becomes the close view with no break, and back | the same |
 | Left click | selects | selects |
