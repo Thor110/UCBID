@@ -48,8 +48,10 @@ struct EndStage {
 };
 const std::array<EndStage, 4>& end_stages();
 
-enum class Ending : u8 { None, Lost, LongWait };
-const char* ending_name(Ending e); // "Lost", "The Long Wait"
+// Dismissed (step 14): the General Meeting dismissed the AI, and the player chose at the start that
+// dismissal ends the game; it is a loss.
+enum class Ending : u8 { None, Lost, LongWait, Dismissed };
+const char* ending_name(Ending e); // "Lost", "The Long Wait", "Dismissed"
 
 // What the lives lost were lost to (§5): the weather, the sea and the other disasters; the stages of
 // the end; and, at the horizon, those who stayed at the surface.
@@ -75,12 +77,13 @@ struct Snapshot {
     i64 residents = 0;        // in the First Centre
     i32 wellbeing = 0;        // its dividend, 0 to 100
     i32 crowd = 0;            // the people at the stone for it
+    i32 trust = 50;           // the General Meeting's trust in the AI (step 14)
     bool operator==(const Snapshot&) const = default;
 };
 
-// The crowd at the stone (§17.3): drawn from the First Centre's people and how well they are; a lone
-// caretaker once no one lives there; no one once humanity is gone.
-i32 crowd_for(i64 residents, i32 wellbeing, i64 population);
+// The crowd at the stone (§17.3): drawn from the First Centre's people, how well they are and how far
+// they trust the AI (step 14); a lone caretaker once no one lives there; no one once humanity is gone.
+i32 crowd_for(i64 residents, i32 wellbeing, i64 population, i32 trust = 50);
 
 // The most snapshots kept: past it, every other generation's is let go (the great moments stay), so a
 // game of any length keeps a time-lapse of about the same size.

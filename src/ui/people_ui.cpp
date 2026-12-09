@@ -80,19 +80,23 @@ float Interface::draw_people(const UiInput& in, float x, float w, float h, DrawL
 
     // the dividend: the planet's, measure by measure
     const sim::Dividend planet = sim::planet_dividend(world);
-    p.heading("The dividend", std::to_string(planet.total()) + " of 100", pal::kTeal);
-    p.para("The shareholders' quality of life: the mean of every measure, each the people's own, weighted by how "
-           "many live where. What the AI is held to.",
+    const sim::Weights& wt = world.weights();
+    p.heading("The dividend", std::to_string(planet.total(wt)) + " of 100", pal::kTeal);
+    p.para(world.meetings_held() == 0
+               ? "The shareholders' quality of life: the mean of every measure, each the people's own, weighted by how "
+                 "many live where. What the AI is held to. Every measure weighs the same until the General Meeting sits."
+               : "The shareholders' quality of life: every measure the people's own, weighted by how many live where, "
+                 "and the measures by the priorities the General Meeting set for this term (x2, x3). What the AI is held to.",
            pal::kDim);
     const sim::Dividend centre = sim::centre_dividend(world);
     for (usize m = 0; m < sim::kMeasures; ++m) {
         std::string label = std::string(sim::measure_name(static_cast<sim::Measure>(m))) + "  " +
-                            std::to_string(planet.score[m]);
+                            std::to_string(planet.score[m]) + (wt[m] > 1 ? "  x" + std::to_string(wt[m]) : "");
         if (centre.people > 0) label += "  (First Centre " + std::to_string(centre.score[m]) + ")";
         p.bar(planet.score[m] / 100.0, label);
     }
     if (centre.people > 0)
-        p.para("The First Centre's own: " + std::to_string(centre.total()) + " of 100, for its " +
+        p.para("The First Centre's own: " + std::to_string(centre.total(wt)) + " of 100, for its " +
                    group_thousands(centre.people) + " people",
                pal::kTeal);
 

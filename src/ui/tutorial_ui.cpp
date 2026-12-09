@@ -12,7 +12,7 @@ namespace pal = palette;
 
 float Interface::draw_tutorial(const UiInput& in, float w, float h, DrawList& out) {
     (void)h;
-    if (!tutorial_open_ || !session_ || card_open_ || flows_open_ || people_open_ || plan_open_ || arch_open_ || score_open_) return 0; // under the card and the panels
+    if (!tutorial_open_ || !session_ || card_open_ || flows_open_ || people_open_ || plan_open_ || arch_open_ || score_open_ || meeting_open_) return 0; // under the card and the panels
     const float s = text_scale();
     const float g = DrawList::kGlyph * s;
     const sim::World& world = session_->world();

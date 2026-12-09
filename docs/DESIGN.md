@@ -4,7 +4,7 @@
 the player, as Earth's planning AI, turns a unified Earth into one underground civilisation, and
 puts every planned work to the committees of Earth before it is built.*
 
-**Concept by Edward James Gordon.** Draft 27, 9 December 2026. C++20 and SDL3, the same foundation
+**Concept by Edward James Gordon.** Draft 28, 9 December 2026. C++20 and SDL3, the same foundation
 as the Potentia projects. A state space of its own, complete in itself; Sieve is an optional
 attachment, never a dependency (§16.5).
 
@@ -197,6 +197,7 @@ The simulation should be truthful about all of this, and show where its numbers 
   | Ending | How |
   | --- | --- |
   | **Lost** | humanity dies out, or no sustained habitat remains |
+  | **Dismissed** | the General Meeting dismisses the AI, and the player chose at the start that dismissal ends the game: a loss |
   | **The Long Wait** | humanity reaches the horizon safe underground, and waits for the end there. The quiet, rather sad ending: at least humanity has a place to wait in, rather than boiling alive |
   | **Widened Orbit** | steered gravity assists move the Earth out as the Sun brightens, and it stays habitable past the horizon (§15.5) |
   | **Colonies** | the launch accelerators send part of humanity elsewhere; scored beside any other ending. If some go and the rest are left behind on purpose, that is the Lifeboats (§15.8) |
@@ -866,6 +867,10 @@ belongs to a bunker, and this is a civilisation: hope over fear, green halls, wa
 public art. The moodboard's images are references only: being AI-generated, they are not shipped, and
 the game's own visuals are generated (§13).
 
+**Simple stylised 3D, in the long run** (Edward, 9 December 2026): everything in the game, the people
+included, is to be drawn in simple stylised 3D. Until then the flat placeholders will do, such as the
+crowd at the snapshot stone drawn on the scoreboard at the ending (§17.3).
+
 **The emblem** (Edward, 9 December 2026): the OLAP logo, **the Earth inside a gear**, is the game's
 emblem: on the title, the icon, the snapshot stone (§17.3) and wherever Earth plc puts its name. The
 image is a reference; the game's emblem is drawn as vector shapes, so it stays sharp at any size.
@@ -1408,6 +1413,7 @@ Defaults, all rebindable:
 | Architecture: the shape grammars | K |
 | The tutorial | T |
 | The orbit ledger and the scoreboard so far, with the time-lapse | L |
+| The committees and the General Meeting: trust, the mandate, the votes | U |
 | The decision log | O |
 | Quick save / quick load | F5 / F9 |
 | Screenshot | F12 |
@@ -1864,6 +1870,47 @@ Each step finished before the next, unless said.
     (step 14); real events from hazard data in place of the stand-in's disasters; the snapshot
     interval as a setting; the stone in the world, at the pit's rim.*
 14. **The full committee set, the General Meeting, trust.**
+
+    *Built, 9 December 2026. **The full set** of §8.1 sits: Food, Research, Health & Care, Resilience
+    and Culture & Learning join the seven already sitting, two teams each (Deep Farms and Seed Vault;
+    Prove It First and Build to Learn; Daylight and Care Close; Two of Everything and Watch the Sky;
+    Open Record and Archive), and the works go to them where they touch their mandates (the terraces to
+    Food, Health & Care and Culture & Learning; the survey to Research; the pit, the grid ties, the
+    tunnel and the ring lines to Resilience; the ring lines to Culture & Learning too). With up to
+    seven committees on a proposal, its card is now the summary §8.3 asks for: a line for each
+    committee whose teams all approve, each objection in full, and every assessment in full on asking.
+    **Trust** (`civic/trust`, §7): each committee's and the General Meeting's, from 0 to 100 and 50 at
+    the start. A work in service on time earns 3 with each of its committees, less for every tenth of
+    its promised time it overran (only the pit can, when the power holds its digging back); a
+    withdrawal costs 1 while in committee, 3 once approved, 6 once building (a broken promise); a
+    deferral 1 and a rejection 2 with the committees that made them; people leaving the First Centre
+    for want of something 4 with Habitat, Health & Care and the committee whose want it was; the First
+    Centre keeping its first people, and the first line round the planet, earn 5 with all; a stage of
+    the end that takes people at the surface costs Resilience 5. The committees deliberate for 7 days
+    at a trust of 50, half that at 100, half as long again at none. **The General Meeting** (§3) sits
+    every five years (one a step at most): its trust moves halfway to the committees' and by twice the
+    change in the planet's dividend; the shareholders of 20 and over take part, more the further its
+    trust is from even; only the votes of those who pass the questionnaire count (40%, more as Culture
+    & Learning is trusted and as the planet learns, at most 95%); 65% for the AI widens **the mandate**
+    a step (under a wide one, small works are decided as soon as they are assessed), under 40% narrows
+    it (under a narrow one, every deliberation takes twice as long), under 20% narrows it to the
+    narrowest, and dismisses the AI if it was already there. It sets the term's **priorities**, the
+    dividend's weights (three for the two measures the planet does worst on, two for the next two),
+    which the dividend shown, the snapshots and the score then use. **Dismissal**: chosen in the opening
+    debate, logged as `dismissal`: by default a new AI takes over the log with a trust of zero
+    everywhere under a narrow mandate; or the game ends, *Dismissed*, a loss. The panel on **U**: the
+    meeting's trust, the mandate and what it means, the next meeting, the last one's votes (who took
+    part, whose votes counted, who was for), its decision and priorities, and the twelve committees'
+    trust with their teams' standing. The scoreboard gives the AI's trust at the end, the mandate, the
+    meetings held and how many AIs served; the crowd at the stone grows and thins with the meeting's
+    trust too. **Power of its own**: the deep geothermal plant (an enhanced geothermal system, wells 5
+    km down, a binary-cycle plant and its own cooling towers), 1 GW each, eight at most, six years to
+    build, with no fuel, drawn before the old grid, whose uranium then lasts longer and, once spent,
+    leaves the First Centre on its own power. With one, the tutorial's First Centre keeps its 50,000 to
+    the default horizon, and the game ends in the Long Wait. The standard scenario's state changes
+    with all of it. Still to come: shareholder proposals between meetings (the Moon, an evacuation);
+    committees merged, split or added by the meeting; emergency powers; teams' standing feeding the
+    trust; the other endings and real events.*
 15. **Random planets**: the same pipeline, without an anchor.
 16. **The OLAP end-game**: flywheels, alignment, accelerators, the orbit, the Founder's papers.
 
@@ -2009,6 +2056,8 @@ Each step finished before the next, unless said.
   every idea is kept in [IDEAS.md](IDEAS.md) with its status.
 - **Contributors and stores** (Edward, 9 December 2026): no one else contributes, just Edward and
   Claude; store SDKs worked out later.
+- **Simple stylised 3D, in the long run** (Edward, 9 December 2026): everything, the people included;
+  the flat placeholders, such as the snapshot stone's crowd at the ending, will do for now (§14).
 
 ## 22. Open questions
 

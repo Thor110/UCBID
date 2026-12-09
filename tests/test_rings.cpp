@@ -207,7 +207,7 @@ TEST("rings", "a ring line: from the First Centre's station, along an arc, by th
     const i64 spoil = w.site().line_spoil_t;
     for (int year = 0; year < 12 && w.line_state()[first] != 2; ++year) run_years(s, 1);
     CHECK(w.line_state()[first] == 2);
-    CHECK(w.proposal(id)->assessments.size() == 10); // five committees, two teams each
+    CHECK(w.proposal(id)->assessments.size() == 14); // seven committees, two teams each
     CHECK(w.legacy_drawn()[civic::index(civic::Material::Steel)] + w.site().yard[civic::index(civic::Material::Steel)] > steel);
     CHECK(w.site().line_spoil_t >= spoil + p.at.spoil_t);
     CHECK(w.station_reached(f.to));

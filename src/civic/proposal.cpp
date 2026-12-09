@@ -55,6 +55,16 @@ constexpr std::array<TeamInfo, kTeamCount> kTeamList{{
     {kEcology, "work_first", "Work First", "the great work first: the surface can wait for it"},
     {kTransport, "trunk_lines", "Trunk Lines First", "every bore the start of a line round the planet"},
     {kTransport, "local_links", "Local Links First", "join the districts close at hand before the far ones"},
+    {kFood, "deep_farms", "Deep Farms", "grow it below, under lights, beside the people who eat it"},
+    {kFood, "seed_vault", "Seed Vault", "a year's food in hand, and the seed of everything, before the mouths to feed"},
+    {kResearch, "prove_it", "Prove It First", "know before you build: the survey, then the work"},
+    {kResearch, "build_to_learn", "Build to Learn", "the works teach more than the boreholes: build, and measure what was built"},
+    {kHealth, "daylight", "Daylight", "every home within reach of the sky: light is health"},
+    {kHealth, "care_close", "Care Close", "a clinic on every terrace, and no one far from care"},
+    {kResilience, "two_of_everything", "Two of Everything", "a second feed, a second loop, a second way out"},
+    {kResilience, "watch_the_sky", "Watch the Sky", "the threat watch first: what comes from above comes without warning"},
+    {kCulture, "open_record", "Open Record", "every plan explained, so that every vote on it can count"},
+    {kCulture, "archive", "Archive", "the record of humanity, kept below with the people"},
 }};
 
 i32 safe_slope(i32 strength) {
@@ -250,7 +260,8 @@ std::vector<Assessment> assess_pit(const Proposal& p, Seed world) {
     const PitDraft& d = p.draft;
     const PitFacts& f = p.facts;
     static constexpr i32 kSpread[3] = {40, 100, 200}; // per mille, by how well the rock is known
-    static constexpr i32 kLean[kTeamCount] = {-20, 30, 10, -10, -5, 15, 20, 0, 10, -10, 25, -25, -10, 10};
+    static constexpr i32 kLean[kTeamCount] = {-20, 30, 10, -10, -5, 15, 20, 0, 10, -10, 25, -25, -10, 10,
+                                              5, 15, 20, -15, 10, 5, 20, -5, 0, 10};
     const SiteFigures& site = p.site;
     const i32 spread = kSpread[std::min<u8>(f.knowledge, 2)];
     const i32 slope_risk = std::max(5, 10 + (d.overall_deg - safe_slope(f.strength_mpa)) * 6) + f.knowledge * 8;
@@ -414,6 +425,15 @@ std::vector<Assessment> assess_pit(const Proposal& p, Seed world) {
             a.benefit = 80;
             a.reasons.push_back("Dig: the city is in the hole.");
             break;
+        case kTwoOfEverything:
+            a.benefit = std::clamp(d.depth_m / 10, 0, 100);
+            a.reasons.push_back(d.depth_m >= 300 ? "Deep enough to be a refuge: and the pit's floor the start of a second way out."
+                                                 : "A refuge must be deeper than this; but every refuge starts with a hole.");
+            break;
+        case kWatchTheSky:
+            a.benefit = std::clamp(d.depth_m / 6, 0, 100);
+            a.reasons.push_back("An open pit is open to the sky: roof it, in time, against what falls.");
+            break;
         default: break;
         }
         out.push_back(std::move(a));
@@ -470,12 +490,68 @@ void line_case(Assessment& a, const Proposal& p) {
         say("Shafts and portals are all it leaves on the surface: the land above stays wild.");
         break;
     case kWorkFirst: say("The rings are the great work's frame: build it."); break;
+    case kTwoOfEverything:
+        a.benefit = 85;
+        say("Every station it reaches is a second way out for the First Centre, and a refuge on the way.");
+        break;
+    case kWatchTheSky:
+        a.benefit = 75;
+        say("Deep enough that an impact's shock passes over it: the line outlasts what falls on the land above.");
+        break;
+    case kOpenRecord:
+        a.benefit = 70;
+        say("The people along it must know why it is coming: the plan explained, district by district.");
+        break;
+    case kArchive:
+        a.benefit = 65;
+        say("A copy of the record at every station it reaches, so that no one place holds all of it.");
+        break;
+    default: break;
+    }
+}
+
+// A deep geothermal plant (step 14), as each team sees it.
+void geothermal_case(Assessment& a, const Proposal& p) {
+    const SiteFigures& site = p.site;
+    auto say = [&](std::string line) { a.reasons.push_back(std::move(line)); };
+    a.risk = 15 + p.facts.knowledge * 8;
+    a.benefit = 70;
+    switch (a.team) {
+    case kDeepBore: a.benefit = 85; say("Wells 5 km down, into rock at 150 degrees and more: depth is power too."); break;
+    case kShallowFirst: say("The deepest wells are the dearest: drill one pair, and measure the rock before the rest."); break;
+    case kOldFleet:
+        if (site.uranium_t > 0 && site.demand_w > 0) {
+            const i64 years = site.uranium_t * 1'000'000'000 / (site.demand_w * kUraniumTonnesPerGWYear);
+            say("The old plants have fuel for " + group_thousands(years) + " years at the site's draw:");
+            say("build our own before they stop, not after.");
+        } else {
+            say("The old plants cannot run for ever: this can.");
+        }
+        a.benefit = 85;
+        break;
+    case kDeepSink: say("Its own towers carry its waste heat away: the site takes only the heat of what its power is used for."); break;
+    case kAquiferGuard:
+        if (!site.surveyed) {
+            a.recommendation = Recommendation::Amend;
+            a.first = Work::Survey;
+            say("No deep wells through the aquifer before the survey has mapped it:");
+            say("approve it, and drill when the survey is done.");
+        } else {
+            say("Cased through the aquifer, and the hot water kept from it.");
+        }
+        break;
+    case kClosedLoop: say("The water goes down one well and comes back up another: a loop like any other."); break;
+    case kProveIt: say("Measure the rock's heat at every metre of the first well, and publish it."); break;
+    case kBuildToLearn: a.benefit = 80; say("The first plant is the experiment the rest are built on."); break;
+    case kTwoOfEverything: a.benefit = 90; say("A second feed, and the one no one else can cut: our own."); break;
+    case kWatchTheSky: a.benefit = 85; say("Below the reach of what falls: power that outlasts the surface grids."); break;
     default: break;
     }
 }
 
 std::vector<Assessment> assess_work(const Proposal& p, Seed world) {
-    static constexpr i32 kLean[kTeamCount] = {-30, 40, 20, -20, -10, 30, 30, 10, 20, -20, 30, -30, -20, 20};
+    static constexpr i32 kLean[kTeamCount] = {-30, 40, 20, -20, -10, 30, 30, 10, 20, -20, 30, -30, -20, 20,
+                                              10, 30, 30, -20, 20, 10, 30, -10, 0, 20};
     const Work kind = p.kind;
     const SiteFigures& site = p.site;
     const SiteInfo& where = site_info(site.site);
@@ -502,6 +578,11 @@ std::vector<Assessment> assess_work(const Proposal& p, Seed world) {
         };
         if (kind == Work::RingLine) {
             line_case(a, p);
+            out.push_back(std::move(a));
+            continue;
+        }
+        if (kind == Work::Geothermal) {
+            geothermal_case(a, p);
             out.push_back(std::move(a));
             continue;
         }
@@ -651,6 +732,57 @@ std::vector<Assessment> assess_work(const Proposal& p, Seed world) {
         case kLocalLinks:
             a.benefit = 85;
             say("The next district first: a short link people will use every day.");
+            break;
+        case kDeepFarms:
+            if (kind == Work::Terraces) { a.benefit = 90; say("Farms on every terrace, under the open sky while it lasts, under lights after."); }
+            else if (kind == Work::CompostPrinter) { a.benefit = 85; say("Soil for the farms, from what the people throw away."); }
+            else say("Grow it below, beside the people who eat it.");
+            break;
+        case kSeedVault:
+            if (kind == Work::CompostPrinter) { a.benefit = 90; say("Compost in the store before the first harvest is needed."); }
+            else if (kind == Work::Terraces) say("A year's food in store for its 25,000 before they move in, and the seed bank below.");
+            else say("Keep a store of everything it grows.");
+            break;
+        case kProveIt:
+            if (kind == Work::Survey) { a.benefit = 95; say("Boreholes, seismic lines, pumping tests: every later estimate rests on it."); }
+            else if (kind == Work::SeaLoop) say("Measure the deep water's warming from the first day the loop runs.");
+            else say("Measure it as it is built, and publish what is measured.");
+            break;
+        case kBuildToLearn:
+            if (kind == Work::Survey) say("Survey, by all means; the first bench will teach us more.");
+            else if (kind == Work::SeaLoop) { a.benefit = 75; say("The first loop is the experiment the rest are built on."); }
+            else say("Build it, and learn from it.");
+            break;
+        case kDaylight:
+            if (kind == Work::Roof) {
+                a.benefit = site.roofs >= 1 ? 30 : 50;
+                say(site.roofs >= 1 ? "Every stage roofed is less sky for the terraces: light it from above, through the glass."
+                                    : "Glass, not concrete: the light must reach the terraces beneath it.");
+            } else if (kind == Work::Terraces) { a.benefit = 85; say("Homes facing the open centre: the sky every day."); }
+            else say("Light every room it serves.");
+            break;
+        case kCareClose:
+            if (kind == Work::Terraces) { a.benefit = 80; say("A clinic on the terrace, and care for every age within a walk."); }
+            else if (kind == Work::Waterworks || kind == Work::AirPlant) { a.benefit = 85; say("Clean water and clean air: the first medicine."); }
+            else say("Care within reach of everyone it serves.");
+            break;
+        case kTwoOfEverything:
+            if (kind == Work::GridTie) { a.benefit = 85; say("A second feed: no one line between the First Centre and the dark."); }
+            else if (kind == Work::Tunnel) { a.benefit = 90; say("A second way out of the pit, and the first to another refuge."); }
+            else say("And a second, in time.");
+            break;
+        case kWatchTheSky:
+            if (kind == Work::Tunnel) { a.benefit = 80; say("Below the reach of what falls: a way out that the sky cannot close."); }
+            else if (kind == Work::GridTie) say("The old grid runs over the surface: it will be the first thing an impact takes.");
+            else say("Keep the threat watch's stations fed from it.");
+            break;
+        case kOpenRecord:
+            if (kind == Work::Terraces) { a.benefit = 75; say("A school on every terrace: the people who understand the plan can vote on it."); }
+            else say("Explain it before it is built.");
+            break;
+        case kArchive:
+            if (kind == Work::Terraces) say("A reading room on every terrace, and the record kept below with the people.");
+            else say("Keep the record of it.");
             break;
         default: break;
         }

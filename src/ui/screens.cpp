@@ -61,8 +61,10 @@ void Interface::set_session(record::Session* session) {
     plan_open_ = false;
     arch_open_ = false;
     score_open_ = false;
+    meeting_open_ = false;
     ending_shown_ = false;
     horizon_pick_ = 0;
+    dismissal_ends_pick_ = false;
     lapse_at_ = -1;
     lapse_playing_ = false;
     tutorial_open_ = true;
@@ -443,6 +445,7 @@ void Interface::game_actions(const UiInput& in, UiRequests& req) {
             case Action::MasterPlan:
             case Action::View10: plan_open_ = !plan_open_; break;
             case Action::Architecture: arch_open_ = !arch_open_; break;
+            case Action::Meeting: meeting_open_ = !meeting_open_; break;
             case Action::Ledger:
                 score_open_ = !score_open_;
                 lapse_at_ = -1;
@@ -459,6 +462,8 @@ void Interface::game_actions(const UiInput& in, UiRequests& req) {
                     people_open_ = false;
                 } else if (score_open_) {
                     score_open_ = false;
+                } else if (meeting_open_) {
+                    meeting_open_ = false;
                 } else if (arch_open_) {
                     arch_open_ = false;
                 } else if (plan_open_) {
@@ -565,7 +570,7 @@ void Interface::game_screen(const UiInput& in, float w, float h, DrawList& out, 
     out.text(g * 22, g * 0.8f, speed, clock_.paused() ? pal::kAlarm : pal::kAmber, s);
     out.text_right(w - g, g * 0.8f,
                    "people: " + group_thousands(world.total_population()) + "   dividend: " +
-                       std::to_string(sim::planet_dividend(world).total()),
+                       std::to_string(sim::planet_dividend(world).total(world.weights())),
                    pal::kTeal, s);
 
     // the views (§9.6), under the top bar
@@ -636,6 +641,7 @@ void Interface::game_screen(const UiInput& in, float w, float h, DrawList& out, 
     if (const float right = draw_people(in, left_panel_ > 0 ? left_panel_ + g * 0.6f : g, w, h, out); right > 0) left_panel_ = right;
     if (const float right = draw_master_plan(in, left_panel_ > 0 ? left_panel_ + g * 0.6f : g, w, h, out); right > 0) left_panel_ = right;
     if (const float right = draw_architecture(in, left_panel_ > 0 ? left_panel_ + g * 0.6f : g, w, h, out); right > 0) left_panel_ = right;
+    if (const float right = draw_meeting(in, left_panel_ > 0 ? left_panel_ + g * 0.6f : g, w, h, out); right > 0) left_panel_ = right;
     if (const float right = draw_scoreboard(in, left_panel_ > 0 ? left_panel_ + g * 0.6f : g, w, h, out); right > 0) left_panel_ = right;
     draw_globe_hud(in, w, h, out);
     draw_cut_away(in, w, h, out);
@@ -645,7 +651,7 @@ void Interface::game_screen(const UiInput& in, float w, float h, DrawList& out, 
     {
         // the keys, as many as fit, the most needed first
         static const char* kHints[] = {"Space pause", "0-9 speed",  "J jump",     "G First Centre", "P proposals",
-                                       "B flows",     "H people",   "M plan",     "K buildings", "L scoreboard", "T tutorial",     "Esc menu",
+                                       "B flows",     "H people",   "M plan",     "K buildings", "U meeting", "L scoreboard", "T tutorial",     "Esc menu",
                                        "Drag turn",   "Wheel zoom", "WASD move",  "Home globe",     "V views",
                                        "C cut-away",  "F5 save"};
         std::string line;

@@ -348,6 +348,7 @@ float Interface::draw_first_centre(const UiInput& in, float w, float h, DrawList
             {Work::Placing, "placing", "placings", "A placing"},
             {Work::GridTie, "grid tie", "grid ties", "A grid tie"},
             {Work::SeaLoop, "sea loop", "sea loops", "A sea loop"},
+            {Work::Geothermal, "geothermal plant", "geothermal plants", "Geothermal"},
             {Work::Terraces, "terrace level", "terrace levels", "Terraces"},
             {Work::Waterworks, "waterworks", "waterworks", "Waterworks"},
             {Work::AirPlant, "air plant", "air plants", "An air plant"},
@@ -367,7 +368,7 @@ float Interface::draw_first_centre(const UiInput& in, float w, float h, DrawList
                            civic::stage_name(o->stage),
                        pal::kAmber, 1);
         // in rows: the ground, the power and heat; the people's; the later questions
-        static constexpr usize kRows[] = {4, 5, 2};
+        static constexpr usize kRows[] = {5, 5, 2};
         usize at = 0;
         for (usize n : kRows) {
             std::vector<Panel::Button> row;

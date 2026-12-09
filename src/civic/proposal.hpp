@@ -32,6 +32,19 @@
 //   - Ecology: Rewild (the surface returns: place the spoil to mend the land, before digging deeper)
 //     and Work First (the great work first: the surface can wait for it).
 //
+// Since step 14 the full set of §8.1 sits, the last five of two teams each:
+//
+//   - Food: Deep Farms (grow it below, under lights, beside the people) and Seed Vault (a year's food in
+//     hand, and the seed of everything, before the mouths to feed);
+//   - Research: Prove It First (know before you build: the survey, then the work) and Build to Learn
+//     (the works teach more than the boreholes);
+//   - Health & Care: Daylight (every home within reach of the sky) and Care Close (a clinic on every
+//     terrace, and no one far from care);
+//   - Resilience: Two of Everything (a second feed, a second loop, a second way out) and Watch the Sky
+//     (the threat watch first: what comes from above comes without warning);
+//   - Culture & Learning: Open Record (every plan explained, so that every vote on it can count) and
+//     Archive (the record of humanity, kept below with the people).
+//
 // Every assessment reads the site as it is: its place among the thirteen land stations
 // (civic/sites.hpp), its cooling, its water and its way to the sea.
 //
@@ -97,12 +110,15 @@ struct TeamInfo {
     std::string_view name;  // "Deep Bore"
     std::string_view doctrine;
 };
-constexpr u8 kExcavation = 0, kTransport = 1, kHabitat = 2, kEnergy = 3, kWater = 4, kMaterials = 6,
-             kEcology = 9; // in starting_committees()
+constexpr u8 kExcavation = 0, kTransport = 1, kHabitat = 2, kEnergy = 3, kWater = 4, kFood = 5, kMaterials = 6,
+             kResearch = 7, kHealth = 8, kEcology = 9, kResilience = 10, kCulture = 11; // in starting_committees()
+constexpr usize kCommittees = 12;
 // The teams, by their index in teams().
 enum TeamId : u8 {
     kDeepBore, kShallowFirst, kEveryTonne, kLegacyFirst, kOldFleet, kDeepSink, // steps 7 and 8
     kAquiferGuard, kClosedLoop, kLightSpace, kDensity, kRewild, kWorkFirst, kTrunkLines, kLocalLinks, // step 9
+    kDeepFarms, kSeedVault, kProveIt, kBuildToLearn, kDaylight, kCareClose, kTwoOfEverything, kWatchTheSky,
+    kOpenRecord, kArchive, // step 14
     kTeamCount
 };
 std::span<const TeamInfo> teams();
@@ -146,6 +162,7 @@ struct Proposal {
     Stage stage = Stage::Assessment;
     // when it was put, and when each next stage is (or was) reached
     GameSeconds proposed = 0, assessed = 0, decided = 0, starts = 0, finished = -1;
+    GameSeconds promised = -1; // when the work was promised to be done, set as it begins (step 14)
     std::vector<Assessment> assessments; // once assessed
     std::vector<Verdict> verdicts;       // once decided
     Recommendation outcome = Recommendation::Approve;

@@ -64,6 +64,7 @@ ucbid_module(civic
     src/civic/committees.cpp
     src/civic/proposal.cpp
     src/civic/sites.cpp
+    src/civic/trust.cpp
     src/civic/works.cpp)
 target_link_libraries(ucbid_civic PUBLIC ucbid_core ucbid_olap)
 
@@ -98,6 +99,7 @@ ucbid_module(ui
     src/ui/people_ui.cpp
     src/ui/architecture_ui.cpp
     src/ui/scoreboard_ui.cpp
+    src/ui/meeting_ui.cpp
     src/ui/plan_ui.cpp
     src/ui/site_ui.cpp
     src/ui/tutorial_ui.cpp

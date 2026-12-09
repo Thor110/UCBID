@@ -66,6 +66,12 @@ float Interface::draw_flows(const UiInput& in, float x, float w, float h, DrawLi
     p.para("The legacy grid: " + watts(where.grid_w) + " here, and 3 GW more for each tie (" + std::to_string(f.grid_ties) +
                " tied in)",
            pal::kDim);
+    if (f.geothermal > 0)
+        p.para("The First Centre's own: " + std::to_string(f.geothermal) + " geothermal plant" + (f.geothermal == 1 ? "" : "s") +
+                   ", " + watts(f.own_w) + " from the deep rock, with no fuel: drawn before the old grid",
+               pal::kTeal);
+    else if (!site.fuel_spent)
+        p.para("The First Centre has no power of its own yet: when the legacy uranium is spent, the old grid goes dark", pal::kDim);
     if (f.residents > 0) p.para("The people: " + watts(f.life_w) + " for their homes, water and air, before the dig");
     p.para("The works camp: " + watts(f.camp_w) + "; the dig: " + watts(f.dig_w) +
            (f.pace > 0 ? " at " + pace_text(f.pace) : std::string()) + "; crew " + group_thousands(f.crew));
@@ -75,7 +81,9 @@ float Interface::draw_flows(const UiInput& in, float x, float w, float h, DrawLi
                pal::kAlarm);
     const i64 uranium = world.legacy_total(Material::Uranium);
     if (site.fuel_spent) {
-        p.para("The legacy uranium is spent: the old grid is dark.", pal::kAlarm);
+        p.para(f.own_w > 0 ? "The legacy uranium is spent: the old grid is dark, and the deep rock carries the First Centre."
+                           : "The legacy uranium is spent: the old grid is dark.",
+               f.own_w > 0 ? pal::kAmber : pal::kAlarm);
     } else {
         p.para("Fuel: " + (f.fuel_tpy > 0 ? t_text(f.fuel_tpy) : std::string("under 1 t")) + " of uranium a year, of " +
                t_text(uranium) + " left: " + years(uranium, f.fuel_tpy));

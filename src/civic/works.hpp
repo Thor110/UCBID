@@ -46,6 +46,14 @@
 //     length takes the same 3.4 years; under the sea it can only be bored from the shores, so the
 //     longest stretch of sea, bored from both ends, sets the time. Then two years to fit it out. Its
 //     spoil is placed along the line, not brought to the First Centre's yard.
+//   - Since step 14, the First Centre's own power: a deep geothermal plant, an enhanced geothermal system
+//     of the kind first proved in the 2020s, its wells 5 km down into rock at 150 to 200 degrees, water
+//     sent down one well and brought up hot through another, a binary-cycle plant and its own cooling
+//     towers. 1 GW, for as long as the rock stays hot (the game's horizon is far shorter than the time a
+//     field takes to cool for good, if it is rested and its wells moved), with no fuel; its towers carry
+//     its own waste heat away, so the site takes only the heat of what its power is used for. Six years
+//     to build, eight at most; its wells bring up 20,000 t of rock. The legacy grid's fuel is drawn only
+//     for what the geothermal plants cannot give.
 #pragma once
 
 #include "core/time.hpp"
@@ -77,7 +85,7 @@ inline usize index(Material m) { return static_cast<usize>(m); }
 // and air plants, the roof's stages and the first tunnel.
 enum class Work : u8 {
     Pit, GridTie, SeaLoop, Recycling, CompostPrinter,
-    Survey, Placing, Terraces, Waterworks, AirPlant, Roof, Tunnel, RingLine, Count
+    Survey, Placing, Terraces, Waterworks, AirPlant, Roof, Tunnel, RingLine, Geothermal, Count
 };
 constexpr usize kWorks = static_cast<usize>(Work::Count);
 
@@ -145,6 +153,7 @@ constexpr i64 kWattsPerPerson = 3000;
 constexpr i64 kHeatPerPerson = 100; // W
 constexpr i64 kGridStartW = 2'000'000'000;
 constexpr i64 kGridTieW = 3'000'000'000;
+constexpr i64 kGeothermalW = 1'000'000'000; // a deep geothermal plant's (step 14)
 constexpr i64 kUraniumTonnesPerGWYear = 200;
 constexpr i64 kCampCoolingW = 100'000'000;
 constexpr i64 kPitCoolingWPerM2 = 25;

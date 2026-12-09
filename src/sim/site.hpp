@@ -72,7 +72,8 @@ struct Keeps {
 
 // The flows at a moment, all in watts or tonnes a year.
 struct Flows {
-    i64 supply_w = 0;      // the grid's
+    i64 supply_w = 0;      // the grid's and the geothermal plants'
+    i64 own_w = 0;         // of which the geothermal plants' (step 14): no fuel
     i64 camp_w = 0;        // the works camp's
     i64 dig_w = 0;         // the digging's, its crew's included
     i64 demand_w = 0;
@@ -94,6 +95,7 @@ struct Flows {
     i64 placing_tpy = 0;   // what the placings can lay
     Keeps keeps;
     i32 surveys = 0, placings = 0, terraces = 0, waterworks = 0, air_plants = 0, roofs = 0, tunnels = 0;
+    i32 geothermal = 0; // since step 14
 };
 
 } // namespace ucbid::sim

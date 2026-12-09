@@ -22,6 +22,11 @@ Score score(const World& w) {
     for (u8 v : w.line_state()) s.arcs += v == 2;
     s.sun_ppm = w.sun_ppm();
     s.stages = w.stages_passed();
+    s.trust = w.trust().meeting;
+    s.committee_trust = w.trust().mean();
+    s.mandate = w.mandate();
+    s.meetings = w.meetings_held();
+    s.ais = w.ai();
     s.curve.push_back({0, w.first_population()});
     for (const Snapshot& sn : w.snapshots())
         if (sn.time > s.curve.back().time) s.curve.push_back({sn.time, sn.population});

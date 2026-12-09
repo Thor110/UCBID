@@ -52,6 +52,16 @@ bool Session::set_horizon_years(i64 years) {
     return true;
 }
 
+bool Session::set_dismissal_ends(bool ends) {
+    if (!world_.set_dismissal_ends(ends)) return false;
+    Entry e;
+    e.time = world_.time();
+    e.verb = Verb::Dismissal;
+    e.a = ends ? 1 : 0;
+    log_.entries.push_back(std::move(e));
+    return true;
+}
+
 u32 Session::propose(const civic::PitDraft& draft, const civic::PitFacts& facts) {
     const u32 id = world_.propose(draft, facts);
     if (!id) return 0;
@@ -198,6 +208,10 @@ std::optional<Session> Session::replay(const DecisionLog& log, std::string* erro
         case Verb::Horizon:
             if (!s.set_horizon_years(e.a))
                 return fail("the horizon set at " + std::to_string(e.time) + " is not possible in this world");
+            break;
+        case Verb::Dismissal:
+            if (!s.set_dismissal_ends(e.a != 0))
+                return fail("the choice of what dismissal means, at " + std::to_string(e.time) + ", is not possible in this world");
             break;
         case Verb::Withdraw:
             if (!s.withdraw(static_cast<u32>(e.a)))

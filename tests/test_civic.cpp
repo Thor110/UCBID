@@ -127,9 +127,9 @@ TEST("civic", "standing: the same seed, the same start, between 40 and 60") {
 TEST("civic", "the teams assess the First Centre's pit by their doctrines") {
     const auto [d, f] = first_pit();
     const Proposal p = assessed(d, f);
-    CHECK_EQ(p.assessments.size(), usize{10}); // five committees, two teams each
+    CHECK_EQ(p.assessments.size(), usize{12}); // six committees, two teams each (Resilience since step 14)
     const std::vector<Assessment> again = assess(p, Seed{0x5EED});
-    CHECK_EQ(again.size(), usize{10});
+    CHECK_EQ(again.size(), usize{12});
     CHECK_EQ(again[1].tonnes, p.assessments[1].tonnes); // the same seed reads the same
     // 45° walls in 200 MPa granite are safe: nobody rejects them
     for (const Assessment& a : p.assessments) {
@@ -226,9 +226,17 @@ TEST("civic", "Energy & Heat read the site: the grid's power and where the heat 
 TEST("civic", "the other works: committees, bills, and the teams' readings") {
     CHECK(work_by_id("sea_loop") == Work::SeaLoop);
     CHECK(work_by_id("nothing") == Work::Count);
-    CHECK(committees_for(Work::Pit) == std::vector<u8>({kExcavation, kEnergy, kWater, kMaterials, kEcology}));
-    CHECK(committees_for(Work::Tunnel) == std::vector<u8>({kExcavation, kTransport, kEnergy, kWater, kMaterials}));
-    CHECK(committees_for(Work::GridTie) == std::vector<u8>({kEnergy, kMaterials}));
+    CHECK(committees_for(Work::Pit) == std::vector<u8>({kExcavation, kEnergy, kWater, kMaterials, kEcology, kResilience}));
+    CHECK(committees_for(Work::Tunnel) == std::vector<u8>({kExcavation, kTransport, kEnergy, kWater, kMaterials, kResilience}));
+    CHECK(committees_for(Work::Terraces) == std::vector<u8>({kExcavation, kHabitat, kWater, kFood, kHealth, kCulture}));
+    CHECK(committees_for(Work::Survey) == std::vector<u8>({kExcavation, kWater, kResearch}));
+    // every committee of §8.1 sits on something (step 14)
+    for (u8 c = 0; c < kCommittees; ++c) {
+        bool sits = false;
+        for (usize k = 0; k < kWorks; ++k) sits = sits || work_info(static_cast<Work>(k)).committees[c];
+        CHECK(sits);
+    }
+    CHECK(committees_for(Work::GridTie) == std::vector<u8>({kEnergy, kMaterials, kResilience}));
     CHECK(committees_for(Work::Recycling) == std::vector<u8>({kMaterials}));
     CHECK_EQ(bill_tonnes(Work::SeaLoop), i64{1'118'000});
     CHECK_EQ(bill_tonnes(Work::Pit), i64{0});
@@ -290,7 +298,7 @@ TEST("civic", "the committees decide by standing; a tie goes to the more cautiou
     // Deep Bore stands higher; the materials committee is tied
     Proposal p = assessed(d, f);
     decide(p, standing_of({60, 40, 50, 50, 50, 50}));
-    CHECK_EQ(p.verdicts.size(), usize{5});
+    CHECK_EQ(p.verdicts.size(), usize{6});
     CHECK(p.verdicts[0].recommendation == Recommendation::Approve);
     CHECK_EQ(p.verdicts[0].team, kDeepBore);
     CHECK(p.verdicts[1].recommendation == Recommendation::Approve); // Energy & Heat: the grid and the pit can take it
@@ -347,7 +355,7 @@ TEST("civic", "standing: the closest estimate gains, the other loses, within 10 
     Proposal p = assessed(d, f);
     std::vector<i32> standing = standing_of({50, 50, 89, 11, 50, 50});
     const std::vector<u8> gained = settle_standing(p, standing);
-    CHECK(gained.size() >= usize{4} && gained.size() <= usize{5}); // (a committee whose teams tie moves no one)
+    CHECK(gained.size() >= usize{5} && gained.size() <= usize{6}); // (a committee whose teams tie moves no one)
     auto err = [&](u8 t) { return std::abs(of(p, t).tonnes - f.tonnes); };
     const u8 exc = err(kDeepBore) <= err(kShallowFirst) ? kDeepBore : kShallowFirst;
     const u8 mat = err(kEveryTonne) <= err(kLegacyFirst) ? kEveryTonne : kLegacyFirst;
@@ -412,12 +420,14 @@ TEST("sim", "a proposal's life: assessed, decided, begun and dug at the exact se
     const Proposal* p = w.proposal(id);
     CHECK(p->stage == Stage::Assessment);
     CHECK_EQ(p->assessed, p->proposed + assessment_time(*p));
-    CHECK_EQ(p->decided, p->assessed + kDeliberation);
+    // the committees deliberate by their trust (step 14): the survey, delivered, has earned some
+    CHECK_EQ(p->decided, p->assessed + deliberation_time(*p, w.trust(), w.mandate()));
+    CHECK(p->decided - p->assessed < kDeliberation);
     w.step(p->assessed - w.time() - 1, ev);
     CHECK(w.proposal(id)->stage == Stage::Assessment);
     w.step(1, ev);
     CHECK(w.proposal(id)->stage == Stage::Deliberation);
-    CHECK_EQ(w.proposal(id)->assessments.size(), usize{10});
+    CHECK_EQ(w.proposal(id)->assessments.size(), usize{12});
     w.step(kDeliberation, ev);
     p = w.proposal(id);
     CHECK(p->stage == Stage::Scheduled || p->stage == Stage::Deferred || p->stage == Stage::Rejected);
@@ -444,11 +454,11 @@ TEST("sim", "a proposal's life: assessed, decided, begun and dug at the exact se
     bool told = false;
     for (const sim::Event& e : ev) told = told || (e.time == p->finished && e.text.find("dug to") != std::string::npos);
     CHECK(told);
-    // standing has moved: one team in each of its five committees gained 3, the other lost 3 (unless
+    // standing has moved: one team in each of its six committees gained 3, the other lost 3 (unless
     // their estimates came out the same)
     i32 moved = 0;
     for (usize t = 0; t < start.size(); ++t) moved += std::abs(w.standing()[t] - start[t]);
-    CHECK(moved >= 24 && moved <= 30 && moved % 6 == 0);
+    CHECK(moved >= 30 && moved <= 36 && moved % 6 == 0);
     // a deepening must go deeper than the floor
     PitDraft same = d;
     same.depth_m = w.pit_floor_m();
@@ -685,9 +695,10 @@ TEST("sim", "heat that cannot leave warms the rock; a sea loop takes it to the d
     CHECK(fl.to_rock_w > 1'000'000'000);
     CHECK_EQ(fl.to_air_w, fl.air_w);
     std::vector<sim::Event> ev;
+    const i64 before = rock_warming_mk(w.site().rock_heat_gj); // up to a day's, as the run above stepped
     w.step(kYear, ev);
     const i64 mk = rock_warming_mk(w.site().rock_heat_gj);
-    CHECK(mk > 1000 && mk < rock_warming_mk_per_year(fl.to_rock_w) + 1);
+    CHECK(mk > 1000 && mk - before <= rock_warming_mk_per_year(fl.to_rock_w) + 1); // (and a thousandth for the rounding)
     CHECK(any_event(ev, "has warmed 1 degrees"));
     // the same heat, stepped a day at a time, stores about the same (the spreading is worked per step)
     // ...and a sea loop takes it to the deep water

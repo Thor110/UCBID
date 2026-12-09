@@ -153,6 +153,7 @@ private:
     void draw_rings(const view::Frame& f, DrawList& out) const;
     float draw_architecture(const UiInput& in, float x, float w, float h, DrawList& out); // its right edge, or 0
     float draw_scoreboard(const UiInput& in, float x, float w, float h, DrawList& out);   // its right edge, or 0
+    float draw_meeting(const UiInput& in, float x, float w, float h, DrawList& out);      // its right edge, or 0
     const gen::Building& building_shown();
     const gen::Track* track(u8 arc, u8 from); // worked out once, from the Earth anchor; null without it
     u32 propose_line(u8 arc, u8 from);
@@ -239,6 +240,7 @@ private:
     gen::PitDesign pit_design_;             // the design of the pit shown
     bool card_open_ = false;                // the proposal card
     u32 card_id_ = 0;                       // the proposal it shows; 0: the newest
+    bool card_full_ = false;                // every team's assessment in full, not only the objections
     bool flows_open_ = false;               // the stocks and flows (B)
     bool people_open_ = false;              // the people and the dividend (H)
     bool plan_open_ = false;                // the master plan (M)
@@ -254,6 +256,8 @@ private:
     bool tutorial_open_ = true;             // the tutorial (T)
     u8 site_shown_ = 0;                     // the site under discussion in the opening debate
     int horizon_pick_ = 0;                  // and the horizon chosen with it, of sim::horizon_presets()
+    bool dismissal_ends_pick_ = false;      // and whether dismissal ends the game (step 14)
+    bool meeting_open_ = false;             // the committees and the General Meeting (U, step 14)
     bool score_open_ = false;               // the scoreboard and the time-lapse (L)
     bool ending_shown_ = false;             // the ending has opened the scoreboard once
     i64 lapse_at_ = -1;                     // the snapshot shown, by index; -1: the latest

@@ -40,7 +40,8 @@ constexpr Tonnes bill(std::initializer_list<std::pair<M, i64>> items) {
 }
 
 // committees by starting_committees() index: 0 Excavation, 1 Transport, 2 Habitat, 3 Energy & Heat,
-// 4 Water & Atmosphere, 6 Materials, 9 Ecology & Surface
+// 4 Water & Atmosphere, 5 Food, 6 Materials, 7 Research, 8 Health & Care, 9 Ecology & Surface,
+// 10 Resilience, 11 Culture & Learning
 constexpr std::array<bool, 12> on(std::initializer_list<int> committees) {
     std::array<bool, 12> c{};
     for (int i : committees) c[static_cast<usize>(i)] = true;
@@ -48,16 +49,16 @@ constexpr std::array<bool, 12> on(std::initializer_list<int> committees) {
 }
 
 const std::array<WorkInfo, kWorks> kWorkList{{
-    {"pit", "the First Centre's pit", "pit", "the pit itself: its depth, its walls, its pace", 0, 1, on({0, 3, 4, 6, 9}), {}, 0},
+    {"pit", "the First Centre's pit", "pit", "the pit itself: its depth, its walls, its pace", 0, 1, on({0, 3, 4, 6, 9, 10}), {}, 0},
     {"grid_tie", "a tie into the legacy grid", "grid tie",
      "3 GW more from the old plants: a line and a substation from the legacy grid, fed by its fuel", 2 * kYear, 4,
-     on({3, 6}),
+     on({3, 6, 10}),
      bill({{M::Steel, 30'000}, {M::Cement, 20'000}, {M::Aggregate, 150'000}, {M::RoadBase, 50'000}, {M::Copper, 2'000},
            {M::Aluminium, 10'000}, {M::Glass, 500}, {M::Polymers, 1'000}}),
      0},
     {"sea_loop", "a heat loop to the sea", "sea loop",
      "2 GW of heat to the deep water: a tunnel to the coast, pipes and exchangers beyond the shallows", 4 * kYear, 3,
-     on({0, 3, 6}),
+     on({0, 3, 6, 7}),
      bill({{M::Steel, 60'000}, {M::Cement, 150'000}, {M::Aggregate, 900'000}, {M::Copper, 5'000}, {M::Polymers, 3'000}}),
      4'860'000},
     {"recycling", "a recycling centre", "recycling centre",
@@ -68,11 +69,11 @@ const std::array<WorkInfo, kWorks> kWorkList{{
      0},
     {"compost_printer", "a compost printer", "compost printer",
      "the jars of what is otherwise thrown away, mixed with the pit's topsoil into compost for the farms to come",
-     kYear / 2, 4, on({6}),
+     kYear / 2, 4, on({5, 6}),
      bill({{M::Steel, 200}, {M::Cement, 300}, {M::Aggregate, 2'000}, {M::Copper, 10}, {M::Polymers, 50}}), 0},
     {"survey", "a survey of the site", "survey",
      "boreholes, seismic lines and pumping tests across the site and its aquifer: the ground known, not guessed",
-     kYear, 1, on({0, 4}),
+     kYear, 1, on({0, 4, 7}),
      bill({{M::Steel, 500}, {M::Cement, 200}, {M::Copper, 20}, {M::Polymers, 100}}), 0},
     {"placing", "a placing of the spoil", "placing",
      "the fill and the waste laid as a landform on the worked-out ground, 3 billion tonnes a year, and grown over",
@@ -80,38 +81,45 @@ const std::array<WorkInfo, kWorks> kWorkList{{
      bill({{M::Steel, 2'000}, {M::Aggregate, 20'000}, {M::RoadBase, 30'000}, {M::Polymers, 500}}), 0},
     {"terraces", "a terrace level", "terraces",
      "the benches of 100 m of the pit's wall made into terraces: homes, workshops and farms for 25,000, facing the open centre",
-     2 * kYear, 50, on({0, 2, 4}),
+     2 * kYear, 50, on({0, 2, 4, 5, 8, 11}),
      bill({{M::Steel, 40'000}, {M::Cement, 60'000}, {M::Aggregate, 400'000}, {M::Copper, 2'000}, {M::Aluminium, 3'000},
            {M::Glass, 8'000}, {M::Polymers, 4'000}, {M::Compost, 10'000}}),
      0},
     {"waterworks", "waterworks", "waterworks",
      "wells, treatment and the grey-water loop for 100,000 people, as the site's water allows", kYear * 3 / 2, 4,
-     on({3, 4}),
+     on({3, 4, 8}),
      bill({{M::Steel, 3'000}, {M::Cement, 5'000}, {M::Aggregate, 30'000}, {M::Copper, 300}, {M::Polymers, 1'000}}), 0},
     {"air_plant", "an air plant", "air plant",
-     "ventilation, filters and carbon dioxide scrubbing for 100,000 people below the rim", kYear, 4, on({2, 3, 4}),
+     "ventilation, filters and carbon dioxide scrubbing for 100,000 people below the rim", kYear, 4, on({2, 3, 4, 8}),
      bill({{M::Steel, 2'000}, {M::Cement, 2'000}, {M::Aggregate, 10'000}, {M::Copper, 500}, {M::Aluminium, 1'000},
            {M::Polymers, 500}}),
      0},
     {"roof", "a roof stage", "roof stage",
      "ribs and glass over a quarter of the pit's mouth: shelter and homes for 25,000 beneath, less sky and less heat let out",
-     5 * kYear, kRoofStages, on({0, 2, 3, 9}),
+     5 * kYear, kRoofStages, on({0, 2, 3, 8, 9}),
      bill({{M::Steel, 400'000}, {M::Cement, 300'000}, {M::Aggregate, 2'000'000}, {M::Aluminium, 20'000}, {M::Glass, 50'000},
            {M::Polymers, 5'000}}),
      0},
     {"tunnel", "the first tunnel", "first tunnel",
      "a 10 km bore from the pit's floor to the next district, and the first maglev link along it", 3 * kYear, 1,
-     on({0, 1, 3, 4, 6}),
+     on({0, 1, 3, 4, 6, 10}),
      bill({{M::Steel, 30'000}, {M::Cement, 40'000}, {M::Aggregate, 250'000}, {M::Copper, 3'000}, {M::Aluminium, 5'000},
            {M::Polymers, 1'000}, {M::RareEarths, 20}}),
      2'160'000},
     // per km: line_work() scales it by the line's length
     {"ring_line", "a section of ring line", "ring line",
      "the maglev along an OLAP ring, from one station to the next: twin bores, the guideway and its stations", 0, 72,
-     on({0, 1, 3, 6, 9}),
+     on({0, 1, 3, 6, 9, 10, 11}),
      bill({{M::Steel, 1'200}, {M::Cement, 4'000}, {M::Aggregate, 24'000}, {M::Copper, 40}, {M::Aluminium, 30},
            {M::Polymers, 20}}),
      0},
+    {"geothermal", "a deep geothermal plant", "geothermal plant",
+     "wells 5 km down into hot rock, a binary-cycle plant and its own cooling towers: 1 GW of the First Centre's own, "
+     "with no fuel",
+     6 * kYear, 8, on({0, 3, 4, 7, 10}),
+     bill({{M::Steel, 60'000}, {M::Cement, 40'000}, {M::Aggregate, 200'000}, {M::Copper, 4'000}, {M::Aluminium, 3'000},
+           {M::Polymers, 2'000}}),
+     20'000},
 }};
 
 } // namespace

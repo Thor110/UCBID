@@ -349,10 +349,18 @@ float Interface::draw_scoreboard(const UiInput& in, float x, float w, float h, D
         p.text("Next: " + std::string(stages[sc.stages].title) + (when > sc.horizon ? ", after the horizon" : ", in " + format_duration(when - sc.time)),
                pal::kDim, 1);
     }
-    p.text("The AI's trust: once the General Meeting sits", pal::kDim);
+    p.heading("The AI's trust", std::to_string(sc.trust) + " of 100",
+              sc.trust >= 60 ? pal::kTeal : sc.trust >= 35 ? pal::kAmber : pal::kAlarm);
+    p.text(sc.meetings == 0 ? "The General Meeting has not sat yet; the committees' trust: " + std::to_string(sc.committee_trust)
+                            : "The General Meeting's, after " + group_thousands(sc.meetings) + " meetings; the committees': " +
+                                  std::to_string(sc.committee_trust),
+           pal::kText, 1);
+    p.text(std::string("The mandate: ") + civic::mandate_name(sc.mandate) +
+               (sc.ais > 1 ? "; AI " + std::to_string(sc.ais) + ", after " + std::to_string(sc.ais - 1) + " dismissed" : ""),
+           sc.ais > 1 ? pal::kAmber : pal::kText, 1);
 
     p.place(&panel_states_["score"], panel_room(w, h));
-    const Rect r = p.draw(in, out, x, g * 4.4f, g * 30, w * 0.5f, s, sc.ending == sim::Ending::Lost ? pal::kAlarm : pal::kTeal);
+    const Rect r = p.draw(in, out, x, g * 4.4f, g * 30, w * 0.5f, s, sc.ending == sim::Ending::Lost || sc.ending == sim::Ending::Dismissed ? pal::kAlarm : pal::kTeal);
     panels_.push_back(r);
     return r.x + r.w;
 }

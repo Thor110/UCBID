@@ -189,6 +189,32 @@ TEST("horizon", "the snapshot stone, the Long Wait and the scoreboard, replayed"
     }
 }
 
+TEST("horizon", "power of its own (step 14): a geothermal plant outlasts the uranium, and the default game ends in the Long Wait") {
+    record::Session s(Seed{4}, 8);
+    play_tutorial(s);
+    const World& w = s.world();
+    CHECK(w.site().sustained_at > 0);
+    const i64 fuel_before = w.flows().fuel_tpy;
+    const u32 id = s.propose_work(civic::Work::Geothermal);
+    CHECK(id != 0);
+    for (int year = 0; year < 20 && w.works_count(civic::Work::Geothermal) == 0; ++year) run(s, kYear);
+    CHECK_EQ(w.works_count(civic::Work::Geothermal), 1);
+    CHECK_EQ(w.flows().own_w, civic::kGeothermalW);
+    // the deep rock's first: the old grid's fuel only for what it cannot give
+    CHECK(w.flows().fuel_tpy < fuel_before);
+    CHECK_EQ(w.flows().fuel_tpy, mul_div(std::max<i64>(w.flows().demand_w - civic::kGeothermalW, 0), civic::kUraniumTonnesPerGWYear, 1'000'000'000));
+    const i64 residents = w.site().residents;
+    run(s, kYear * 1000);
+    CHECK(w.site().residents == residents); // no one leaves
+    run(s, kYear * 500'000'000);
+    CHECK(w.ending() == Ending::LongWait);
+    CHECK_EQ(w.time(), kDefaultHorizon);
+    CHECK_EQ(w.sustained_people(), residents);
+    CHECK(w.meetings_held() > 1000); // a meeting every term the steps passed, one a step
+    const Score sc = score(w);
+    CHECK(sc.ending == Ending::LongWait && sc.saved == residents);
+}
+
 TEST("horizon", "the crowd at the stone, and the time-lapse kept to its size") {
     CHECK_EQ(crowd_for(50'000, 70, 1'000'000), 233);
     CHECK_EQ(crowd_for(10'000'000, 90, 100'000'000), 400); // at most

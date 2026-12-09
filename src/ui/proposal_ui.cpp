@@ -152,7 +152,43 @@ void Interface::draw_proposal_card(const UiInput& in, float w, float h, DrawList
                watts_text(pr.site.heat_w) + " of heat, " + watts_text(pr.site.rejection_w) + " can leave",
            pal::kDim);
 
+    // what can be done
+    std::vector<Panel::Button> row;
+    const GameSeconds next = civic::stage_open(pr.stage) ? pr.next_time() : -1;
+    const GameSeconds wait = next > world.time() ? next - world.time() : 0;
+    if (wait > 0 && !session_->jumping()) {
+        const std::string what = pr.stage == civic::Stage::Assessment     ? "Wait for the teams"
+                                 : pr.stage == civic::Stage::Deliberation ? "Wait for the decision"
+                                 : pr.stage == civic::Stage::Scheduled    ? (pit ? "Wait for the first blast" : "Wait for the work to begin")
+                                 : pit                                    ? "Wait for the last tonne"
+                                                                          : "Wait for it to be finished";
+        row.push_back({what + " (" + format_duration(wait) + ")", true, [this, wait] { session_->start_jump(wait); }, true});
+    }
+    if (civic::stage_open(pr.stage)) {
+        const u32 id = pr.id;
+        row.push_back({pr.stage == civic::Stage::Construction ? "Stop the work" : "Withdraw", true, [this, id] {
+                           if (session_->withdraw(id)) status("Proposal " + std::to_string(id) + " withdrawn.");
+                       }});
+    }
+    if (pit && (pr.stage == civic::Stage::Deferred || pr.stage == civic::Stage::Rejected || pr.stage == civic::Stage::Withdrawn ||
+                pr.stage == civic::Stage::InService))
+        row.push_back({"A new draft (G)", true, [this] { centre_open_ = true; }, false});
+    if (!pit && (pr.stage == civic::Stage::Deferred || pr.stage == civic::Stage::Rejected || pr.stage == civic::Stage::Withdrawn) &&
+        world.can_propose(pr.kind)) {
+        const civic::Work kind = pr.kind;
+        row.push_back({"Put it again", true, [this, kind] { propose_work(kind); }, false});
+    }
+    if (!row.empty()) {
+        p.gap();
+        p.buttons(std::move(row));
+    }
+
     // the committees and their teams
+    if (!pr.assessments.empty()) {
+        p.gap();
+        p.buttons({{card_full_ ? "Only the objections in full" : "Every assessment in full", true,
+                    [this] { card_full_ = !card_full_; }, false}});
+    }
     const bool can_adopt = pr.stage == civic::Stage::Deliberation || pr.stage == civic::Stage::Deferred ||
                            pr.stage == civic::Stage::Rejected;
     for (u8 c : civic::committees_for(pr.kind)) {
@@ -168,6 +204,20 @@ void Interface::draw_proposal_card(const UiInput& in, float w, float h, DrawList
             }
         p.gap();
         p.heading(std::string(committees[c].name), mark, mark_colour);
+        // the summary (§8.3): a committee whose teams all approve, with nothing to adopt, in a line; the
+        // rest, and all of them on asking, in full
+        bool plain = !card_full_;
+        std::string line;
+        for (const civic::Assessment& a : pr.assessments) {
+            if (teams[a.team].committee != c) continue;
+            if (a.recommendation != civic::Recommendation::Approve || a.counter) plain = false;
+            line += (line.empty() ? "" : "; ") + std::string(teams[a.team].name) + " (standing " +
+                    std::to_string(world.standing()[a.team]) + "): " + civic::recommendation_name(a.recommendation);
+        }
+        if (plain && !line.empty()) {
+            p.para(line, pal::kDim, 1, 80);
+            continue;
+        }
         for (u8 t = 0; t < teams.size(); ++t) {
             if (teams[t].committee != c) continue;
             const std::string who = std::string(teams[t].name) + " (standing " + std::to_string(world.standing()[t]) + ")";
@@ -221,36 +271,6 @@ void Interface::draw_proposal_card(const UiInput& in, float w, float h, DrawList
         p.bar(std::clamp(f, 0.0, 1.0), "built by " + date_text(pr.next_time()));
     }
 
-    // what can be done
-    std::vector<Panel::Button> row;
-    const GameSeconds next = civic::stage_open(pr.stage) ? pr.next_time() : -1;
-    const GameSeconds wait = next > world.time() ? next - world.time() : 0;
-    if (wait > 0 && !session_->jumping()) {
-        const std::string what = pr.stage == civic::Stage::Assessment     ? "Wait for the teams"
-                                 : pr.stage == civic::Stage::Deliberation ? "Wait for the decision"
-                                 : pr.stage == civic::Stage::Scheduled    ? (pit ? "Wait for the first blast" : "Wait for the work to begin")
-                                 : pit                                    ? "Wait for the last tonne"
-                                                                          : "Wait for it to be finished";
-        row.push_back({what + " (" + format_duration(wait) + ")", true, [this, wait] { session_->start_jump(wait); }, true});
-    }
-    if (civic::stage_open(pr.stage)) {
-        const u32 id = pr.id;
-        row.push_back({pr.stage == civic::Stage::Construction ? "Stop the work" : "Withdraw", true, [this, id] {
-                           if (session_->withdraw(id)) status("Proposal " + std::to_string(id) + " withdrawn.");
-                       }});
-    }
-    if (pit && (pr.stage == civic::Stage::Deferred || pr.stage == civic::Stage::Rejected || pr.stage == civic::Stage::Withdrawn ||
-                pr.stage == civic::Stage::InService))
-        row.push_back({"A new draft (G)", true, [this] { centre_open_ = true; }, false});
-    if (!pit && (pr.stage == civic::Stage::Deferred || pr.stage == civic::Stage::Rejected || pr.stage == civic::Stage::Withdrawn) &&
-        world.can_propose(pr.kind)) {
-        const civic::Work kind = pr.kind;
-        row.push_back({"Put it again", true, [this, kind] { propose_work(kind); }, false});
-    }
-    if (!row.empty()) {
-        p.gap();
-        p.buttons(std::move(row));
-    }
     p.place(&panel_states_["card"], panel_room(w, h));
     panels_.push_back(p.draw(in, out, w - g, g * 4.6f, g * 40, w * 0.52f, s, pal::kTeal, true));
 }

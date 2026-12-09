@@ -5,6 +5,6 @@
 #include "core/time.hpp"
 
 namespace golden {
-inline constexpr const char* kScenarioStateHash = "0x32a7150281a3405f";
+inline constexpr const char* kScenarioStateHash = "0xcd0601ac8477091b";
 inline constexpr ucbid::GameSeconds kScenarioTime = 1798880469300;
 } // namespace golden

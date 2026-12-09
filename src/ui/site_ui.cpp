@@ -50,6 +50,8 @@ void Interface::choose_site(u8 site) {
     // the horizon chosen with it (step 13), logged first; the default needs no entry
     const GameSeconds horizon = sim::horizon_presets()[static_cast<usize>(horizon_pick_)];
     if (horizon != session_->world().horizon() && !session_->set_horizon_years(horizon / kYear)) return;
+    // and what the General Meeting's dismissal of the AI means (step 14); the default needs no entry
+    if (dismissal_ends_pick_ && !session_->world().dismissal_ends() && !session_->set_dismissal_ends(true)) return;
     if (!session_->choose_site(site)) return;
     const civic::SiteInfo& s = civic::site_info(site);
     status("The committees agree: the First Centre starts at " + std::string(s.place) +
@@ -126,6 +128,15 @@ float Interface::draw_site_debate(const UiInput& in, float w, float h, DrawList&
                               : "The stages of the end come in the game, on their own times: the plants fail at 500 "
                                 "million years, the oxygen-rich air ends at 1.08 billion, the oceans go at 1.1 billion, "
                                 "the biosphere at 1.2.",
+           pal::kDim);
+    // and dismissal (step 14, §5)
+    p.gap();
+    p.heading("If the General Meeting dismisses the AI", "", pal::kDim);
+    p.choices("Then", {"a new AI takes over", "the game ends"}, dismissal_ends_pick_ ? 1 : 0,
+              [this](int k) { dismissal_ends_pick_ = k == 1; });
+    p.para(dismissal_ends_pick_ ? "A dismissal is a loss: the game ends with it."
+                                : "The default: a new AI takes over the decision log, trusted by no one, under the "
+                                  "narrowest mandate, and the game goes on.",
            pal::kDim);
     p.gap();
     p.buttons({{"Start here", true, [this] { choose_site(site_shown_); }, true},

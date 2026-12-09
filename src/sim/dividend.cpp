@@ -1,11 +1,15 @@
 #include "sim/dividend.hpp"
 
+#include "civic/trust.hpp"
 #include "core/random.hpp"
 #include "sim/world.hpp"
 
 #include <algorithm>
 
 namespace ucbid::sim {
+
+static_assert(kMeasures == civic::kMeasureCount && static_cast<usize>(Measure::Learning) == 8,
+              "the General Meeting reads the measures in this order");
 
 namespace {
 

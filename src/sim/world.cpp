@@ -103,6 +103,76 @@ void World::step(GameSeconds dt, std::vector<Event>& events, JobSystem* jobs) {
     time_ += dt;
     ++steps_;
     reckon_horizon(from, events);
+    if (ending_ == Ending::None) reckon_meeting(events);
+}
+
+bool World::set_dismissal_ends(bool ends) {
+    if (!proposals_.empty() || ending_ != Ending::None) return false;
+    dismissal_ends_ = ends;
+    return true;
+}
+
+void World::trust_of(const civic::Proposal& p, i32 by) {
+    for (u8 c : civic::committees_for(p.kind)) trust_.add(c, by);
+}
+
+void World::trust_of(std::initializer_list<u8> committees, i32 by) {
+    for (u8 c : committees) trust_.add(c, by);
+}
+
+void World::reckon_meeting(std::vector<Event>& events) {
+    const auto terms = static_cast<u32>(time_ / civic::kTerm);
+    if (terms <= meetings_held_) return;
+    meetings_held_ = terms; // one meeting a step at most, the last term's
+    civic::MeetingFigures f;
+    f.time = time_;
+    f.number = terms;
+    f.shareholders = total_population() + site_.residents;
+    auto adults = [&](const Cohorts& c, i64 total) {
+        const auto alive = c.alive(total, time_);
+        i64 n = 0;
+        for (usize k = 4; k < alive.size(); ++k) n += alive[k]; // 20 and over
+        return n;
+    };
+    for (const Region& g : regions_) f.adults += adults(g.cohorts, g.population);
+    f.adults += adults(site_.cohorts, site_.residents);
+    const Dividend planet = planet_dividend(*this);
+    f.wellbeing = planet.total(weights_);
+    f.last_wellbeing = last_wellbeing_;
+    f.first = meetings_.empty();
+    for (usize m = 0; m < kMeasures; ++m) f.measures[m] = planet.score[m];
+    civic::Meeting m = civic::hold_meeting(f, trust_, mandate_, seed_);
+    m.ai = ai_;
+    for (usize k = 0; k < kMeasures; ++k) weights_[k] = m.weights[k];
+    last_wellbeing_ = planet.total(weights_);
+    std::string text = "The General Meeting, term " + group_thousands(terms) + ": " + std::to_string(m.support_pct) +
+                       "% of the valid votes for the AI; ";
+    EventKind kind = EventKind::Notice;
+    if (m.dismissed) {
+        kind = EventKind::Critical;
+        if (dismissal_ends_) {
+            text += "the AI is dismissed, and, as chosen at the start, the game ends";
+            ending_ = Ending::Dismissed;
+            ended_at_ = time_;
+        } else {
+            ++ai_;
+            trust_ = civic::no_trust();
+            mandate_ = civic::Mandate::Narrow;
+            m.after = mandate_;
+            text += "the AI is dismissed; AI " + std::to_string(ai_) + " takes over the log, trusted by no one";
+        }
+    } else if (m.after < m.before) {
+        kind = EventKind::Warning;
+        text += std::string("the mandate is narrowed to ") + civic::mandate_name(m.after);
+    } else if (m.after > m.before) {
+        text += std::string("the mandate is widened to ") + civic::mandate_name(m.after);
+    } else {
+        text += std::string("the mandate stays ") + civic::mandate_name(m.after);
+    }
+    events.push_back({time_, kind, -1, std::move(text)});
+    meetings_.push_back(m);
+    if (meetings_.size() > 64) meetings_.erase(meetings_.begin());
+    if (ending_ == Ending::Dismissed && site_.sustained_at >= 0) snapshot(Moment::Ending);
 }
 
 bool World::set_horizon(GameSeconds horizon) {
@@ -121,8 +191,9 @@ void World::snapshot(Moment m) {
     s.brightness_ppm = sun_ppm();
     s.residents = site_.residents;
     s.population = total_population() + site_.residents;
-    s.wellbeing = site_.residents > 0 ? centre_dividend(*this).total() : 0;
-    s.crowd = crowd_for(s.residents, s.wellbeing, s.population);
+    s.wellbeing = site_.residents > 0 ? centre_dividend(*this).total(weights_) : 0;
+    s.trust = trust_.meeting;
+    s.crowd = crowd_for(s.residents, s.wellbeing, s.population, s.trust);
     snapshots_.push_back(s);
     thin_snapshots(snapshots_);
 }
@@ -146,6 +217,7 @@ void World::reckon_horizon(GameSeconds from, std::vector<Event>& events) {
             }
         }
         lost_[static_cast<usize>(Loss::Stages)] += gone;
+        if (gone > 0) trust_.add(civic::kResilience, -civic::kTrustStageLosses);
         ++stages_passed_;
         events.push_back({time_, EventKind::Critical, -1,
                           std::string(st.title) + ": " + st.text + (gone > 0 ? "; " + group_thousands(gone) + " lost at the surface" : "")});
@@ -261,7 +333,7 @@ civic::Proposal World::new_proposal(Work kind) const {
 
 void World::file(civic::Proposal p) {
     p.assessed = time_ + civic::assessment_time(p);
-    p.decided = p.assessed + civic::kDeliberation;
+    p.decided = p.assessed + civic::deliberation_time(p, trust_, mandate_);
     p.starts = p.decided + civic::kMobilisation; // (set again at the decision)
     proposals_.push_back(std::move(p));
 }
@@ -382,6 +454,9 @@ bool World::withdraw(u32 id) {
     if (id == 0 || id > proposals_.size() || ending_ != Ending::None) return false;
     civic::Proposal& p = proposals_[id - 1];
     if (!civic::stage_open(p.stage)) return false;
+    trust_of(p, p.stage == Stage::Construction ? -civic::kTrustBrokenPromise
+                : p.stage == Stage::Scheduled  ? -civic::kTrustWithdrawnApproved
+                                               : -civic::kTrustWithdrawnInCommittee);
     p.stage = Stage::Withdrawn;
     p.finished = time_;
     return true;
@@ -469,7 +544,9 @@ Flows World::flows() const {
     f.air_plants = works_count(Work::AirPlant);
     f.roofs = works_count(Work::Roof);
     f.tunnels = works_count(Work::Tunnel);
+    f.geothermal = works_count(Work::Geothermal);
     f.supply_w = grid_w();
+    f.own_w = f.geothermal * civic::kGeothermalW;
     f.camp_w = civic::kCampCrew * civic::kWattsPerPerson;
     f.residents = site_.residents;
     f.life_w = life_w(site_.residents);
@@ -490,7 +567,7 @@ Flows World::flows() const {
     f.to_sea_w = std::min(f.heat_w - f.to_air_w, f.sea_w);
     f.to_rock_w = f.heat_w - f.to_air_w - f.to_sea_w;
     f.rock_leak_w = mul_div(site_.rock_heat_gj, 1'000'000'000, civic::kRockLeakYears * kYear);
-    f.fuel_tpy = mul_div(f.demand_w, civic::kUraniumTonnesPerGWYear, 1'000'000'000);
+    f.fuel_tpy = site_.fuel_spent ? 0 : mul_div(std::max<i64>(f.demand_w - f.own_w, 0), civic::kUraniumTonnesPerGWYear, 1'000'000'000);
     f.jars_tpy = (f.crew + f.residents) * 120 / 1000;
     f.printing_tpy = f.printers * civic::kPrinterTonnesPerYear;
     f.farms_tpy = f.residents * civic::kCompostKgPerPerson / 1000;
@@ -500,8 +577,9 @@ Flows World::flows() const {
 }
 
 i64 World::grid_w() const {
-    if (site_.fuel_spent) return 0;
-    return civic::site_info(site_index_).grid_w + works_count(Work::GridTie) * civic::kGridTieW;
+    const i64 own = works_count(Work::Geothermal) * civic::kGeothermalW; // the First Centre's own (step 14)
+    if (site_.fuel_spent) return own;
+    return own + civic::site_info(site_index_).grid_w + works_count(Work::GridTie) * civic::kGridTieW;
 }
 
 i64 World::life_w(i64 people) const {
@@ -541,7 +619,7 @@ Keeps World::keeps() const {
 }
 
 i64 World::pace_power_allows(const civic::Proposal& p) const {
-    if (site_.fuel_spent) return 0;
+    if (grid_w() == 0) return 0;
     // the people's homes, water and air first, the dig after
     const i64 spare = grid_w() - civic::kCampCrew * civic::kWattsPerPerson - life_w(site_.residents);
     // the approved pace, if the power carries it to the next million tonnes (as the search below would
@@ -622,13 +700,17 @@ void World::integrate(GameSeconds from, GameSeconds to, std::vector<Event>& even
 
     // power, and its fuel
     site_.energy_mwh += carried(f.demand_w, 3'600'000'000, kEnergy);
-    if (f.demand_w > 0 && !site_.fuel_spent) {
-        const i64 fuel = carried(f.demand_w * civic::kUraniumTonnesPerGWYear, 1'000'000'000 * kYear, kFuel);
+    const i64 legacy_drawn_w = std::max<i64>(f.demand_w - f.own_w, 0); // the geothermal plants' first
+    if (legacy_drawn_w > 0 && !site_.fuel_spent) {
+        const i64 fuel = carried(legacy_drawn_w * civic::kUraniumTonnesPerGWYear, 1'000'000'000 * kYear, kFuel);
         site_.fuel_t += draw_legacy(Material::Uranium, fuel);
         if (legacy_total(Material::Uranium) == 0) {
             site_.fuel_spent = true;
             site_.next_reckoning = to; // the people must be reckoned with: their power is gone
-            events.push_back({to, EventKind::Warning, -1, "The legacy uranium is spent: the old grid can give the First Centre nothing more"});
+            events.push_back({to, EventKind::Warning, -1,
+                              f.own_w > 0 ? "The legacy uranium is spent: the old grid is dark, and the First Centre has only its own " +
+                                                group_thousands(f.own_w / 1'000'000) + " MW from the deep rock"
+                                          : std::string("The legacy uranium is spent: the old grid can give the First Centre nothing more")});
         }
     }
 
@@ -707,6 +789,10 @@ void World::reckon(GameSeconds now, std::vector<Event>& events) {
         site_.residents = can;
         site_.moved_out += leave;
         home.population += leave;
+        const std::string want = k.short_of();
+        const u8 whose = want == "homes" ? civic::kHabitat : want == "food" ? civic::kFood : want == "power" ? civic::kEnergy : civic::kWater;
+        trust_of({civic::kHabitat, civic::kHealth}, -civic::kTrustPeopleLeft);
+        if (whose != civic::kHabitat) trust_.add(whose, -civic::kTrustPeopleLeft);
         events.push_back({now, EventKind::Warning, -1,
                           group_thousands(leave) + " people leave the First Centre: it is short of " + k.short_of()});
     } else if (site_.residents < can && now >= site_.next_arrival) {
@@ -726,6 +812,7 @@ void World::reckon(GameSeconds now, std::vector<Event>& events) {
         const Flows f = flows();
         if (f.to_rock_w == 0 && f.recycling > 0 && f.printers > 0 && f.demand_w <= f.supply_w) {
             site_.sustained_at = now;
+            for (u8 c = 0; c < civic::kCommittees; ++c) trust_.add(c, civic::kTrustMilestone);
             events.push_back({now, EventKind::Notice, -1,
                               "The First Centre sustains its first " + group_thousands(site_.residents) +
                                   " people on its own loops: the tutorial is done, and the globe opens"});
@@ -778,6 +865,10 @@ void World::advance_works(GameSeconds end, std::vector<Event>& events) {
             case Stage::Deliberation: {
                 civic::decide(p, standing_);
                 const bool no = p.stage != Stage::Scheduled;
+                for (const civic::Verdict& v : p.verdicts) {
+                    if (v.recommendation == civic::Recommendation::Defer) trust_.add(v.committee, -civic::kTrustDeferred);
+                    if (v.recommendation == civic::Recommendation::Reject) trust_.add(v.committee, -civic::kTrustRejected);
+                }
                 say(now, no ? EventKind::Warning : EventKind::Notice,
                     name + ": " + (p.outcome == civic::Recommendation::Approve  ? "approved"
                                    : p.outcome == civic::Recommendation::Amend ? "approved with conditions"
@@ -798,9 +889,11 @@ void World::advance_works(GameSeconds end, std::vector<Event>& events) {
                     p.pace_from = now;
                     p.pace_tonnes = pit_tonnes_;
                     p.pace_now = 0;
+                    p.promised = now + civic::dig_time(p.target_tonnes - pit_tonnes_, p.work.pace_tpy);
                     say(now, EventKind::Notice, "The First Centre: the first blast");
                 } else {
                     for (usize m = 0; m < civic::kMaterialCount; ++m) take(static_cast<Material>(m), p.at.bill[m]);
+                    p.promised = now + p.at.build_time;
                     say(now, EventKind::Notice, name + ": the work begins");
                 }
                 break;
@@ -811,11 +904,16 @@ void World::advance_works(GameSeconds end, std::vector<Event>& events) {
                 p.finished = now;
                 p.stage = Stage::InService;
                 const std::vector<u8> gained = civic::settle_standing(p, standing_);
+                const i32 earned = civic::delivered_trust(p.starts, p.promised, now);
+                trust_of(p, earned);
                 std::string text = p.kind == Work::Pit ? "The First Centre's pit is dug to " + group_thousands(p.work.depth_m) + " m"
                                                        : name + ": in service";
                 if (p.kind == Work::RingLine)
                     text = name + ": " + group_thousands(p.line.length_m / 1000) + " km in service, from " +
                            civic::station_name(p.line.from) + " to " + civic::station_name(p.line.to);
+                if (earned < civic::kTrustDelivered && p.promised > p.starts)
+                    text += "; " + std::to_string((now - p.promised) * 100 / (p.promised - p.starts)) +
+                            "% later than promised, and the committees mark it";
                 for (u8 t : gained) text += "; " + std::string(civic::teams()[t].name) + "'s estimate was closest";
                 say(now, EventKind::Notice, text);
                 // the first ring closed: the first line round the planet
@@ -823,6 +921,7 @@ void World::advance_works(GameSeconds end, std::vector<Event>& events) {
                     const u8 ring = olap::arcs()[p.line.arc].ring;
                     if (ring_progress()[ring] == olap::GridFacts::kStationsPerRing) {
                         site_.round_at = now;
+                        for (u8 c = 0; c < civic::kCommittees; ++c) trust_.add(c, civic::kTrustMilestone);
                         say(now, EventKind::Notice,
                             "The first line round the planet is complete: ring " + std::to_string(ring + 1) + ", " +
                                 group_thousands(olap::arc_length_m(360 * kNanodegreesPerDegree) / 1000) + " km");
@@ -867,7 +966,7 @@ u64 World::state_hash() const {
         h.add(static_cast<i64>(p.site.terraces)).add(static_cast<i64>(p.site.terraces_open)).add(static_cast<i64>(p.site.roofs));
         h.add(static_cast<i64>(p.site.life)).add(p.site.residents).add(u64{p.facts.knowledge});
         for (i64 t : p.at.bill) h.add(t);
-        h.add(p.at.build_time).add(p.at.spoil_t).add(u64{static_cast<u8>(p.waits_for)});
+        h.add(p.at.build_time).add(p.at.spoil_t).add(u64{static_cast<u8>(p.waits_for)}).add(p.promised);
         const civic::LineFacts& l = p.line;
         h.add(u64{l.arc}).add(u64{l.from}).add(u64{l.to}).add(l.length_m).add(l.land_m).add(l.sea_m).add(l.longest_sea_m);
         h.add(static_cast<i64>(l.deepest_m)).add(static_cast<i64>(l.highest_m)).add(static_cast<i64>(l.grade_pm)).add(static_cast<i64>(l.stops));
@@ -896,6 +995,17 @@ u64 World::state_hash() const {
     for (const Snapshot& sn : snapshots_) {
         h.add(sn.time).add(u64{static_cast<u8>(sn.moment)}).add(u64{sn.stage}).add(u64{static_cast<u8>(sn.ground)});
         h.add(sn.brightness_ppm).add(sn.population).add(sn.residents).add(static_cast<i64>(sn.wellbeing)).add(static_cast<i64>(sn.crowd));
+        h.add(static_cast<i64>(sn.trust));
+    }
+    // trust and the General Meeting (step 14)
+    for (i32 t : trust_.committee) h.add(static_cast<i64>(t));
+    h.add(static_cast<i64>(trust_.meeting)).add(u64{static_cast<u8>(mandate_)}).add(u64{meetings_held_}).add(u64{ai_});
+    h.add(u64{dismissal_ends_}).add(static_cast<i64>(last_wellbeing_));
+    for (i32 w : weights_) h.add(static_cast<i64>(w));
+    h.add(static_cast<u64>(meetings_.size()));
+    for (const civic::Meeting& m : meetings_) {
+        h.add(m.time).add(u64{m.number}).add(u64{m.ai}).add(static_cast<i64>(m.trust)).add(static_cast<i64>(m.support_pct));
+        h.add(m.voters).add(m.valid).add(m.in_favour).add(u64{static_cast<u8>(m.after)}).add(u64{m.dismissed});
     }
     return h.digest();
 }

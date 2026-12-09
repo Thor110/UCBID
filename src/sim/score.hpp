@@ -32,6 +32,11 @@ struct Score {
     i32 arcs = 0;           // of the OLAP grid's 72, in service
     i64 sun_ppm = 1'000'000;
     u8 stages = 0;
+    // the AI's trust (step 14): the General Meeting's, the committees' mean, the mandate, the meetings
+    // held and how many AIs have served
+    i32 trust = 50, committee_trust = 50;
+    civic::Mandate mandate = civic::Mandate::Standard;
+    u32 meetings = 0, ais = 1;
     struct Point {
         GameSeconds time = 0;
         i64 population = 0;

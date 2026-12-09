@@ -47,6 +47,7 @@ const char* ending_name(Ending e) {
     case Ending::None: return "still going";
     case Ending::Lost: return "Lost";
     case Ending::LongWait: return "The Long Wait";
+    case Ending::Dismissed: return "Dismissed";
     }
     return "?";
 }
@@ -73,11 +74,12 @@ const char* moment_name(Moment m) {
     return "?";
 }
 
-i32 crowd_for(i64 residents, i32 wellbeing, i64 population) {
+i32 crowd_for(i64 residents, i32 wellbeing, i64 population, i32 trust) {
     if (population <= 0) return 0;
     if (residents <= 0) return 1; // the caretaker, in a suit
-    // a person in every hundred and fifty, as many again as they are well; at most 400
-    const i64 n = residents * std::clamp(wellbeing, 0, 100) / 15'000;
+    // a person in every hundred and fifty, as many again as they are well, and from half as many to half
+    // as many again as they trust the AI; at most 400
+    const i64 n = residents * std::clamp(wellbeing, 0, 100) * (50 + std::clamp(trust, 0, 100)) / 1'500'000;
     return static_cast<i32>(std::clamp<i64>(n, 1, 400));
 }
 

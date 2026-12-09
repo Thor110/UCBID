@@ -25,6 +25,8 @@
 #include "core/time.hpp"
 #include "civic/proposal.hpp"
 #include "civic/sites.hpp"
+#include "civic/trust.hpp"
+#include "sim/dividend.hpp"
 #include "sim/horizon.hpp"
 #include "sim/site.hpp"
 
@@ -132,6 +134,19 @@ public:
     // on its own loops.
     i64 sustained_people() const { return site_.sustained_at >= 0 ? site_.residents : 0; }
 
+    // Trust and the General Meeting (step 14, civic/trust.hpp). Whether dismissal ends the game is chosen
+    // at the start, before anything is proposed; by default a new AI takes over.
+    bool set_dismissal_ends(bool ends);
+    bool dismissal_ends() const { return dismissal_ends_; }
+    const civic::Trust& trust() const { return trust_; }
+    civic::Mandate mandate() const { return mandate_; }
+    const Weights& weights() const { return weights_; } // the dividend's, as the last meeting set them
+    u32 meetings_held() const { return meetings_held_; }
+    GameSeconds next_meeting() const { return (static_cast<GameSeconds>(meetings_held_) + 1) * civic::kTerm; }
+    // The last meetings, oldest first (the last 64; meetings_held() counts them all).
+    const std::vector<civic::Meeting>& meetings() const { return meetings_; }
+    u32 ai() const { return ai_; } // 1 for the first AI; one more for each that succeeded a dismissed one
+
     // A digest of everything that makes up the state: equal digests, equal worlds.
     u64 state_hash() const;
 
@@ -158,6 +173,15 @@ private:
     std::vector<Snapshot> snapshots_;
     i64 generations_ = 0;       // the generations since the stone was laid, each with its snapshot
     bool habitat_empty_ = false; // the First Centre, once it kept its people, stands empty
+    // since step 14
+    civic::Trust trust_ = civic::starting_trust();
+    civic::Mandate mandate_ = civic::Mandate::Standard;
+    Weights weights_ = kEqualWeights;
+    u32 meetings_held_ = 0;
+    std::vector<civic::Meeting> meetings_;
+    i32 last_wellbeing_ = 0;
+    u32 ai_ = 1;
+    bool dismissal_ends_ = false;
 
     civic::Proposal new_proposal(civic::Work kind) const;
     void file(civic::Proposal p);
@@ -180,6 +204,11 @@ private:
     // stone's snapshots, the ending.
     void reckon_horizon(GameSeconds from, std::vector<Event>& events);
     void snapshot(Moment m);
+    // Trust (step 14): moves every committee a proposal goes to; and the General Meeting, if a term has
+    // ended since the last.
+    void trust_of(const civic::Proposal& p, i32 by);
+    void trust_of(std::initializer_list<u8> committees, i32 by);
+    void reckon_meeting(std::vector<Event>& events);
 };
 
 } // namespace ucbid::sim
