@@ -70,21 +70,27 @@ jobs:
           path: ${{ github.workspace }}/.fetched
           key: fetched-${{ runner.os }}-${{ hashFiles('cmake/sdl3.cmake', 'cmake/h3.cmake') }}
 
+      # Configured with the same presets Visual Studio and the command line use (CMakePresets.json), so
+      # the presets themselves are checked on every system: x64-Release on Windows, linux-release
+      # elsewhere. (Warnings in UCBID's own code are errors on Linux, where GCC builds it clean of them.)
       - name: Configure
-        # (warnings in UCBID's own code are errors on Linux, where GCC builds it clean of them)
         run: >
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --preset ${{ runner.os == 'Windows' && 'x64-Release' || 'linux-release' }}
           "-DFETCHCONTENT_BASE_DIR=${{ github.workspace }}/.fetched"
           -DUCBID_WERROR=${{ runner.os == 'Linux' && 'ON' || 'OFF' }}
 
       - name: Build
-        run: cmake --build build --parallel
+        run: cmake --build --preset ${{ runner.os == 'Windows' && 'x64-Release' || 'linux-release' }} --parallel
+
+      # (the build folder, for the steps below)
+      - name: Build folder
+        run: echo "BUILD=out/build/${{ runner.os == 'Windows' && 'x64-Release' || 'linux-release' }}" >> "$GITHUB_ENV"
 
       - name: Tests
-        run: bash ci/steps/01-tests.sh build
+        run: bash ci/steps/01-tests.sh "$BUILD"
 
       - name: The same world on every platform
-        run: bash ci/steps/02-same-world.sh build | tee -a "$GITHUB_STEP_SUMMARY"
+        run: bash ci/steps/02-same-world.sh "$BUILD" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: The game starts, draws its menu and a game, and quits
         env:
@@ -92,7 +98,7 @@ jobs:
           # has not got; its dummy driver draws in memory as well.
           SDL_VIDEO_DRIVER: ${{ runner.os == 'macOS' && 'dummy' || 'offscreen' }}
           SDL_RENDER_DRIVER: software
-        run: bash ci/steps/03-game-runs.sh build
+        run: bash ci/steps/03-game-runs.sh "$BUILD"
 
   # A simulation-only build with the sanitizers: the address, undefined-behaviour and leak checks
   # over the whole test suite and the standard scenario.

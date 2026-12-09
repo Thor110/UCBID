@@ -1,6 +1,10 @@
 {
   "version": 3,
-  "cmakeMinimumRequired": { "major": 3, "minor": 21, "patch": 0 },
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 21,
+    "patch": 0
+  },
   "configurePresets": [
     {
       "name": "base",
@@ -13,71 +17,173 @@
       "name": "windows-base",
       "hidden": true,
       "inherits": "base",
-      "architecture": { "value": "x64", "strategy": "external" },
-      "cacheVariables": { "CMAKE_C_COMPILER": "cl.exe", "CMAKE_CXX_COMPILER": "cl.exe" },
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" }
+      "architecture": {
+        "value": "x64",
+        "strategy": "external"
+      },
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "cl.exe",
+        "CMAKE_CXX_COMPILER": "cl.exe"
+      },
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      }
     },
     {
       "name": "unix-base",
       "hidden": true,
       "inherits": "base",
-      "condition": { "type": "notEquals", "lhs": "${hostSystemName}", "rhs": "Windows" }
+      "condition": {
+        "type": "notEquals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      }
     },
     {
       "name": "x64-Debug",
       "displayName": "x64 Debug",
       "description": "Full debugging, slow.",
       "inherits": "windows-base",
-      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
     },
     {
       "name": "x64-RelWithDebInfo",
       "displayName": "x64 Release with debug info",
       "description": "Optimised but still debuggable. The everyday choice.",
       "inherits": "windows-base",
-      "cacheVariables": { "CMAKE_BUILD_TYPE": "RelWithDebInfo" }
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo"
+      }
     },
     {
       "name": "x64-Release",
       "displayName": "x64 Release",
       "description": "Fastest.",
       "inherits": "windows-base",
-      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
     },
     {
       "name": "linux-debug",
       "displayName": "Linux / macOS Debug",
       "inherits": "unix-base",
-      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
     },
     {
       "name": "linux-release",
       "displayName": "Linux / macOS Release",
       "inherits": "unix-base",
-      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "x64-Simulation",
+      "displayName": "x64 Simulation only (no game)",
+      "description": "The simulation, its tools and tests, without SDL or the game. Choose an x64 preset above it to build the game.",
+      "inherits": "windows-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "UCBID_BUILD_GAME": "OFF"
+      }
     },
     {
       "name": "headless",
-      "displayName": "Simulation only (no SDL, no game)",
-      "description": "The simulation, its tools and tests, without the game: builds in seconds anywhere.",
-      "inherits": "base",
-      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "UCBID_BUILD_GAME": "OFF" }
+      "displayName": "Linux / macOS Simulation only (no game)",
+      "description": "The simulation, its tools and tests, without SDL or the game: builds in seconds anywhere.",
+      "inherits": "unix-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "UCBID_BUILD_GAME": "OFF"
+      }
     }
   ],
   "buildPresets": [
-    { "name": "x64-Debug", "configurePreset": "x64-Debug" },
-    { "name": "x64-RelWithDebInfo", "configurePreset": "x64-RelWithDebInfo" },
-    { "name": "x64-Release", "configurePreset": "x64-Release" },
-    { "name": "linux-debug", "configurePreset": "linux-debug" },
-    { "name": "linux-release", "configurePreset": "linux-release" },
-    { "name": "headless", "configurePreset": "headless" }
+    {
+      "name": "x64-Debug",
+      "configurePreset": "x64-Debug"
+    },
+    {
+      "name": "x64-RelWithDebInfo",
+      "configurePreset": "x64-RelWithDebInfo"
+    },
+    {
+      "name": "x64-Release",
+      "configurePreset": "x64-Release"
+    },
+    {
+      "name": "linux-debug",
+      "configurePreset": "linux-debug"
+    },
+    {
+      "name": "linux-release",
+      "configurePreset": "linux-release"
+    },
+    {
+      "name": "x64-Simulation",
+      "configurePreset": "x64-Simulation"
+    },
+    {
+      "name": "headless",
+      "configurePreset": "headless"
+    }
   ],
   "testPresets": [
-    { "name": "x64-Debug", "configurePreset": "x64-Debug", "output": { "outputOnFailure": true } },
-    { "name": "x64-RelWithDebInfo", "configurePreset": "x64-RelWithDebInfo", "output": { "outputOnFailure": true } },
-    { "name": "x64-Release", "configurePreset": "x64-Release", "output": { "outputOnFailure": true } },
-    { "name": "linux-debug", "configurePreset": "linux-debug", "output": { "outputOnFailure": true } },
-    { "name": "linux-release", "configurePreset": "linux-release", "output": { "outputOnFailure": true } },
-    { "name": "headless", "configurePreset": "headless", "output": { "outputOnFailure": true } }
+    {
+      "name": "x64-Debug",
+      "configurePreset": "x64-Debug",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "x64-RelWithDebInfo",
+      "configurePreset": "x64-RelWithDebInfo",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "x64-Release",
+      "configurePreset": "x64-Release",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "linux-debug",
+      "configurePreset": "linux-debug",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "linux-release",
+      "configurePreset": "linux-release",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "x64-Simulation",
+      "configurePreset": "x64-Simulation",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "headless",
+      "configurePreset": "headless",
+      "output": {
+        "outputOnFailure": true
+      }
+    }
   ]
 }

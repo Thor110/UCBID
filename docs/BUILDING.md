@@ -41,6 +41,16 @@ UCBID** (or Project, Configure Cache); check Tools, Options, CMake, General, tha
 CMakePresets.json" is not set to Never; and read the CMake output for the error. Then choose
 `ucbid.exe` as the startup item in the toolbar's dropdown, next to the green arrow.
 
+**If it configures but `ucbid.exe` can't be chosen in that dropdown:**
+
+- Check the configure preset in the toolbar (left of the startup item) is **x64 Debug**, **x64 Release
+  with debug info** or **x64 Release**. "x64 Simulation only" builds no game, so it has no `ucbid.exe`
+  (only `ucbid-headless.exe`, `ucbid-baker.exe` and `ucbid_tests.exe`); its CMake output says so.
+- Switch the Solution Explorer to the targets: its toolbar's **Switch Views** button, then **CMake
+  Targets View**. Under UCBID, right-click **ucbid (executable)** and choose **Set as Startup Item**.
+  Build All is in the Build menu, and right-clicking a target builds just that one.
+- Project, **Delete Cache and Reconfigure**, then wait for "CMake generation finished".
+
 ## The command line
 
 ```bash
@@ -55,8 +65,8 @@ cmake --build --preset linux-release
 ctest --preset linux-release
 ```
 
-On Windows use the `x64-…` presets from a Developer prompt. The **headless** preset builds the
-simulation, its tools and tests without SDL or the game, in seconds:
+On Windows use the `x64-…` presets from a Developer prompt. The **headless** preset (on Windows,
+**x64-Simulation**) builds the simulation, its tools and tests without SDL or the game, in seconds:
 
 ```bash
 cmake --preset headless && cmake --build --preset headless && ctest --preset headless

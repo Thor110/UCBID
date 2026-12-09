@@ -101,6 +101,11 @@ if(UCBID_BUILD_GAME)
     ucbid_warnings(ucbid)
 endif()
 
+if(NOT UCBID_BUILD_GAME)
+    message(STATUS "The game (ucbid) is not built: UCBID_BUILD_GAME is OFF (a \"Simulation only\" preset). "
+                   "Choose another preset to build it.")
+endif()
+
 # ---------------------------------------------------------------- tests
 if(UCBID_BUILD_TESTS)
     enable_testing()
