@@ -38,6 +38,7 @@ thought can be reviewed and walked back. The design itself is [DESIGN.md](DESIGN
 | 1.10 | All companies become one, all industries merge; groups and teams remain as named groups or "businesses"; all land and wealth shared equally, within reason | Edward, 9 Dec 2026 | designed (§3): the committees are the merged industries, their teams the named groups |
 | 1.11 | The Open Source World Order: fairness in ownership, participation by interest, protection against manipulation, education and understanding; votes validated by a randomised questionnaire | Edward, *Open Source World Order* v1.0 (Potentia `Pages/order.pdf`) | designed (§3): the General Meeting and shareholder proposals |
 | 1.12 | The Earth certificate: an open, cryptographically secure ID, verified by ten random verified people; doubts trigger re-verification; marks only negative | Edward, *Open Source Cryptographically Secure Digital ID System* v1.0 (the same paper) | designed (§3) as the share register |
+| 1.14 | Start the game around 2121 or 2126, so there has been some technological progress, keeping things as realistic as possible | Edward, 9 Dec 2026 | proposed (§3): 2126; today's Earth carried forward by published projections; only the technology today's trends make likely; the century between as backstory |
 | 1.13 | The ID system's kick-start: a single anchor, live on stream, verifying the first people ten at a time until a thousand can fan out | the same paper | idea (a possible scene for the lore of how the share register began) |
 
 ## 2. The opening
@@ -96,6 +97,9 @@ thought can be reviewed and walked back. The design itself is [DESIGN.md](DESIGN
 | 4.25 | All the settings a finished game needs: key controls, graphics settings, resolution detected on the first start | Edward, 9 Dec 2026 | designed (§18) |
 | 4.26 | The main menu: the fully built Earth turning round the Sun, day and night, the Sun in view every few turns, night lights, the grid visible from space | Edward, 9 Dec 2026 | designed (§18.4) |
 | 4.27 | The menu's Earth from the player's own latest save, Moon and all, or not | Claude, 9 Dec 2026 | designed (§18.4), as an option |
+| 4.28 | Keys 1 to 9 for the speeds, 0 for normal speed | Edward, 9 Dec 2026 | designed (§17.1, §18.3): ×2, ×5, ×10, ×20, ×50, ×100, ×200, ×500, ×1,000 |
+| 4.29 | The mouse turns the globe and pans the map; middle button turns the camera; the wheel zooms | Edward, 9 Dec 2026 | designed (§18.3) |
+| 4.30 | At start-up the Earth spins into the gear of the logo as the title, then everything but the Earth fades into the main menu's background | Edward, 9 Dec 2026 | designed (§18.4): a few seconds, skippable, a simple fade with reduced motion |
 | 4.14 | The best strategy, the speedrun: move people from the coastal cities to high ground in the first centuries | Edward, 9 Dec 2026 | designed (§11.10) |
 | 4.15 | No wild science fiction; fusion allowed, as it is becoming real | Edward, 9 Dec 2026 | designed (§11.8) |
 | 4.11 | Brutalist, with futurism; warm where people live, cold where machines work | Edward; the moodboard | designed (§14) |
@@ -115,6 +119,12 @@ thought can be reviewed and walked back. The design itself is [DESIGN.md](DESIGN
 | 5.10 | The end of the game is a scoreboard: lives saved, resources used, time survived and more | Edward, 9 Dec 2026 | designed (§5) |
 | 5.11 | The likely end for most or all players is the Long Wait, death by the Sun, lived out in a hospitable world rather than fighting for scraps while slowly boiled alive | Edward, 9 Dec 2026 | designed (§5, §15.6) |
 | 5.12 | Why this exists: to convince humanity to set this as its long-term goal | Edward, 9 Dec 2026 | the purpose (DESIGN §2) |
+| 5.13 | Col-lapse: the alternative to the OLAP Initiative, humanity waiting out the Sun's end across colonies on Earth, the Moon, Mars, other moons, stations and mining ships, each generation wondering if it will be the last | Edward, *Col-lapse* (a short, drafted for OLAP) | revised by 5.14 |
+| 5.14 | The Col-lapse sequence as a short end-game cutscene of the end of humanity when Departure fails, scaled to the results and the time survived | Edward, 9 Dec 2026 | designed (§5); revises 5.13 |
+| 5.15 | Start with Earth's first space station already there, so the cutscene needn't depend on one being built; still check it exists, as it can be lost | Edward, 9 Dec 2026 | designed (§5, §11.3), revised by 5.18: a station in orbit from the start, in the legacy surplus |
+| 5.16 | The ending replayable from the save file | Edward, 9 Dec 2026 | designed (§5) |
+| 5.17 | The more places humanity lives in, the more the cutscene shows; its scenes drawn at random from semi-preset ones; the ending sequence aboard the space station | Edward, 9 Dec 2026 | designed (§5): drawn from the save's seed, so a save always gives the same film; ends at the snapshot stone if no station is left |
+| 5.18 | "The ISS is up for retirement very soon" | Edward, 9 Dec 2026 | finding: yes, it is due to be brought down around 2030; the station at the start is a successor (§11.3), and 5.15's ISS and Tiangong are revised by it |
 | 5.9 | "There doesn't appear to be enough time without physics-breaking engines" | Edward, 9 Dec 2026 | finding (§8.2): not with one asteroid; with a fleet of a dozen 10¹⁹ kg bodies, or a few far bigger ones, within about a billion years, using only known physics and fusion-scale industry |
 
 ## 6. The OLAP end-game
@@ -134,7 +144,7 @@ thought can be reviewed and walked back. The design itself is [DESIGN.md](DESIGN
 | 6.11 | Even in an evacuation, a large part of humanity stays, so the platform is never abandoned | *OLA Integration* | designed (§15.4) |
 | 6.12 | The Oort cloud crossing; alternatives (sacrifice the Earth and follow on Mars; deeper habitats; hope the cloud is dust) | *The OLAP Initiative*, addendum | finding: the cloud is not a wall, about 10⁻⁷ expected collisions (Potentia's simulation); the alternatives kept as ideas |
 | 6.13 | The Galactic Centre slingshot towards another galaxy; colonies left on the way | *The OLAP Initiative*, 2025 | idea, after Departure (§15.6) |
-| 6.14 | Snapshots of each stage of the journey; a time-lapse each generation adds to, as a rite of passage | *The OLAP Initiative*, p.9 | idea |
+| 6.14 | Snapshots of each stage of the journey; a time-lapse each generation adds to, as a rite of passage | *The OLAP Initiative*, p.9 | taken up by 6.33 (proposed, §17.3) |
 | 6.15 | The old OLAP documents as the Founder's papers in the super end-game | Edward, 9 Dec 2026 | designed (§15.7) |
 | 6.16 | Throwing mass off (the accelerators as an engine), only if it becomes necessary | Edward, 6 Nov 2026 | designed, as a last resort (§15.5) |
 | 6.17 | Port Potentia's `Pages/space/physics.js` to C++ as the `olap` module, with its checks | Claude, 9 Dec 2026 | designed (§16.2) |
@@ -151,6 +161,18 @@ thought can be reviewed and walked back. The design itself is [DESIGN.md](DESIGN
 | 6.30 | The honest outlook: humanity may only be able to shrink, or leave on colony ships with 99% left behind; evacuating everyone may need physics-breaking engines or self-copying machines | Edward, 9 Dec 2026 | designed (§15.6): Departure aimed for within real physics, impossible if it is |
 | 6.31 | The Long Wait may outlast the surface's end: a sealed civilisation with fusion and heat pumps might hold on far beyond it | Claude, 9 Dec 2026 | open: for the simulation to answer |
 | 6.26 | Real, powerful engines for every step: to space, across to the asteroids, bringing them into position, returning in reusable ships; the time each journey takes | Edward, 9 Dec 2026 | designed (§15.6) |
+| 6.32 | Colony ships that leave most of humanity behind, suggested by the player or others; a tough decision that could cause civil war across the globe | Edward, 9 Dec 2026 | proposed (§15.8): the Lifeboats; unrest modelled in the simulation, not as battles; the AI uses no force |
+| 6.33 | The snapshot stone: the temple-like stone floor from *Time-lapse*, with sockets for the tripod, as the First Centre's founding stone, from which a snapshot is taken every generation and at every great moment | Edward, *Time-lapse* (2025) and its moodboard; 9 Dec 2026 | proposed (§17.3) |
+| 6.34 | The crowds at the snapshots thin out over the generations until one caretaker is left, mirroring the loss of communal effort | Edward, *Time-lapse* moodboard | proposed (§17.3): the crowd drawn from population, wellbeing and trust, so it may also grow |
+| 6.35 | The whole reign's time-lapse played at the start of the scoreboard | Claude, 9 Dec 2026 | proposed (§17.3) |
+| 6.36 | The drafts of *Time-lapse* and *Col-lapse* among the Founder's papers | Claude, 9 Dec 2026 | proposed (§15.7) |
+| 6.37 | *Time-lapse*'s closing words ("they said that it mattered, that we could make everything happen… that now… it's up to you") as the last line of the game | Edward, *Time-lapse* moodboard | idea |
+| 6.38 | A snapshot stone at each of the 26 junctions, later | Claude, 9 Dec 2026 | open (DESIGN §22) |
+| 6.39 | No battles, but rioting, unrest and loitering seen when zooming into lost places | Edward, 9 Dec 2026 | designed (§15.8) |
+| 6.40 | The snapshot stone as the main idea kept from *Time-lapse*, its reach depending on whether Departure proves viable | Edward, 9 Dec 2026 | designed (§17.3); revises 6.33 |
+| 6.41 | The stone's design from Edward's image: the OLAP logo (the Earth inside a gear) at the centre, concentric circles, six engraved tripod circles, star charts round an outer ring, degrees of rotation round the edge, pictographs and symbols; made when needed from these parts | Edward, 9 Dec 2026 | designed (§17.3) |
+| 6.42 | The OLAP logo (the Earth inside a gear) as the game's emblem, or its icon | Claude, 9 Dec 2026 | revised by 6.43 |
+| 6.43 | The OLAP logo as the game's emblem | Edward, 9 Dec 2026 | designed (§14): the image a reference, the emblem drawn as vector shapes |
 | 6.19 | The Moon: losing it on Departure expected, debated throughout, towards the window; keeping it likely leads to failure, but not certainly unless the numbers against the time guarantee it | Edward, 9 Dec 2026 | designed (§15.6) |
 
 ## 7. Technical and release

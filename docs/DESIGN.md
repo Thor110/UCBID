@@ -4,7 +4,7 @@
 the player, as Earth's planning AI, turns a unified Earth into one underground civilisation, and
 puts every planned work to the committees of Earth before it is built.*
 
-**Concept by Edward James Gordon.** Draft 9, 9 December 2026. C++20 and SDL3, the same foundation
+**Concept by Edward James Gordon.** Draft 12, 9 December 2026. C++20 and SDL3, the same foundation
 as the Potentia projects. A state space of its own, complete in itself; Sieve is an optional
 attachment, never a dependency (§16.5).
 
@@ -98,6 +98,19 @@ The simulation should be truthful about all of this, and show where its numbers 
 
 - **Earth plc** (working name): one company, one share per human, held for life. *"Where is my %?"*
   (*The OLAP Initiative*, p.12): every member of humanity is entitled to a share in the Earth.
+- **The start: 2126** (proposed; Edward, 9 December 2026). The game begins a century from now, so
+  that the old order's fall, the merger and the first steps in technology have had time to happen,
+  and there is an AI to play. Kept as realistic as possible:
+  - **The Earth is still today's, carried forward.** The anchor is built from measured data (§10.1),
+    and the baker carries it forward a century with published projections: sea-level rise (IPCC AR6),
+    population (the UN's World Population Prospects, which run to 2100), temperature and ice. Where a
+    projection gives a range, the value within it is generated from the seed, and its provenance says
+    so (§10.3).
+  - **The technology is what today's trends make likely**, not more: reusable heavy launchers, a
+    station in orbit, fleets of automated tunnel-boring machines, advanced fission; fusion at most in
+    its first demonstration plants (§11.8). Each starting technology names the real one of 2026 it
+    grew from.
+  - **The century between is the backstory**, told in the archive, not played.
 - **The guiding principle** (Edward, 9 December 2026): **all companies become one, and all industries
   merge**. The old firms, teams and groups, alone or together, still exist as named groups, the
   "businesses" of the new world, but all the world's land and wealth is shared equally, within
@@ -154,7 +167,7 @@ The simulation should be truthful about all of this, and show where its numbers 
 
 ## 5. Winning, losing and the score
 
-- **The timer.** Every game has a **horizon**: the time from the start (2026 on Earth) to the end of
+- **The timer.** Every game has a **horizon**: the time from the start (2126 on Earth, §3) to the end of
   the planet's habitability, set at setup in steps of half a billion years (0.5, 1, 1.5, 2), shifted
   up or down, or typed in, up to **2 billion years** at most, which is past every estimate for life on
   the surface. The default is **500 million years**, the first stage below (§5.1). On a generated
@@ -182,11 +195,34 @@ The simulation should be truthful about all of this, and show where its numbers 
   | **Lost** | humanity dies out, or no sustained habitat remains |
   | **The Long Wait** | humanity reaches the horizon safe underground, and waits for the end there. The quiet, rather sad ending: at least humanity has a place to wait in, rather than boiling alive |
   | **Widened Orbit** | steered gravity assists move the Earth out as the Sun brightens, and it stays habitable past the horizon (§15.5) |
-  | **Colonies** | the launch accelerators send part of humanity elsewhere; scored beside any other ending |
+  | **Colonies** | the launch accelerators send part of humanity elsewhere; scored beside any other ending. If some go and the rest are left behind on purpose, that is the Lifeboats (§15.8) |
   | **Departure: Everyone** | **the true end-game**: the Earth leaves the solar system, carrying all of humanity with it (§15.6) |
 
   Every ending reports the score above. The aim the game holds up is the last one: the insane goal of
   taking all of humanity along when it leaves the solar system.
+- **The Col-lapse cutscene** (Edward, 9 December 2026; after his *Col-lapse*, a short drafted as the
+  alternative to the OLAP Initiative). Whenever Departure fails or is never reached, and humanity has
+  survived for however long it lasted, the game ends with a short cutscene of the end of humanity,
+  before the scoreboard:
+  - **scaled to the results**: how long humanity lasted, how many were saved, where they lived, and
+    what the sky looked like at the end. A civilisation that held on for a billion years under the
+    ground gets a different film from one that failed in its first ten thousand;
+  - **the more places, the more it shows**: a scene for every kind of place humanity still lives in,
+    the Earth's habitats and, if the player built them, the Moon, Mars, other moons, the stations and
+    the mining ships; generations on each watching the end come nearer, each wondering whether it will
+    be the last. The scenes are **drawn at random** (from the game's seed, so the same save gives the
+    same film) from a library of semi-preset scenes for each kind of place: a habitat's last market
+    day, a caretaker at the snapshot stone (§17.3), a mining crew turning for home, a dome on Mars at
+    dusk;
+  - **ending on the space station itself**: the last sequence is aboard Earth's station, looking back
+    at the Earth and the Sun. The game starts with a station in orbit (§11.3), so it never depends on
+    the player having built one, but a station can still be lost (deorbited by a committee's choice,
+    struck by debris or a stray asteroid), so the cutscene checks what still exists and is built from
+    that; with no station left, it ends at the snapshot stone instead;
+  - **rendered from the save**, in the game's own graphics, so it can be **replayed from the save file**
+    at any time, with the time-lapse (§17.3) and the scoreboard;
+  - the solar system's colonies share the Sun's fate, so they change the film and the score's detail,
+    not the outcome. Space travel stays part of the game even for players who never reach Departure.
 - **Departure is a secret ending, in a sense** (Edward, 9 December 2026). The research, the talk and
   the lore point towards it, so its existence is no secret. But **whether it can be done is**: the game
   never tells a new player that it is possible. They learn it only by trying, and succeeding. It is
@@ -310,7 +346,8 @@ These are the expected values: the game's own grid code must reproduce them exac
    the committees argue it out.
 8. **The first tunnel.** A bore from the pit's floor to the next district, and the first maglev link.
 9. **Self-sustaining.** The tutorial ends when the First Centre sustains its first population on its
-   own loops, and the globe opens up.
+   own loops, and the globe opens up, with the laying of the snapshot stone and the first snapshot (§17.3), if
+   that proposal is kept.
 
 ## 7. The player: Earth's planning AI
 
@@ -550,7 +587,12 @@ Scarcity is everywhere, from three sources:
 
 1. **The legacy surplus**: the spoils of the capitalist era, a finite stock per region: military
    stockpiles and decommissioned hardware, steel and concrete in the surface cities (salvaged by
-   *urban mining*), stored fuels and metals, landfill (mined in its turn).
+   *urban mining*), stored fuels and metals, landfill (mined in its turn). In orbit it includes
+   **Earth's station**, with the launch sites and reusable rockets that serve it: Earth's first
+   foothold in space from the first day, not a leap after research. By 2126 the International Space
+   Station is long gone (it is due to be brought down around 2030); Earth's station is a successor,
+   of the kind of commercial station now being designed to replace it, merged into Earth plc with
+   everything else.
 2. **Mining**: real deposits (§10.1) with generated detail. Ore needs processing, at a cost in
    energy, water and heat.
 3. **Recycling**: closed loops for water, air, metals, glass, concrete aggregate, organics and
@@ -790,6 +832,10 @@ the prompts that made them):
 belongs to a bunker, and this is a civilisation: hope over fear, green halls, water, warm light,
 public art. The moodboard's images are references only: being AI-generated, they are not shipped, and
 the game's own visuals are generated (§13).
+
+**The emblem** (Edward, 9 December 2026): the OLAP logo, **the Earth inside a gear**, is the game's
+emblem: on the title, the icon, the snapshot stone (§17.3) and wherever Earth plc puts its name. The
+image is a reference; the game's emblem is drawn as vector shapes, so it stays sharp at any size.
 
 **Readable at every zoom**: on the globe, lines, borders and regions as clear graphic forms; close
 up, the architecture carries the mood. **Colour is never the only carrier of meaning**: names,
@@ -1071,9 +1117,40 @@ its machines last. How long is a question for the simulation to answer honestly.
 
 In the super end-game, the original OLAP documents are found in the archives as **the Founder's
 papers**: the Initiative itself, its alignment and accelerator papers, its recycling paper, and its
-moodboard. They are read in the game's archive, and each idea in them is linked to the research it
+moodboard, and beside them the drafts of *Time-lapse* and *Col-lapse*, the stories the Founder wrote
+about the future the Initiative might have (§17.3, §5). They are read in the game's archive, and each idea in them is linked to the research it
 became and to what the AI found when it tested it, ✓, ◐ or ✗, as in the feasibility ledger. The
 idea's own history becomes the game's last chapter.
+
+### 15.8 Lifeboats: colony ships, and the people left behind
+
+Proposed (Edward, 9 December 2026). If Departure looks out of reach, someone will suggest the other
+way: **colony ships**, leaving the solar system with a small part of humanity, and leaving the rest
+behind. It is the honest outlook's 99% (§15.6) made into a choice.
+
+- **Who raises it.** The player can draft it, or it comes from the committees' teams or as a
+  shareholder proposal at the General Meeting, and then the AI must take a side.
+- **What it is.** Ships built and launched by the accelerators (§15.4), with real engines (fusion at
+  best, §11.8). The nearest stars are thousands of years away at the speeds fusion studies suggest,
+  so these are generation ships, and whether any arrive is not known in the game until they do (or
+  never known at all). Every ship launched spends materials, energy and people that the waiting
+  world and the Departure programme would otherwise have.
+- **Who goes.** By lottery, by skill, by volunteers, by region: each splits the committees, and every
+  choice is recorded in the decision log for the shareholders to judge.
+- **What it costs.** Trust, first. Then, as the plan goes on, the world can turn against it: protests
+  and strikes, regions refusing orders (the heritage boundaries come alive again, §9.2), sabotage of
+  the accelerators, and at worst **civil war across the globe**. The game models it as unrest in the
+  simulation (lives lost, works damaged, regions leaving the plan), not as battles. The AI has no
+  army and uses no force; its tools are the same as always: proposals, concessions, engagement units,
+  the General Meeting, and withdrawing the plan. The unrest can be seen: zoom in on a region that
+  has turned against the plan, or a place whose people were lost or left, and the people there riot,
+  protest, gather, or just loiter in emptied streets, instantiated like everyone else close up
+  (§11.1).
+- **The score.** The people who leave are scored as their own line on the scoreboard, saved only if
+  their ship is known to reach a home, and the people left behind are scored as everyone else is.
+
+It is meant to be a tough decision, available and often tempting, never forced on the player, and
+never free.
 
 ## 16. Technical architecture
 
@@ -1151,8 +1228,9 @@ seeds.
 
 ### 17.1 Time controls
 
-The standard controls (Edward, 9 December 2026): **pause**, **real time** (×1), and speeds of **×2,
-×5, ×10, ×50, ×100, ×500 and ×1,000**, from the keyboard or the time bar. The game pauses itself for
+The standard controls (Edward, 9 December 2026): **pause**, **real time** (×1, key 0), and nine
+faster speeds on keys 1 to 9: **×2, ×5, ×10, ×20, ×50, ×100, ×200, ×500 and ×1,000**, from the
+keyboard or the time bar. The game pauses itself for
 anything that needs a decision: a committee's verdict, a warning, an event.
 
 Even ×1,000 is slow against the horizon, though: an hour played at ×1,000 is about six weeks of game
@@ -1198,6 +1276,47 @@ Ways to play:
 - **Sandbox**: any planet, any settings, no threats unless chosen.
 - **Scenarios**: an impact in 40 years; a supervolcano now; a planet with half its legacy stock.
 
+### 17.3 The time-lapse and the snapshot stone
+
+Proposed, from Edward's *Time-lapse* (2025), a short animated series drafted as the OLAP Initiative's
+emotional echo. In it a narrator reviews a time-lapse of the Earth's journey, one snapshot per
+generation over thousands of years: the early snapshots show huge crowds at the ritual, the later ones
+fewer, until the narrator turns out to be the next caretaker, alone in a suit, setting up the camera
+on a ceremonial stone floor while the Oort cloud approaches.
+
+In the game:
+
+- **The snapshot stone** (Edward, 9 December 2026: the main idea worth keeping). At the end of the
+  tutorial (§6.2, step 9) the First Centre's founding stone is laid at the surface beside the pit: a
+  circular stone floor, smooth and precisely cut. Its design comes from Edward's image of it:
+  - at the centre, **the OLAP logo**: the Earth inside a gear;
+  - around it, **concentric circles**, with **six engraved circles** to stand tripods in;
+  - **star charts** around one of the outer rings (the sky as seen from the site);
+  - **measurements, the degrees of rotation**, around the very outer edge;
+  - **pictographs and symbols** between them.
+
+  It is the one fixed point of the whole game, and it is made when it is needed, from these parts:
+  generated in the game's own way (§13), not taken from the image.
+- **The snapshots.** From the stone a snapshot is taken every generation (25 years, as a default
+  setting) and at every great moment: a ring completed, an extinction-class event survived, the Moon
+  lost, the Jupiter pass. Each snapshot holds the sky as it is (the Sun's brightness and size, the
+  Moon or its absence, Jupiter during the pass) and the Earth around the stone, from forest to frozen
+  plain.
+- **The crowd.** The people who gather at the stone for each snapshot are drawn from the region's
+  population, wellbeing and trust, so the snapshots tell the story without words: the crowds may grow
+  with the civilisation, or, as in *Time-lapse*, thin out until one caretaker in a suit is left.
+- **Kept as data.** A snapshot is rendered from the decision log on demand, not stored as an image, so
+  the time-lapse costs a save almost nothing and replays exactly.
+- **Played back.** The time-lapse can be watched in the archive at any time, and the scoreboard at the
+  end of every game opens with the whole reign's time-lapse, before the numbers.
+- **After Departure** (the post-Departure phase, an idea): the snapshot of the Oort cloud approaching,
+  taken by a lone caretaker on the stone, as in *Time-lapse*'s last episode. How much of *Time-lapse*'s
+  journey the stone ever sees depends on whether Departure proves viable (§15.6); the stone and its
+  snapshots work just as well for the Long Wait, and close its cutscene (§5).
+
+*Time-lapse*'s images are AI-generated and are references only, like the moodboard's (§14); the stone
+in the game is procedural.
+
 ## 18. Menus, settings and controls
 
 Everything a finished game needs (Edward, 9 December 2026). All settings are kept in a plain text
@@ -1238,11 +1357,12 @@ Defaults, all rebindable:
 | --- | --- |
 | Pause / resume | Space |
 | Slower / faster | `-` / `=` (or `,` / `.`) |
-| A speed directly (×1 … ×1,000) | 1 to 8 |
+| Normal speed (×1) | 0 |
+| A faster speed directly (×2 … ×1,000, §17.1) | 1 to 9 |
 | Jump forward (§17.2) | J |
-| Move the camera | W A S D or the arrow keys; or drag |
-| Turn / tilt the camera | Q / E; middle mouse button and drag |
-| Zoom | mouse wheel; R / F |
+| Move the camera | W A S D or the arrow keys |
+| Turn / tilt the camera | Q / E; Z / X to tilt |
+| Zoom | R / F |
 | Back out to the globe | Home |
 | Views (§9.6) | V for the list; F1 to F11 for each view |
 | Cut-away | C |
@@ -1253,7 +1373,27 @@ Defaults, all rebindable:
 | Screenshot | F12 |
 | The menu | Esc |
 
+**The mouse** (Edward, 9 December 2026), also rebindable:
+
+| Action | On the globe | Close up |
+| --- | --- | --- |
+| Left button drag | turns the globe, holding the point under the cursor under it | pans the map |
+| Middle button drag | turns and tilts the camera round the point under the cursor | the same |
+| Wheel | zooms towards the cursor; far enough in, the globe becomes the close view with no break, and back | the same |
+| Left click | selects | selects |
+| Right click | the context menu; cancels a tool | the same |
+| Double click | centres on the point | the same |
+
+While a tool is drawing (a tunnel's route, a hall's outline) the left button draws, and right button
+drag pans instead. Edge scrolling is an option (§18.2), off by default.
+
 ### 18.4 The main menu
+
+**The opening** (Edward, 9 December 2026). When the game starts, the Earth turns out of the dark, and
+the gear of the emblem turns into place around it, forming the OLAP logo as the title screen. Then
+everything but the Earth fades, and the camera eases into the menu's background below, with no cut.
+It lasts a few seconds, any key skips it, and with reduced motion it is a simple fade. On the very
+first start, the setup (§18.1) is done first.
 
 **The background is the Earth itself, fully built up** (Edward, 9 December 2026): turning in space,
 its day and night passing in a few tens of seconds, while the camera drifts slowly round it so that
@@ -1306,7 +1446,8 @@ Each step finished before the next, unless said.
 1. **This document**, discussed and settled.
 2. **Skeleton**: CMake, SDL3 window, the module layout, CI on three platforms, the determinism test;
    the settings file, the first-start detection, rebindable controls and the settings screens (§18).
-3. **The globe**: the hexagonal grid, integer addressing, a 3D globe with zoom, the day and night
+3. **The globe**: the hexagonal grid, integer addressing, a 3D globe with the mouse and keyboard camera
+   (§18.3), the day and night
    sides, and the main menu's Earth (§18.4).
 4. **The baker, first data**: elevation, sea-floor depth, and the borders (continents, countries,
    first-level regions), into the first anchor; sectors grouped inside regions.
@@ -1322,7 +1463,8 @@ Each step finished before the next, unless said.
     overlay. Its tests reproduce §6.1 exactly: 26 stations, the ring counts, the default orientation,
     and the 13 land stations with their countries and regions.
 12. **Architecture**: the first shape grammars, in the style of §14.
-13. **The horizon**: epoch time, the Sun's brightening, events, winning and losing, the score.
+13. **The horizon**: epoch time, the Sun's brightening, events, winning and losing, the score, the
+    snapshot stone and the time-lapse (§17.3).
 14. **The full committee set, the General Meeting, trust.**
 15. **Random planets**: the same pipeline, without an anchor.
 16. **The OLAP end-game**: flywheels, alignment, accelerators, the orbit, the Founder's papers.
@@ -1351,8 +1493,8 @@ Each step finished before the next, unless said.
   in radius, as the tutorial. Potentia's `Pages/space.html` was partly built on this idea.
 - **Heat into the deep oceans** (Edward, 9 December 2026), while there are any.
 - **Losing and the score** (Edward, 9 December 2026): the game can be lost; a timer of about 500
-  million years, or whatever the Sun and Earth give, measures the share of humanity saved between 2026
-  and then.
+  million years, or whatever the Sun and Earth give, measures the share of humanity saved between the
+  start and then.
 - **Licences** (Edward, 9 December 2026): everything compatible with AGPL wherever possible, and
   releasable as a real product.
 - **OLAP as the far end-game** (Edward, 9 December 2026): the right research and planning lead to the
@@ -1437,6 +1579,26 @@ Each step finished before the next, unless said.
   controls, graphics settings, and the resolution detected on the first start (§18).
 - **The main menu** (Edward, 9 December 2026): the fully built Earth turning, day and night, the Sun
   coming into view every few turns, the grid visible from space (§18.4).
+- **Speed keys and the mouse** (Edward, 9 December 2026): 0 for normal speed, 1 to 9 for the faster
+  speeds; the mouse turns the globe, pans the map, middle button turns the camera, the wheel zooms
+  (§17.1, §18.3).
+- **Ideas kept from *Time-lapse* and *Col-lapse*** (Edward, 9 December 2026), as proposals: the
+  snapshot stone and the time-lapse (§17.3), the Long Wait scattered across the solar system (§5),
+  and colony ships that leave most of humanity behind, at the risk of civil war (§15.8).
+- **The snapshot stone kept** (Edward, 9 December 2026), with its design from Edward's image: the OLAP
+  logo at the centre, concentric circles, six tripod circles, star charts, degrees round the edge,
+  pictographs (§17.3).
+- **The Col-lapse cutscene** (Edward, 9 December 2026): when Departure isn't reached, a short cutscene
+  of the end, scaled to the results, its scenes drawn at random from semi-preset ones for every place
+  that still exists, ending aboard Earth's station; replayable from the save; the game starts with a
+  station in orbit, and the cutscene checks what still exists (§5, §11.3).
+- **The start in 2126, proposed** (Edward, 9 December 2026): a century on, for the fall, the merger
+  and the first technology to happen; today's Earth carried forward by published projections; the
+  technology only what today's trends make likely (§3).
+- **The emblem and the opening** (Edward, 9 December 2026): the OLAP logo, the Earth inside a gear,
+  is the game's emblem; the game opens on the Earth spinning into it (§14, §18.4).
+- **Unrest seen up close** (Edward, 9 December 2026): rioting, protest and loitering visible when
+  zooming into lost or rebellious places; no battles (§15.8).
 - **Keeping track** (Edward, 9 December 2026): much of this may stay an idea and never be built, so
   every idea is kept in [IDEAS.md](IDEAS.md) with its status.
 - **Contributors and stores** (Edward, 9 December 2026): no one else contributes, just Edward and
@@ -1456,6 +1618,12 @@ Each step finished before the next, unless said.
 7. **The title**.
 8. **The steps between scales** (§17.1): the exact speeds, and when the game offers to move up or down
    a scale.
+9. **The snapshot stone**: what the pictographs and symbols say, and whether each of the 26 junctions
+   gets its own stone later.
+10. **The Lifeboats' ships**: what the game lets them reach, and whether the player ever learns their
+    fate.
+11. **The start year**: 2126 as proposed, or 2121, or another; and which technologies the century
+    between is allowed to have brought.
 
 ## 23. Prior art
 
