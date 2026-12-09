@@ -42,15 +42,17 @@ ucbid_module(gen
     src/gen/names.cpp
     src/gen/geology.cpp
     src/gen/pit.cpp)
-target_link_libraries(ucbid_gen PUBLIC ucbid_core ucbid_planet)
+target_link_libraries(ucbid_gen PUBLIC ucbid_core ucbid_planet ucbid_civic)
 
 ucbid_module(sim
     src/sim/world.cpp
     src/sim/clock.cpp
     src/sim/jump.cpp)
-target_link_libraries(ucbid_sim PUBLIC ucbid_core ucbid_planet)
+target_link_libraries(ucbid_sim PUBLIC ucbid_core ucbid_planet ucbid_civic)
 
-ucbid_module(civic src/civic/committees.cpp)
+ucbid_module(civic
+    src/civic/committees.cpp
+    src/civic/proposal.cpp)
 target_link_libraries(ucbid_civic PUBLIC ucbid_core)
 
 ucbid_module(olap src/olap/grid.cpp)
@@ -78,6 +80,8 @@ ucbid_module(ui
     src/ui/bindings.cpp
     src/ui/draw.cpp
     src/ui/centre_ui.cpp
+    src/ui/panel.cpp
+    src/ui/proposal_ui.cpp
     src/ui/geology_ui.cpp
     src/ui/globe_ui.cpp
     src/ui/screens.cpp)

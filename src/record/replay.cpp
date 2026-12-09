@@ -32,6 +32,35 @@ bool Session::transfer(i32 from, i32 to, i64 people) {
     return true;
 }
 
+u32 Session::propose(const civic::PitDraft& draft, const civic::PitFacts& facts) {
+    const u32 id = world_.propose(draft, facts);
+    if (!id) return 0;
+    Entry e;
+    e.time = world_.time();
+    e.verb = Verb::Propose;
+    e.a = id;
+    e.text = civic::pit_to_text(draft, facts);
+    log_.entries.push_back(std::move(e));
+    return id;
+}
+
+bool Session::withdraw(u32 id) {
+    if (!world_.withdraw(id)) return false;
+    Entry e;
+    e.time = world_.time();
+    e.verb = Verb::Withdraw;
+    e.a = id;
+    log_.entries.push_back(e);
+    return true;
+}
+
+GameSeconds Session::until_next_stage() const {
+    const civic::Proposal* p = world_.open_proposal();
+    if (!p) return 0;
+    const GameSeconds t = p->next_time();
+    return t > world_.time() ? t - world_.time() : 0;
+}
+
 void Session::start_jump(GameSeconds amount) {
     if (jump_) return;
     jump_.emplace(amount);
@@ -92,6 +121,19 @@ std::optional<Session> Session::replay(const DecisionLog& log, std::string* erro
         case Verb::Transfer:
             if (!s.transfer(static_cast<i32>(e.a), static_cast<i32>(e.b), e.c))
                 return fail("a transfer at " + std::to_string(e.time) + " is not possible in this world");
+            break;
+        case Verb::Propose: {
+            civic::PitDraft d;
+            civic::PitFacts f;
+            if (!civic::pit_from_text(e.text, d, f))
+                return fail("a proposal at " + std::to_string(e.time) + " cannot be read");
+            if (s.propose(d, f) != static_cast<u32>(e.a))
+                return fail("a proposal at " + std::to_string(e.time) + " is not possible in this world");
+            break;
+        }
+        case Verb::Withdraw:
+            if (!s.withdraw(static_cast<u32>(e.a)))
+                return fail("a withdrawal at " + std::to_string(e.time) + " is not possible in this world");
             break;
         case Verb::Jump: {
             sim::Jump j(e.a);

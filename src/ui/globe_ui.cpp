@@ -365,7 +365,9 @@ void Interface::globe_controls(const UiInput& in, float w, float h) {
     const bool turn_down = held(in, bindings_, Action::TurnGlobe);
     const bool orbit_down = held(in, bindings_, Action::OrbitCamera);
     // a drag may start anywhere below the top bar, on the globe or off it, and go anywhere
-    if (pressed(in, bindings_, Action::TurnGlobe) && in.mouse_y > top && !jump_open_) {
+    bool on_panel = false;
+    for (const Rect& r : panels_) on_panel = on_panel || r.contains(in.mouse_x, in.mouse_y);
+    if (pressed(in, bindings_, Action::TurnGlobe) && in.mouse_y > top && !jump_open_ && !on_panel) {
         dragging_ = true;
         grabbed_ = f.grab(in.mouse_x, in.mouse_y);
         press_x_ = in.mouse_x;
@@ -389,7 +391,7 @@ void Interface::globe_controls(const UiInput& in, float w, float h) {
         cam.orbit((in.mouse_x - last_x_) * 0.006 * ix, (in.mouse_y - last_y_) * -0.006 * iy);
         if (!orbit_down) orbiting_ = false;
     }
-    if (in.wheel != 0 && in.mouse_y > top && !jump_open_)
+    if (in.wheel != 0 && in.mouse_y > top && !jump_open_ && !on_panel)
         cam.zoom_at(std::pow(0.82, static_cast<double>(in.wheel) * zoom_speed), in.mouse_x, in.mouse_y, w, h);
     if (in.double_click && cursor_on_globe_ && !jump_open_)
         cam.fly_to(view::lat_of(*cursor_on_globe_), view::lng_of(*cursor_on_globe_), cam.height_km / 3);

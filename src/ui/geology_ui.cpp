@@ -63,6 +63,9 @@ void Interface::set_geology(const gen::Geology* geology) {
     centre_.reset();
     centre_tried_ = false;
     pit_shape_.reset();
+    facts_for_.reset();
+    design_for_.reset();
+    pit_design_ = {};
     pit_tonnes_ = -1;
     if (!geology_) layer_ = view::Layer::Surface;
 }
@@ -292,10 +295,10 @@ void Interface::draw_cut_away(const UiInput& in, float w, float h, DrawList& out
             const double t = (k / 120.0 - 0.5) * span / view::kEarthRadiusKm;
             const view::V3 p = section_.c * std::cos(t) + section_.east * std::sin(t);
             pit_near = std::acos(std::clamp(view::dot(p, su), -1.0, 1.0)) * view::kEarthRadiusKm * 1000 <
-                       centre_->design.settings.radius_m;
+                       pit_design_.settings.radius_m;
         }
     }
-    if (pit_near && !cut_deep_) deep = std::max<i64>(1500, centre_->design.depth_dm / 10 * 3 - centre_->column.top_m);
+    if (pit_near && !cut_deep_) deep = std::max<i64>(1500, pit_design_.depth_dm / 10 * 3 - centre_->column.top_m);
     const float px0 = panel.x + g * 7, px1 = panel.x + panel.w - g * 17;
     const float py0 = panel.y + g * 2.2f, py1 = panel.y + panel.h - g * 1.8f;
     auto ys = [&](double alt) {
@@ -336,7 +339,7 @@ void Interface::draw_cut_away(const UiInput& in, float w, float h, DrawList& out
     };
     bool pit_shown = false;
     if (centre_) {
-        const gen::PitDesign& pd = centre_->design;
+        const gen::PitDesign& pd = pit_design_;
         const double top = centre_->column.top_m;
         const float step = std::max(1.0f, (px1 - px0) / 600);
         int n = 0;
@@ -427,7 +430,7 @@ void Interface::draw_cut_away(const UiInput& in, float w, float h, DrawList& out
         const i32 depth = static_cast<i32>(std::lround(static_cast<double>(c.top_m) - alt));
         std::string what;
         const i64 rdm = pit_radius_dm(in.mouse_x);
-        const i32 pit_here = centre_ && rdm >= 0 ? gen::dug_depth_at_dm(centre_->design, pit_dug_dm_, rdm) : 0;
+        const i32 pit_here = centre_ && rdm >= 0 ? gen::dug_depth_at_dm(pit_design_, pit_dug_dm_, rdm) : 0;
         const double pit_depth = centre_ ? centre_->column.top_m - alt : 0;
         if (pit_here > 0 && pit_depth >= 0 && pit_depth * 10 < pit_here)
             what = "the First Centre's pit, dug " + metres((pit_here + 5) / 10) + " deep here";

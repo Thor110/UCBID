@@ -84,7 +84,7 @@ Options: `-DUCBID_BUILD_GAME=OFF` (no SDL, no game), `-DUCBID_BUILD_TESTS=OFF`, 
 | `ucbid` | The game. `--new-game` starts a game at once; `--frames N` quits after N frames (for the build's checks). |
 | `ucbid-headless` | The simulation without a window. `scenario` runs the standard scenario and prints its end state; `replay <file.ucbidlog>` replays a saved game. Both take `--threads N`. |
 | `ucbid-baker` | Turns the real-world datasets into the Earth anchor, `data/earth.anchor` (see "Baking the Earth" below). |
-| `tests/ucbid_tests` | Every test; `ctest` runs it by area (core, planet, sim, record, ui, view, baker, earth, pit, determinism). |
+| `tests/ucbid_tests` | Every test; `ctest` runs it by area (core, planet, sim, civic, record, ui, view, baker, earth, pit, determinism). |
 
 ## The layout
 
@@ -94,7 +94,7 @@ Options: `-DUCBID_BUILD_GAME=OFF` (no SDL, no game), `-DUCBID_BUILD_TESTS=OFF`, 
 | `src/planet` | The grid (H3, behind `planet::Grid`), integer addresses, and the Earth anchor's format and sectors. |
 | `src/gen` | Generation from seeds: names, the geological columns (the strata, the crust, the heat flow, the temperature with depth), and the First Centre's pit (its benches from the rock, its volume, tonnes and spoil). Whole-number arithmetic: it may feed the simulation. |
 | `src/sim` | The world, the clock and its speeds, the long jump. |
-| `src/civic` | The committees. |
+| `src/civic` | The committees, their teams and standing, and proposals: the teams' assessments by doctrine, the committees' decisions, the conditions. Whole-number arithmetic. |
 | `src/olap` | The OLAP grid's facts. |
 | `src/record` | The decision log, saves, replay, the standard scenario. |
 | `src/view` | The drawing side's arithmetic: the globe's camera, the Sun, which cells are in sight, how the Earth (or a stand-in planet) looks, the pit and its spoil heap as triangles. Floating point, never the simulation's state; no SDL. |

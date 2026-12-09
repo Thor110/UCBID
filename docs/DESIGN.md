@@ -4,7 +4,7 @@
 the player, as Earth's planning AI, turns a unified Earth into one underground civilisation, and
 puts every planned work to the committees of Earth before it is built.*
 
-**Concept by Edward James Gordon.** Draft 19, 9 December 2026. C++20 and SDL3, the same foundation
+**Concept by Edward James Gordon.** Draft 20, 9 December 2026. C++20 and SDL3, the same foundation
 as the Potentia projects. A state space of its own, complete in itself; Sieve is an optional
 attachment, never a dependency (§16.5).
 
@@ -1489,7 +1489,7 @@ the built works), so they match the game's own Earth. NASA's Blue Marble and Bla
 
 Each step finished before the next, unless said.
 
-1. **This document**, discussed and settled. *Done (draft 15; drafts 16 to 19 record steps 2 to 6).*
+1. **This document**, discussed and settled. *Done (draft 15; drafts 16 to 20 record steps 2 to 7).*
 2. **Skeleton**: CMake, SDL3 window, the module layout, CI on three platforms, the determinism test;
    the settings file, the first-start detection, rebindable controls and the settings screens (§18).
    *Built, 9 December 2026 (docs/BUILDING.md): every module of §16.2 with its first code; the
@@ -1573,10 +1573,9 @@ Each step finished before the next, unless said.
    billion tonnes. The spoil, by what each rock becomes: aggregate for concrete (about two thirds of
    it, crushed granite), road base, fill, topsoil kept for the farms, cement rock where there is
    limestone or volcanic ash, and waste to be placed; broken, it swells by about 60%, to some 56 km³,
-   which in one heap 120 m high is about 25 km across: the first lesson, in sight beside the pit. Until
-   construction comes (step 7) the digging goes on at a stand-in pace of ten billion tonnes a year, so
-   the design is dug in about nine years (a jump of a few years shows it); the pit is worked out from
-   the game's time, not kept, so saves and the scenario's end state are unchanged. G flies to the site
+   which in one heap 120 m high is about 25 km across: the first lesson, in sight beside the pit. In
+   step 6 the digging went on by itself at a stand-in pace; since step 7 nothing is dug until the
+   committees approve it, and then at the pace they approve. G flies to the site
    and opens the First Centre's panel (the site, the rock, the benches rock by rock, how much is dug,
    the spoil by use, the heap); N shows the pit as designed instead of as dug. The pit and its heap
    are drawn on the globe in every view (the rock's own colour, the geological map's, its temperature,
@@ -1586,6 +1585,38 @@ Each step finished before the next, unless said.
    terraces (§6.2, step 9's tutorial), the spoil's placing as a proposal (step 7), and the other sites
    of §6.1, with the committees' choice.*
 7. **The first proposal**: two committees, two teams each, the proposal card, approval, construction.
+
+   *Built, 9 December 2026. The First Centre's panel (G) holds a draft of the pit: its depth (200 m to
+   1.5 km), its overall wall (40°, 45°, 50°) and its pace (2 to 20 billion tonnes a year), with the
+   AI's figures for it (`gen::pit_facts`: the tonnes, the spoil with a use and to place, the tonnes at
+   every 100 m down, the weakest rock the walls are cut in and how well it is known). "Put it to the
+   committees" makes it a proposal, logged in the decision log with its figures as text, so a replay
+   needs neither the anchor nor the geology. Two committees take it, Excavation & Geology and
+   Materials & Recycling, each with two teams (§8.2): Deep Bore (depth is shelter: 500 m at the
+   least) and Shallow First (a first stage to 300 m, deeper when the walls have stood, and a survey
+   first where the rock is not known); Every Tonne Used (no faster than the city can use the spoil,
+   slower still where much must be placed) and Legacy Stock First (build from the old cities' stock;
+   only the heaps' outrunning any yard is too fast). Each team, after the assessment (two weeks, and a
+   day more for every ten billion tonnes), returns its own reading of the tonnes (within 4%, 10% or
+   20% as the rock is measured, inferred or generated, and leaning as its doctrine leans), the years,
+   a risk from the walls' steepness against the rock's safe slope, a benefit, a recommendation in its
+   own words and often a counter-proposal. After a week's deliberation each committee goes with the
+   recommendation carrying the most standing (a tie goes to the more cautious), and the proposal with
+   the most cautious committee: approved, approved with conditions (a counter's depth or pace becomes
+   the work's), deferred or rejected. Ninety days of mobilisation, then the first blast; the pit is
+   dug at the approved pace, worked out from the first blast to the exact second the last tonne is
+   out, the same through any steps or jumps. When it is in service, the team in each committee whose
+   estimate came closest gains 3 standing and the other loses 3 (standing starts between 40 and 60,
+   from the seed, and stays between 10 and 90). One proposal is open at a time; a deepening is a new
+   proposal from the floor reached (Shallow First's next stage is 300 m more). The proposal card (P,
+   at the top right) shows its stage and dates, each committee's mark and the team whose view carried
+   it, every team's estimate, risk, reasons and counter-proposal (adopting one withdraws the proposal
+   and puts the counter in its place), the conditions, the work's progress, and buttons to wait for
+   the next stage in one jump, to withdraw, or to stop the work. The standard scenario now puts the
+   First Centre's pit, deepens it, withdraws the deepening and puts it again, so the determinism test
+   covers the committees. Still to come: the other committees and their teams, knowledge from surveys
+   (§10.3), counter-proposals drawn on the map beside the player's, programmes, trust's effect on
+   pacing, and proposals for works other than the pit.*
 8. **Stocks and flows**: energy, heat (the ocean sink), materials, the legacy surplus, recycling and
    the compost printer.
 9. **The tutorial**, end to end (§6).

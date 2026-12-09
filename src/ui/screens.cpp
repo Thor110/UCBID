@@ -50,6 +50,10 @@ void Interface::set_session(record::Session* session) {
     }
     selected_ = hover_ = planet::kNoCell;
     dragging_ = orbiting_ = false;
+    facts_for_.reset();
+    design_for_.reset();
+    pit_design_ = {};
+    card_open_ = false;
     pit_tonnes_ = -1;
     pit_shape_.reset();
 }
@@ -408,9 +412,12 @@ void Interface::game_actions(const UiInput& in, UiRequests& req) {
             case Action::PitPlan:
                 if (centre_) pit_plan_ = !pit_plan_;
                 break;
+            case Action::Proposals: card_open_ = !card_open_; break;
             case Action::Menu:
                 if (cut_away_) {
                     cut_away_ = false;
+                } else if (card_open_) {
+                    card_open_ = false;
                 } else if (centre_open_) {
                     centre_open_ = false;
                 } else if (selected_ != planet::kNoCell) {
@@ -530,8 +537,9 @@ void Interface::game_screen(const UiInput& in, float w, float h, DrawList& out, 
                          "Jumping " + format_duration(j->requested()) + "   Esc cancels", pal::kText, s);
     }
 
-    // events, newest first, on a panel down the right
+    // events, newest first, on a panel down the right (where the proposal card goes, when it is open)
     float y = bar.h + g * 1.8f;
+    if (!card_open_) {
     const float ew = g * 44;
     const float eh = g * (2.2f + 1.4f * static_cast<float>(std::max<usize>(recent_.size(), 1)));
     out.fill({w - ew - g, y - g * 0.5f, ew, eh}, faded(pal::kPanel, 0.75f));
@@ -544,16 +552,19 @@ void Interface::game_screen(const UiInput& in, float w, float h, DrawList& out, 
                                                              : pal::kText;
         out.text(w - ew, y, format_game_time(e.time) + "  " + e.text, c, s * 0.75f);
     }
+    }
 
     draw_centre_label(scene_.frame(w, h), out);
+    panels_.clear();
     left_panel_ = draw_first_centre(in, w, h, out);
     draw_globe_hud(in, w, h, out);
     draw_cut_away(in, w, h, out);
     draw_legend(w, h, out);
+    draw_proposal_card(panel_was_open ? UiInput{} : in, w, h, out);
     out.fill({0, h - g * 1.8f, w, g * 1.8f}, faded(pal::kPanel, 0.85f));
     out.text(g, h - g * 1.4f,
-             "Space pause   0-9 speed   J jump   Drag turn   Wheel zoom   WASD move   Q/E Z/X turn, tilt   "
-             "Home globe   V views   C cut-away   G First Centre   F5 save   F9 load   Esc menu",
+             "Space pause  0-9 speed  J jump  Drag turn  Wheel zoom  WASD move  Home globe  V views  "
+             "C cut-away  G First Centre  P proposals  F5 save  Esc menu",
              pal::kDim, s * 0.7f);
 
     if (jump_open_) {

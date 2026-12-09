@@ -29,13 +29,13 @@ the roadmap step that built it).
 | --- | --- | --- | --- |
 | 1.1 | Earth after the fall of capitalism, run as a company; every human a shareholder, one non-transferable share from birth | Edward, 9 Dec 2026 | designed (DESIGN §3) |
 | 1.2 | The player is an AI, in dialogue with the industry committees of Earth | Edward, 9 Dec 2026 | designed (§7) |
-| 1.3 | Building by clicking; in the story, every planned work put to the committees | Edward, 9 Dec 2026 | designed (§7, §8) |
-| 1.4 | Committees aim to work together, but split into teams with their own assessments and suggestions | Edward, 9 Dec 2026 | designed (§8.2) |
+| 1.3 | Building by clicking; in the story, every planned work put to the committees | Edward, 9 Dec 2026 | designed (§7, §8); **built** in part (step 7, 9 Dec 2026: the First Centre's pit drafted in its panel and put to the committees; `src/civic`) |
+| 1.4 | Committees aim to work together, but split into teams with their own assessments and suggestions | Edward, 9 Dec 2026 | designed (§8.2); **built** in part (step 7, 9 Dec 2026: Excavation & Geology and Materials & Recycling, two teams each, with doctrines, estimates by knowledge, counter-proposals and standing that follows their accuracy) |
 | 1.5 | The General Meeting of all shareholders; trust; dismissal of the AI | Claude, 9 Dec 2026 | designed (§3, §5, §7) |
 | 1.6 | The legacy surplus: the spoils of the capitalist era as starting stock | Edward, 9 Dec 2026 | designed (§11.3) |
 | 1.7 | "Treat the planet as a spaceship, not a litter bin"; a recycling centre on every street | *The OLAP Initiative*, p.2 | designed (§3, §12.1) |
 | 1.8 | The real purpose: save humanity in the long run, from extinction events, and give it a place to thrive while it waits out the end | Edward, 9 Dec 2026 | designed (§2) |
-| 1.9 | The AI's decision log as the save, the story and the audit, as in Potentia's thesis | Claude, 9 Dec 2026 | designed (§7, §16.4); **built** (step 2, 9 Dec 2026: the decision log is the save, replayed to rebuild the world; `src/record`) |
+| 1.9 | The AI's decision log as the save, the story and the audit, as in Potentia's thesis | Claude, 9 Dec 2026 | designed (§7, §16.4); **built** (step 2, 9 Dec 2026: the decision log is the save, replayed to rebuild the world; `src/record`; since step 7 it holds every proposal with the AI's figures, and every withdrawal) |
 | 1.10 | All companies become one, all industries merge; groups and teams remain as named groups or "businesses"; all land and wealth shared equally, within reason | Edward, 9 Dec 2026 | designed (§3): the committees are the merged industries, their teams the named groups |
 | 1.11 | The Open Source World Order: fairness in ownership, participation by interest, protection against manipulation, education and understanding; votes validated by a randomised questionnaire | Edward, *Open Source World Order* v1.0 (Potentia `Pages/order.pdf`) | designed (§3): the General Meeting and shareholder proposals |
 | 1.12 | The Earth certificate: an open, cryptographically secure ID, verified by ten random verified people; doubts trigger re-verification; marks only negative | Edward, *Open Source Cryptographically Secure Digital ID System* v1.0 (the same paper) | designed (§3) as the share register |

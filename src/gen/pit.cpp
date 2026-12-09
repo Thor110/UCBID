@@ -17,8 +17,6 @@
 // 36 km³ (96) at 500 m, 64 km³ (170) at 1 km. The tests check them.
 #include "gen/pit.hpp"
 
-#include "core/time.hpp"
-
 #include <algorithm>
 
 namespace ucbid::gen {
@@ -255,12 +253,47 @@ Spoil pit_spoil(const PitDesign& pit, const Column& column, i32 depth_dm) {
     return s;
 }
 
-i64 tonnes_dug_after(const PitDesign& pit, i64 seconds) {
-    if (seconds <= 0) return 0;
-    const i64 years = seconds / kYear;
-    if (years >= 1000) return pit.tonnes;
-    const i64 t = years * kStandInTonnesPerYear + (seconds % kYear) * kStandInTonnesPerYear / kYear;
-    return std::min(t, pit.tonnes);
+PitSettings settings_of(const civic::PitDraft& d) {
+    PitSettings s;
+    s.radius_m = d.radius_m;
+    s.depth_m = d.depth_m;
+    s.overall_deg = d.overall_deg;
+    return s;
+}
+
+civic::PitFacts pit_facts(const Column& column, const civic::PitDraft& draft) {
+    civic::PitFacts f;
+    const PitDesign pit = design_pit(column, settings_of(draft));
+    const Spoil spoil = pit_spoil(pit, column, pit.depth_dm);
+    f.tonnes = pit.tonnes;
+    f.volume_m3 = pit.volume_m3;
+    f.loose_m3 = spoil.loose_m3;
+    for (usize u = 0; u < spoil.tonnes.size(); ++u) {
+        const auto use = static_cast<SpoilUse>(u);
+        (use == SpoilUse::Fill || use == SpoilUse::Waste ? f.placed_t : f.useful_t) += spoil.tonnes[u];
+    }
+    // the tonnes every 100 m, with the same wall, down to 1,000 m or the floor
+    PitSettings deep = settings_of(draft);
+    deep.depth_m = std::max(deep.depth_m, 1000);
+    const PitDesign far = design_pit(column, deep);
+    for (i32 d = 1000; d <= far.depth_dm; d += 1000) f.tonnes_by_100m.push_back(tonnes_to(far, column, d));
+    if (far.depth_dm % 1000 != 0) f.tonnes_by_100m.push_back(far.tonnes);
+    // the walls' rock: the weakest beneath the soil, and the least well known
+    f.strength_mpa = -1;
+    f.knowledge = 0;
+    for (const Layer& l : column.layers) {
+        if (l.top * 10 >= pit.depth_dm) break;
+        if (l.rock == Rock::Soil) {
+            if (l.top == f.soil_m) f.soil_m = l.bottom;
+            continue;
+        }
+        const i32 st = rock_info(l.rock).strength;
+        if (f.strength_mpa < 0 || st < f.strength_mpa) f.strength_mpa = st;
+        f.knowledge = std::max(f.knowledge, static_cast<u8>(l.provenance));
+    }
+    if (f.strength_mpa < 0) f.strength_mpa = 0;
+    f.buildable_m = column.buildable_m;
+    return f;
 }
 
 std::optional<FirstCentre> first_centre(const Geology& geology, const planet::Grid& grid, const PitSettings& settings) {

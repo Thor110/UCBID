@@ -6,6 +6,7 @@
 // (view::Scene): the globe, its camera and the Sun, which the game's renderer draws first.
 #pragma once
 
+#include "civic/proposal.hpp"
 #include "gen/geology.hpp"
 #include "gen/pit.hpp"
 #include "planet/earth.hpp"
@@ -134,6 +135,12 @@ private:
     float draw_first_centre(const UiInput& in, float w, float h, DrawList& out); // its right edge, or 0
     void draw_centre_label(const view::Frame& f, DrawList& out) const;
     std::vector<std::string> pit_lines_at(planet::CellId cell) const;
+    const civic::PitFacts& draft_facts(); // the AI's figures for the draft, worked out once per draft
+    civic::PitDraft shown_pit() const;   // the pit drawn: the draft for the plan, else the deepest approved
+    u32 propose_draft();                  // puts the draft to the committees; its id, or 0
+    // the proposal card (proposal_ui.cpp)
+    void draw_proposal_card(const UiInput& in, float w, float h, DrawList& out);
+    void adopt_counter(u32 id, const civic::PitDraft& counter);
     int pick_resolution() const;
 
     struct Row {
@@ -201,8 +208,14 @@ private:
     bool pit_plan_ = false;    // the pit shown as designed, not as dug
     i64 pit_tonnes_ = -1;      // dug so far (or the design's, for the plan)
     i32 pit_dug_dm_ = 0;
+    civic::PitDraft draft_;                 // the pit being drafted (step 7)
+    civic::PitFacts draft_facts_;
+    std::optional<civic::PitDraft> facts_for_, design_for_;
+    gen::PitDesign pit_design_;             // the design of the pit shown
+    bool card_open_ = false;                // the proposal card
     gen::Spoil pit_spoil_;
     std::shared_ptr<view::PitShape> pit_shape_;
+    std::vector<Rect> panels_; // the panels drawn last frame: a click on one is not a click on the globe
     float left_panel_ = 0; // the right edge of the panels down the left, so the next one goes beside
 
     std::deque<sim::Event> recent_;

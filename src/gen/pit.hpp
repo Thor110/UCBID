@@ -18,6 +18,7 @@
 // when it is broken, so the spoil takes more room than the hole it came from.
 #pragma once
 
+#include "civic/proposal.hpp"
 #include "gen/geology.hpp"
 #include "planet/grid.hpp"
 
@@ -97,11 +98,11 @@ struct Spoil {
 // What the rock dug to a depth becomes.
 Spoil pit_spoil(const PitDesign& pit, const Column& column, i32 depth_dm);
 
-// The pace of the digging until construction comes (roadmap step 7): a stand-in, ten billion tonnes a
-// year, about a tenth of all of humanity's extraction of the 2020s (§6).
-constexpr i64 kStandInTonnesPerYear = 10'000'000'000;
-// The tonnes dug after `seconds` of game time at that pace, up to the whole design.
-i64 tonnes_dug_after(const PitDesign& pit, i64 seconds);
+// The design a draft asks for (civic/proposal.hpp), and the AI's figures for it, to put before the
+// committees (roadmap step 7): the tonnes, the spoil, the tonnes at every 100 m down to 1,000 m (or the
+// floor), the weakest rock the walls are cut in and how well it is known.
+PitSettings settings_of(const civic::PitDraft& draft);
+civic::PitFacts pit_facts(const Column& column, const civic::PitDraft& draft);
 
 // The First Centre: where (§6.1: Easy, the default, Kymenlaakso in southern Finland, at the OLAP grid's
 // first quad station), the column beneath and the pit's design. The site is fixed by its block cell

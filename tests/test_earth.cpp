@@ -690,10 +690,6 @@ TEST("pit", "the volume, the tonnes and the depth agree, dug down bench by bench
     const i64 whole = gen::volume_between_m3(pit, 0, pit.depth_dm);
     const i64 parts = gen::volume_between_m3(pit, 0, 1234) + gen::volume_between_m3(pit, 1234, pit.depth_dm);
     CHECK(std::llabs(whole - parts) <= whole / 1'000'000); // the split face's radius, to the decimetre
-    // the stand-in pace: ten billion tonnes a year
-    CHECK_EQ(gen::tonnes_dug_after(pit, 0), 0);
-    CHECK_EQ(gen::tonnes_dug_after(pit, kYear), gen::kStandInTonnesPerYear);
-    CHECK_EQ(gen::tonnes_dug_after(pit, kYear * 900), pit.tonnes);
 }
 
 TEST("pit", "the dug ground: the profile and the depth across the pit") {
@@ -821,4 +817,119 @@ TEST("pit", "the game: G flies to the First Centre, N shows the plan, the cut-aw
     in.pressed = {"Escape"};
     frame();
     CHECK(ui.screen() == ui::Interface::Screen::MainMenu);
+}
+
+TEST("pit", "the AI's figures for a draft: the design's tonnes, a table every 100 m, the walls' rock") {
+    const auto fc = gen::first_centre(geology(), grid());
+    CHECK(fc.has_value());
+    if (!fc) return;
+    civic::PitDraft draft;
+    const civic::PitFacts f = gen::pit_facts(fc->column, draft);
+    CHECK_EQ(f.tonnes, fc->design.tonnes);
+    CHECK_EQ(f.volume_m3, fc->design.volume_m3);
+    CHECK_EQ(f.useful_t + f.placed_t, f.tonnes);
+    CHECK(f.loose_m3 > f.volume_m3);
+    CHECK_EQ(f.tonnes_by_100m.size(), usize{10}); // down to 1,000 m, for the counter-proposals
+    CHECK_EQ(f.tonnes_by_100m[4], f.tonnes);
+    for (usize i = 1; i < f.tonnes_by_100m.size(); ++i) CHECK(f.tonnes_by_100m[i] > f.tonnes_by_100m[i - 1]);
+    CHECK_EQ(f.strength_mpa, 200); // granite all the way down
+    CHECK_EQ(f.knowledge, u8{0});  // measured
+    CHECK_EQ(f.buildable_m, fc->column.buildable_m);
+    // a deeper draft: the same table, further
+    civic::PitDraft deep = draft;
+    deep.depth_m = 1500;
+    const civic::PitFacts g = gen::pit_facts(fc->column, deep);
+    CHECK_EQ(g.tonnes_by_100m.size(), usize{15});
+    CHECK_EQ(g.tonnes_by_100m[4], f.tonnes);
+    CHECK_EQ(g.tonnes, g.tonnes_by_100m[14]);
+    CHECK_EQ(civic::tonnes_to_depth(g, 1500), g.tonnes);
+}
+
+TEST("pit", "the game: the draft put to the committees, the card, waiting, the pit dug") {
+    ui::Settings settings;
+    ui::Bindings bindings;
+    ui::Interface ui(settings, bindings);
+    ui.set_grid(&grid());
+    ui.set_earth(&earth());
+    ui.set_geology(&geology());
+    record::Session session(Seed{0x5EED}, 16);
+    ui.set_session(&session);
+    ui.show(ui::Interface::Screen::Game);
+    ui::UiContext ctx;
+    ui::DrawList dl;
+    ui::UiRequests req;
+    ui::UiInput in;
+    in.real_ms = 16;
+    auto frame = [&] {
+        dl.clear();
+        ui.frame(in, ctx, 1920, 1080, dl, req);
+        in.pressed.clear();
+        in.left_click = false;
+        in.mouse_moved = false;
+    };
+    auto shown = [&](const std::string& part) -> const ui::DrawCmd* {
+        for (const ui::DrawCmd& c : dl.commands())
+            if (c.kind == ui::DrawCmd::Kind::Text && c.text.find(part) != std::string::npos) return &c;
+        return nullptr;
+    };
+    // click a control by the start of its label, as drawn last frame
+    auto click = [&](const std::string& label) {
+        const ui::DrawCmd* c = nullptr;
+        for (const ui::DrawCmd& x : dl.commands())
+            if (x.kind == ui::DrawCmd::Kind::Text && (x.text == label || x.text.rfind(label + " (", 0) == 0)) c = &x; // the last: panels are drawn over the rest
+        CHECK(c != nullptr);
+        if (!c) return;
+        in.mouse_x = c->rect.x + 2;
+        in.mouse_y = c->rect.y + 2;
+        in.mouse_moved = true;
+        in.left_click = true;
+        in.pressed = {"MouseLeft"};
+        frame();
+        frame(); // the button released
+    };
+    frame();
+    in.pressed = {"G"};
+    frame();
+    // no proposals yet: P shows an empty card
+    in.pressed = {"P"};
+    frame();
+    CHECK(shown("No proposals yet") != nullptr);
+    in.pressed = {"P"};
+    frame();
+    CHECK(shown("No proposals yet") == nullptr);
+    // the draft: 300 m, at 3 billion t a year
+    click("300 m");
+    click("3");
+    frame();
+    CHECK(shown("Put it to the committees") != nullptr);
+    click("Put it to the committees");
+    CHECK(session.world().open_proposal() != nullptr);
+    CHECK(session.log().entries.back().verb == record::Verb::Propose);
+    const civic::Proposal& p = *session.world().proposal(1);
+    CHECK_EQ(p.draft.depth_m, 300);
+    CHECK_EQ(p.draft.pace_tpy, i64{3'000'000'000});
+    CHECK(shown("Proposal 1: the First Centre's pit") != nullptr); // the card opened
+    CHECK(shown("In assessment") != nullptr);
+    CHECK(ui.selected() == planet::kNoCell); // the clicks on the panels never reached the globe
+    // wait for the teams, then for the decision, then the first blast
+    for (const char* wait : {"Wait for the teams", "Wait for the decision", "Wait for the first blast"}) {
+        click(wait);
+        for (int i = 0; i < 200 && session.jumping(); ++i) frame();
+        frame();
+    }
+    CHECK(session.world().proposal(1)->stage == civic::Stage::Construction);
+    CHECK(shown("Under construction") != nullptr);
+    CHECK(shown("Excavation") != nullptr);
+    CHECK(shown("Shallow First (standing") != nullptr);
+    // a year on: dug at the pace, and drawn
+    session.start_jump(kYear);
+    for (int i = 0; i < 200 && session.jumping(); ++i) frame();
+    frame();
+    CHECK_EQ(session.world().pit_tonnes(), i64{3'000'000'000});
+    CHECK(ui.pit_dug_dm() > 0);
+    // Esc closes the card before anything else
+    in.pressed = {"Escape"};
+    frame();
+    CHECK(shown("Proposal 1: the First Centre's pit") == nullptr);
+    CHECK(ui.screen() == ui::Interface::Screen::Game);
 }

@@ -26,6 +26,11 @@ public:
     // Decisions.
     void note(const std::string& text);
     bool transfer(i32 from, i32 to, i64 people);
+    // The First Centre's pit put to the committees (step 7): its id, or 0 if refused.
+    u32 propose(const civic::PitDraft& draft, const civic::PitFacts& facts);
+    bool withdraw(u32 id);
+    // How long until the open proposal next moves on by itself (assessed, decided, begun), or 0.
+    GameSeconds until_next_stage() const;
 
     // Jumping forward: start one, run it a little each frame, cancel it. The jump is logged when it ends.
     bool jumping() const { return jump_.has_value(); }

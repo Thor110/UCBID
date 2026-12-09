@@ -10,6 +10,8 @@ const char* verb_name(Verb v) {
     case Verb::Note: return "note";
     case Verb::Transfer: return "transfer";
     case Verb::Jump: return "jump";
+    case Verb::Propose: return "propose";
+    case Verb::Withdraw: return "withdraw";
     case Verb::End: return "end";
     }
     return "?";
@@ -35,6 +37,8 @@ std::string DecisionLog::to_text() const {
             s += " " + std::to_string(e.a) + " " + std::to_string(e.b) + " " + std::to_string(e.c);
             break;
         case Verb::Jump: s += " " + std::to_string(e.a) + " " + std::to_string(e.b); break;
+        case Verb::Propose: s += " " + std::to_string(e.a) + " " + e.text; break;
+        case Verb::Withdraw: s += " " + std::to_string(e.a); break;
         case Verb::End: break;
         }
         s += "\n";
@@ -94,6 +98,14 @@ bool DecisionLog::parse(const std::string& text, DecisionLog& out, std::string* 
                 e.verb = Verb::Jump;
                 if (words.size() != 4 || !num(2, e.a) || !num(3, e.b) || e.b < 0 || e.b > e.a)
                     return fail(error, ln, "jump needs: requested ran");
+            } else if (verb == "propose") {
+                e.verb = Verb::Propose;
+                if (words.size() < 4 || !num(2, e.a) || e.a < 1) return fail(error, ln, "propose needs: id and the draft");
+                const usize at = line.find(words[3]);
+                e.text = std::string(trim(line.substr(at)));
+            } else if (verb == "withdraw") {
+                e.verb = Verb::Withdraw;
+                if (words.size() != 3 || !num(2, e.a) || e.a < 1) return fail(error, ln, "withdraw needs: id");
             } else if (verb == "end") {
                 e.verb = Verb::End;
             } else {
