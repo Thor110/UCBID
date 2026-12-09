@@ -12,7 +12,9 @@
 // site (one of the thirteen land stations, logged before anything else), and the First Centre takes its
 // first residents: they move in a party at a time while it has homes, water, air, food and power for
 // them, and leave when it runs short (sim/tutorial.hpp follows them to the first 50,000), a slice of
-// their home region's cohorts. Everything the real simulation must obey, it obeys
+// their home region's cohorts. Since step 11 the ring lines run out from it along the OLAP grid's rings
+// (olap/grid.hpp), a section at a time from the stations the network reaches, towards the first line
+// round the planet. Everything the real simulation must obey, it obeys
 // already: every steady flow carries what falls below a whole unit to the next step, so that no total
 // depends on how finely the time is stepped.
 #pragma once
@@ -25,6 +27,7 @@
 #include "civic/sites.hpp"
 #include "sim/site.hpp"
 
+#include <array>
 #include <string>
 #include <vector>
 
@@ -75,6 +78,17 @@ public:
     // printer); its id, or 0 if one of its kind is already open or the First Centre has all it can take.
     u32 propose_work(civic::Work kind);
     bool can_propose(civic::Work kind) const;
+    // A section of ring line (step 11), along an arc of the OLAP grid, with the AI's figures for it
+    // (gen::track_for). It must start from a station the network reaches: the First Centre's, or the
+    // far end of a line in service; and its arc must not already be built or open. Its id, or 0.
+    u32 propose_line(const civic::LineFacts& facts);
+    bool can_propose_line(u8 arc, u8 from) const;
+    u8 home_station() const;                // the First Centre's station
+    bool station_reached(u8 station) const; // by the lines in service, or the First Centre's own
+    // The arcs' state: 0 none, 1 open (in committee or being built), 2 in service; by olap::arcs().
+    std::array<u8, 72> line_state() const;
+    // The arcs in service on each ring.
+    std::array<i32, 9> ring_progress() const;
     i32 works_count(civic::Work kind) const; // in service
     // Takes back a proposal still in committee or scheduled, or stops one under construction.
     bool withdraw(u32 id);

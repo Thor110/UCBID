@@ -66,6 +66,18 @@ u32 Session::propose_work(civic::Work kind) {
     return id;
 }
 
+u32 Session::propose_line(const civic::LineFacts& facts) {
+    const u32 id = world_.propose_line(facts);
+    if (!id) return 0;
+    Entry e;
+    e.time = world_.time();
+    e.verb = Verb::Propose;
+    e.a = id;
+    e.text = "kind=ring_line " + civic::line_to_text(facts);
+    log_.entries.push_back(std::move(e));
+    return id;
+}
+
 bool Session::withdraw(u32 id) {
     if (!world_.withdraw(id)) return false;
     Entry e;
@@ -143,6 +155,14 @@ std::optional<Session> Session::replay(const DecisionLog& log, std::string* erro
                 return fail("a transfer at " + std::to_string(e.time) + " is not possible in this world");
             break;
         case Verb::Propose: {
+            if (e.text.rfind("kind=ring_line ", 0) == 0) {
+                civic::LineFacts f;
+                if (!civic::line_from_text(std::string_view(e.text).substr(15), f))
+                    return fail("a proposal at " + std::to_string(e.time) + " cannot be read");
+                if (s.propose_line(f) != static_cast<u32>(e.a))
+                    return fail("a proposal at " + std::to_string(e.time) + " is not possible in this world");
+                break;
+            }
             if (e.text.rfind("kind=", 0) == 0) {
                 const civic::Work kind = civic::work_by_id(std::string_view(e.text).substr(5));
                 if (kind == civic::Work::Count || kind == civic::Work::Pit)

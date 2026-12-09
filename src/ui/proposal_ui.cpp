@@ -7,6 +7,7 @@
 #include "ui/screens.hpp"
 
 #include "civic/committees.hpp"
+#include "civic/sites.hpp"
 #include "core/text.hpp"
 #include "core/time.hpp"
 
@@ -21,6 +22,7 @@ std::string tonnes_text(i64 t);
 std::string years_text(i64 tonnes, i64 pace);
 std::string pace_text(i64 pace);
 std::string date_text(GameSeconds t);
+std::string line_summary(const civic::LineFacts& f); // plan_ui.cpp
 
 namespace {
 
@@ -133,6 +135,12 @@ void Interface::draw_proposal_card(const UiInput& in, float w, float h, DrawList
         p.text("The AI's figures: " + tonnes_text(pr.facts.tonnes) + ", " + years_text(pr.facts.tonnes, pr.draft.pace_tpy), pal::kDim);
     } else {
         p.para("Proposed " + date_text(pr.proposed) + ": " + std::string(info.what));
+        if (pr.kind == civic::Work::RingLine)
+            p.para("From " + civic::station_name(pr.line.from) + " to " + civic::station_name(pr.line.to) + ", ring " +
+                       std::to_string(olap::arcs()[pr.line.arc].ring + 1) + ": " + line_summary(pr.line) +
+                       "; the guideway from " + group_thousands(pr.line.deepest_m) + " m to " +
+                       group_thousands(pr.line.highest_m) + " m against the sea",
+                   pal::kText);
         std::string bill;
         for (usize m = 0; m < civic::kMaterialCount; ++m)
             if (pr.at.bill[m] > 0)

@@ -22,6 +22,7 @@
 #pragma once
 
 #include "core/seed.hpp"
+#include "olap/grid.hpp"
 
 #include <span>
 #include <string>
@@ -57,6 +58,15 @@ u8 site_by_id(std::string_view id);
 u8 random_site(Seed world);
 // The four sites by difficulty, in order: Easy, Normal, Hard, Very hard.
 std::vector<u8> sites_by_difficulty();
+
+// The OLAP grid's stations (olap/grid.hpp, step 11), in the default orientation, which the sites' places
+// are: the station a site is at; the site at a station (sites().size() for one with none: the 13 at
+// sea); and a station's name, the site's place for a land station ("Kymenlaakso, Finland"), its kind
+// and place for one at sea ("the dual-station at sea, 22.0° S, 173.6° E").
+const olap::Layout& grid_layout();
+u8 site_station(u8 site);
+u8 station_site(u8 station);
+std::string station_name(u8 station);
 
 // The site's own figures.
 i64 camp_cooling_w(const SiteInfo& s);

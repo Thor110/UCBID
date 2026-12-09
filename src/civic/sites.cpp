@@ -83,6 +83,34 @@ std::vector<u8> sites_by_difficulty() {
     return out;
 }
 
+const olap::Layout& grid_layout() {
+    static const olap::Layout layout(olap::kDefaultOrientation);
+    return layout;
+}
+
+u8 site_station(u8 site) {
+    static const std::vector<u8> at = [] {
+        std::vector<u8> v;
+        for (const SiteInfo& s : kSiteList) v.push_back(static_cast<u8>(grid_layout().nearest_station(s.lat_udeg, s.lng_udeg)));
+        return v;
+    }();
+    return at[site < at.size() ? site : kDefaultSite];
+}
+
+u8 station_site(u8 station) {
+    for (u8 i = 0; i < kSiteList.size(); ++i)
+        if (site_station(i) == station) return i;
+    return static_cast<u8>(kSiteList.size());
+}
+
+std::string station_name(u8 station) {
+    const u8 site = station_site(station);
+    if (site < kSiteList.size()) return std::string(kSiteList[site].place);
+    const olap::StationKind kind = olap::stations()[station % olap::stations().size()].kind;
+    return std::string("the ") + olap::station_kind_name(kind) + "-station at sea, " +
+           olap::place_text(grid_layout().station_at(station % olap::stations().size()), 1);
+}
+
 i64 camp_cooling_w(const SiteInfo& s) { return kCampCoolingW * s.cooling_w_m2 / 25; }
 
 i64 pit_cooling_w(const SiteInfo& s, i32 radius_m) {

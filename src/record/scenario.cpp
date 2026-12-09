@@ -19,6 +19,11 @@ constexpr const char* kDeeperPit =
     "stages=17888636730,37415034711,56144838733,74090421202,91272654587,107708152930,123409562122,"
     "138397484893,152688531539,166295621435";
 
+// The ring line from Kymenlaakso to Xizang (gen::track_for over the Earth anchor, step 11): under land
+// all the way, climbing under the Tibetan plateau.
+constexpr const char* kXizangLine =
+    "arc=68 from=1 to=22 length=6086322 land=6086322 sea=0 longest_sea=0 deepest=-96 highest=4963 grade=40 stops=76";
+
 u32 propose(Session& s, const char* text) {
     civic::PitDraft draft;
     civic::PitFacts facts;
@@ -56,6 +61,10 @@ Session standard_scenario(JobSystem* jobs) {
     s.start_jump(kYear * 1000000);    // a million years, stopped by the first critical event
     while (!s.continue_jump(13, sim::JumpStopsOn::CriticalOnly)) {}
     s.tick(60);
+    {
+        civic::LineFacts line;
+        if (civic::line_from_text(kXizangLine, line)) s.propose_line(line); // the first ring line (step 11)
+    }
     s.start_jump(kYear * 100);        // a century, cancelled part way
     s.continue_jump(50, sim::JumpStopsOn::Nothing);
     s.cancel_jump();

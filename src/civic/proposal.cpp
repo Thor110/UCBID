@@ -238,6 +238,7 @@ GameSeconds Proposal::next_time() const {
 
 GameSeconds assessment_time(const Proposal& p) {
     if (p.kind == Work::Pit) return 14 * kDay + p.facts.tonnes / 10'000'000'000 * kDay;
+    if (p.kind == Work::RingLine) return 14 * kDay + p.line.length_m / 100'000 * kDay; // a day every 100 km
     return 14 * kDay + bill_tonnes(p.at.bill) / 100'000 * kDay;
 }
 
@@ -420,6 +421,59 @@ std::vector<Assessment> assess_pit(const Proposal& p, Seed world) {
     return out;
 }
 
+// A ring line (step 11), as each team sees it.
+std::string km(i64 m) { return group_thousands((m + 500) / 1000) + " km"; }
+
+void line_case(Assessment& a, const Proposal& p) {
+    const LineFacts& f = p.line;
+    auto say = [&](std::string line) { a.reasons.push_back(std::move(line)); };
+    const i64 sea_years = f.longest_sea_m / (2 * kBoreMPerYear);
+    a.risk = std::clamp<i32>(10 + static_cast<i32>(f.longest_sea_m / 50'000) + (f.deepest_m < -3000 ? 10 : 0), 0, 90);
+    a.benefit = 60;
+    switch (a.team) {
+    case kDeepBore:
+        if (f.sea_m > 0) say("Under the sea floor it runs " + group_thousands(-f.deepest_m) + " m down at its deepest: bore it deeper still, where the rock is whole.");
+        else say("Bore it a hundred metres down or more, under the weathered ground.");
+        break;
+    case kShallowFirst:
+        if (f.longest_sea_m > 500'000) {
+            a.recommendation = Recommendation::Defer;
+            say(km(f.longest_sea_m) + " under the sea, bored from the shores alone: " + group_thousands(sea_years) + " years.");
+            say("Build the lines over land first.");
+        } else {
+            say("Shafts every 50 km: every one a way in, and a way out.");
+        }
+        break;
+    case kTrunkLines:
+        a.benefit = 95;
+        say(km(f.length_m) + " of the ring itself: the line round the planet, a station at a time.");
+        break;
+    case kLocalLinks:
+        if (f.stops == 0) {
+            a.benefit = 25;
+            say("No one lives along it to use it: a line for later.");
+        } else {
+            a.benefit = 70;
+            say(group_thousands(f.stops) + " station" + (f.stops > 1 ? "s" : "") + " along it: the places it passes will use it every day.");
+        }
+        break;
+    case kOldFleet: say("Its linear motors draw on the old grids along the way, not on the First Centre's."); break;
+    case kDeepSink: say("The boring's heat stays in the rock along the line, far from the First Centre."); break;
+    case kEveryTonne:
+        say(gt(f.length_m * kLineSpoilTPerM) + " of spoil, placed along the line: line the bores with it where it will serve.");
+        break;
+    case kLegacyFirst:
+        say(kt(p.at.bill[index(Material::Steel)]) + " of steel: the old cities along its way hold it.");
+        break;
+    case kRewild:
+        a.benefit = 60;
+        say("Shafts and portals are all it leaves on the surface: the land above stays wild.");
+        break;
+    case kWorkFirst: say("The rings are the great work's frame: build it."); break;
+    default: break;
+    }
+}
+
 std::vector<Assessment> assess_work(const Proposal& p, Seed world) {
     static constexpr i32 kLean[kTeamCount] = {-30, 40, 20, -20, -10, 30, 30, 10, 20, -20, 30, -30, -20, 20};
     const Work kind = p.kind;
@@ -446,6 +500,11 @@ std::vector<Assessment> assess_work(const Proposal& p, Seed world) {
             a.recommendation = Recommendation::Defer;
             say(std::move(line));
         };
+        if (kind == Work::RingLine) {
+            line_case(a, p);
+            out.push_back(std::move(a));
+            continue;
+        }
         switch (t) {
         case kDeepBore:
             if (kind == Work::SeaLoop || kind == Work::Tunnel) say("Bore it deep, where the rock is whole.");

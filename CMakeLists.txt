@@ -27,6 +27,7 @@ ucbid_module(core
     src/core/fixed.cpp
     src/core/hash.cpp
     src/core/jobs.cpp
+    src/core/trig.cpp
     src/core/text.cpp
     src/core/time.cpp)
 target_link_libraries(ucbid_core PUBLIC Threads::Threads)
@@ -42,7 +43,8 @@ ucbid_module(gen
     src/gen/names.cpp
     src/gen/people.cpp
     src/gen/geology.cpp
-    src/gen/pit.cpp)
+    src/gen/pit.cpp
+    src/gen/track.cpp)
 target_link_libraries(ucbid_gen PUBLIC ucbid_core ucbid_planet ucbid_civic)
 
 ucbid_module(sim
@@ -59,7 +61,7 @@ ucbid_module(civic
     src/civic/proposal.cpp
     src/civic/sites.cpp
     src/civic/works.cpp)
-target_link_libraries(ucbid_civic PUBLIC ucbid_core)
+target_link_libraries(ucbid_civic PUBLIC ucbid_core ucbid_olap)
 
 ucbid_module(olap src/olap/grid.cpp)
 target_link_libraries(ucbid_olap PUBLIC ucbid_core)
@@ -90,6 +92,7 @@ ucbid_module(ui
     src/ui/proposal_ui.cpp
     src/ui/flows_ui.cpp
     src/ui/people_ui.cpp
+    src/ui/plan_ui.cpp
     src/ui/site_ui.cpp
     src/ui/tutorial_ui.cpp
     src/ui/geology_ui.cpp

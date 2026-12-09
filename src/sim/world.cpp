@@ -216,6 +216,7 @@ i32 World::terrace_levels() const {
 }
 
 bool World::can_propose(Work kind) const {
+    if (kind == Work::RingLine) return works_count(Work::Tunnel) > 0; // the first maglev link is its start
     if (kind == Work::Pit || kind >= Work::Count || open_proposal(kind)) return false;
     if (works_count(kind) >= civic::work_info(kind).most) return false;
     switch (kind) {
@@ -227,9 +228,56 @@ bool World::can_propose(Work kind) const {
 }
 
 u32 World::propose_work(Work kind) {
-    if (!can_propose(kind)) return 0;
+    if (kind == Work::RingLine || !can_propose(kind)) return 0;
     site_chosen_ = true;
     file(new_proposal(kind));
+    return proposals_.back().id;
+}
+
+u8 World::home_station() const { return civic::site_station(site_index_); }
+
+std::array<u8, 72> World::line_state() const {
+    std::array<u8, 72> s{};
+    for (const civic::Proposal& p : proposals_) {
+        if (p.kind != Work::RingLine || p.line.arc >= s.size()) continue;
+        if (p.stage == Stage::InService) s[p.line.arc] = 2;
+        else if (civic::stage_open(p.stage) && s[p.line.arc] == 0) s[p.line.arc] = 1;
+    }
+    return s;
+}
+
+std::array<i32, 9> World::ring_progress() const {
+    std::array<i32, 9> r{};
+    const auto state = line_state();
+    for (usize a = 0; a < state.size(); ++a)
+        if (state[a] == 2) ++r[olap::arcs()[a].ring];
+    return r;
+}
+
+bool World::station_reached(u8 station) const {
+    if (station == home_station()) return true;
+    for (const civic::Proposal& p : proposals_)
+        if (p.kind == Work::RingLine && p.stage == Stage::InService && (p.line.from == station || p.line.to == station))
+            return true;
+    return false;
+}
+
+bool World::can_propose_line(u8 arc, u8 from) const {
+    if (!can_propose(Work::RingLine) || arc >= olap::arcs().size()) return false;
+    const olap::Arc& a = olap::arcs()[arc];
+    if (from != a.from && from != a.to) return false;
+    return line_state()[arc] == 0 && station_reached(from);
+}
+
+u32 World::propose_line(const civic::LineFacts& f) {
+    if (!can_propose_line(f.arc, f.from)) return 0;
+    const olap::Arc& a = olap::arcs()[f.arc];
+    if (f.to != (f.from == a.from ? a.to : a.from) || f.length_m <= 0 || f.land_m + f.sea_m != f.length_m) return 0;
+    civic::Proposal p = new_proposal(Work::RingLine);
+    p.line = f;
+    p.at = civic::line_work(f);
+    site_chosen_ = true;
+    file(std::move(p));
     return proposals_.back().id;
 }
 
@@ -661,14 +709,28 @@ void World::advance_works(GameSeconds end, std::vector<Event>& events) {
                 break;
             case Stage::Construction: {
                 if (p.kind == Work::Pit) pit_tonnes_ = std::max(pit_tonnes_, p.target_tonnes);
+                else if (p.kind == Work::RingLine) site_.line_spoil_t += p.at.spoil_t; // placed along it
                 else site_.yard[civic::index(Material::Aggregate)] += p.at.spoil_t;
                 p.finished = now;
                 p.stage = Stage::InService;
                 const std::vector<u8> gained = civic::settle_standing(p, standing_);
                 std::string text = p.kind == Work::Pit ? "The First Centre's pit is dug to " + group_thousands(p.work.depth_m) + " m"
                                                        : name + ": in service";
+                if (p.kind == Work::RingLine)
+                    text = name + ": " + group_thousands(p.line.length_m / 1000) + " km in service, from " +
+                           civic::station_name(p.line.from) + " to " + civic::station_name(p.line.to);
                 for (u8 t : gained) text += "; " + std::string(civic::teams()[t].name) + "'s estimate was closest";
                 say(now, EventKind::Notice, text);
+                // the first ring closed: the first line round the planet
+                if (p.kind == Work::RingLine && site_.round_at < 0) {
+                    const u8 ring = olap::arcs()[p.line.arc].ring;
+                    if (ring_progress()[ring] == olap::GridFacts::kStationsPerRing) {
+                        site_.round_at = now;
+                        say(now, EventKind::Notice,
+                            "The first line round the planet is complete: ring " + std::to_string(ring + 1) + ", " +
+                                group_thousands(olap::arc_length_m(360 * kNanodegreesPerDegree) / 1000) + " km");
+                    }
+                }
                 // what was waiting for it begins now
                 for (civic::Proposal& q : proposals_)
                     if (q.stage == Stage::Scheduled && q.starts < 0 && q.waits_for == p.kind) q.starts = now;
@@ -709,6 +771,9 @@ u64 World::state_hash() const {
         h.add(static_cast<i64>(p.site.life)).add(p.site.residents).add(u64{p.facts.knowledge});
         for (i64 t : p.at.bill) h.add(t);
         h.add(p.at.build_time).add(p.at.spoil_t).add(u64{static_cast<u8>(p.waits_for)});
+        const civic::LineFacts& l = p.line;
+        h.add(u64{l.arc}).add(u64{l.from}).add(u64{l.to}).add(l.length_m).add(l.land_m).add(l.sea_m).add(l.longest_sea_m);
+        h.add(static_cast<i64>(l.deepest_m)).add(static_cast<i64>(l.highest_m)).add(static_cast<i64>(l.grade_pm)).add(static_cast<i64>(l.stops));
         for (const civic::Assessment& a : p.assessments)
             h.add(u64{a.team}).add(u64{static_cast<u8>(a.recommendation)}).add(a.tonnes).add(static_cast<i64>(a.risk));
     }
@@ -725,6 +790,7 @@ u64 World::state_hash() const {
     h.add(u64{site_index_}).add(u64{site_chosen_}).add(site_.placed_t).add(site_.residents).add(site_.moved_in);
     h.add(site_.moved_out).add(site_.farmed_t).add(site_.hungry_t).add(site_.next_arrival).add(site_.next_reckoning);
     h.add(site_.sustained_at);
+    h.add(site_.line_spoil_t).add(site_.round_at);
     for (i64 c : site_.carry) h.add(c);
     return h.digest();
 }

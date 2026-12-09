@@ -57,6 +57,9 @@ struct Site {
     std::array<i64, 20> carry{};
     // since step 10
     Cohorts cohorts;             // the residents', by age
+    // since step 11
+    i64 line_spoil_t = 0;        // the ring lines' spoil, placed along them
+    GameSeconds round_at = -1;   // when the first line round the planet was complete
     bool operator==(const Site&) const = default;
 };
 

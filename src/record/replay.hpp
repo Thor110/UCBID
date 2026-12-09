@@ -32,6 +32,7 @@ public:
     u32 propose(const civic::PitDraft& draft, const civic::PitFacts& facts);
     // Another work put to the committees (step 8), logged as "kind=sea_loop": its id, or 0 if refused.
     u32 propose_work(civic::Work kind);
+    u32 propose_line(const civic::LineFacts& facts); // a section of ring line (step 11)
     bool withdraw(u32 id);
     // How long until an open proposal next moves on by itself (assessed, decided, begun, done), or 0.
     GameSeconds until_next_stage() const;

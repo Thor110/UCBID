@@ -37,12 +37,22 @@
 //     10 km from the pit's floor, 2.16 Mt of spoil). A sea loop's tunnel runs as far as the site is from
 //     the coast (civic/sites.hpp): its bill and spoil scale with it, and it takes a year and a year for
 //     every 10 km.
+//   - Since step 11, the ring lines (§13.2, §15.1): the maglev along the OLAP grid's rings, an arc from
+//     one station to the next at a time (35 to 55 degrees of the ring: 3,900 to 6,100 km). Twin bores
+//     of 9.5 m, 380 t of rock a metre; the guideway, its linings and power: 1,200 t of steel a km,
+//     4,000 of cement, 24,000 of aggregate, 40 of copper, 30 of aluminium, 20 of polymers and half a
+//     tonne of rare earths for the linear motors. A tunnel boring machine advances 20 m a day (7.3 km
+//     a year). On land the line is bored from shafts every 50 km, two headings from each, so any
+//     length takes the same 3.4 years; under the sea it can only be bored from the shores, so the
+//     longest stretch of sea, bored from both ends, sets the time. Then two years to fit it out. Its
+//     spoil is placed along the line, not brought to the First Centre's yard.
 #pragma once
 
 #include "core/time.hpp"
 
 #include <array>
 #include <span>
+#include <string>
 #include <string_view>
 
 namespace ucbid::civic {
@@ -67,7 +77,7 @@ inline usize index(Material m) { return static_cast<usize>(m); }
 // and air plants, the roof's stages and the first tunnel.
 enum class Work : u8 {
     Pit, GridTie, SeaLoop, Recycling, CompostPrinter,
-    Survey, Placing, Terraces, Waterworks, AirPlant, Roof, Tunnel, Count
+    Survey, Placing, Terraces, Waterworks, AirPlant, Roof, Tunnel, RingLine, Count
 };
 constexpr usize kWorks = static_cast<usize>(Work::Count);
 
@@ -98,6 +108,34 @@ struct WorkAtSite {
     i64 spoil_t = 0;
 };
 WorkAtSite work_at(Work w, const SiteInfo& site);
+
+// A ring line (step 11): the arc of the OLAP grid it runs along, and the AI's figures for it, worked out
+// from the Earth anchor by gen::track_for. They are kept with the proposal and in the log, so the log
+// replays without the anchor.
+struct LineFacts {
+    u8 arc = 0;            // into olap::arcs()
+    u8 from = 0, to = 0;   // the stations it runs between, bored from `from`
+    i64 length_m = 0;
+    i64 land_m = 0, sea_m = 0;
+    i64 longest_sea_m = 0; // the longest stretch of it under the sea
+    i32 deepest_m = 0, highest_m = 0; // the guideway's level against the sea's, at its lowest and highest
+    i32 grade_pm = 0;      // its steepest gradient, per mille
+    i32 stops = 0;         // ordinary stations along it, where it is under land
+    bool operator==(const LineFacts&) const = default;
+};
+// "arc=3 from=4 to=9 length=5000000 ...", and back.
+std::string line_to_text(const LineFacts& f);
+bool line_from_text(std::string_view text, LineFacts& f);
+// What it takes to build: its bill, its time and its spoil.
+WorkAtSite line_work(const LineFacts& f);
+
+constexpr i64 kLineSpoilTPerM = 380;      // twin bores of 9.5 m
+constexpr i64 kBoreMPerYear = 7'300;      // a tunnel boring machine: 20 m a day
+constexpr i64 kLineHeadingM = 50'000;     // a shaft every 50 km on land, two headings from each
+constexpr GameSeconds kLineFitOut = 2 * kYear;
+constexpr i32 kLineCoverM = 100;          // the guideway at least this far beneath the ground or the sea floor
+constexpr i32 kLineGradePm = 40;          // and never steeper than 4%
+constexpr i64 kLineStopEveryM = 80'000;   // an ordinary station every 80 km under land
 
 // The site's arithmetic (see above).
 constexpr i64 kDigWhPerTonne = 3000;

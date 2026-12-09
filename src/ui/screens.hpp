@@ -9,6 +9,7 @@
 #include "civic/proposal.hpp"
 #include "gen/geology.hpp"
 #include "gen/pit.hpp"
+#include "gen/track.hpp"
 #include "planet/earth.hpp"
 #include "planet/grid.hpp"
 #include "record/replay.hpp"
@@ -146,6 +147,11 @@ private:
     float draw_flows(const UiInput& in, float x, float w, float h, DrawList& out); // its right edge, or 0
     // the people and the dividend (people_ui.cpp, step 10)
     float draw_people(const UiInput& in, float x, float w, float h, DrawList& out); // its right edge, or 0
+    // the master plan: the OLAP grid and the ring lines (plan_ui.cpp, step 11)
+    float draw_master_plan(const UiInput& in, float x, float w, float h, DrawList& out); // its right edge, or 0
+    void draw_rings(const view::Frame& f, DrawList& out) const;
+    const gen::Track* track(u8 arc, u8 from); // worked out once, from the Earth anchor; null without it
+    u32 propose_line(u8 arc, u8 from);
     // the opening debate, where the First Centre starts (site_ui.cpp, step 9)
     bool debating() const; // a new game whose site is not yet chosen
     float draw_site_debate(const UiInput& in, float w, float h, DrawList& out); // its right edge, or 0
@@ -231,6 +237,8 @@ private:
     u32 card_id_ = 0;                       // the proposal it shows; 0: the newest
     bool flows_open_ = false;               // the stocks and flows (B)
     bool people_open_ = false;              // the people and the dividend (H)
+    bool plan_open_ = false;                // the master plan (M)
+    std::map<u16, gen::Track> tracks_;      // the ring lines' routes, by arc and the station bored from
     u64 people_from_ = 0;                   // the first of the people shown close up, by index
     planet::CellId people_cell_ = planet::kNoCell; // the place they were shown for
     bool tutorial_open_ = true;             // the tutorial (T)

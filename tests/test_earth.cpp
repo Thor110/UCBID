@@ -13,7 +13,9 @@
 #include "core/text.hpp"
 #include "gen/geology.hpp"
 #include "gen/pit.hpp"
+#include "gen/track.hpp"
 #include "core/time.hpp"
+#include "olap/grid.hpp"
 #include "planet/earth.hpp"
 #include "record/replay.hpp"
 #include "ui/screens.hpp"
@@ -941,4 +943,65 @@ TEST("pit", "the game: the draft put to the committees, the card, waiting, the p
     frame();
     CHECK(shown("Proposal 1: the First Centre's pit") == nullptr);
     CHECK(ui.screen() == ui::Interface::Screen::Game);
+}
+
+TEST("earth", "the OLAP grid's default orientation: 13 of the 26 stations on land, where §6.1 has them") {
+    const olap::Layout layout;
+    const planet::Earth& e = earth().data();
+    int land = 0;
+    std::vector<std::string> where;
+    for (usize s = 0; s < olap::stations().size(); ++s) {
+        const LatLngNd ll = layout.station_at(s);
+        const u32 i = at(static_cast<double>(ll.lat) / 1e9, static_cast<double>(ll.lng) / 1e9);
+        if (!e.land[i]) continue;
+        ++land;
+        where.push_back(e.countries[e.country[i]].code + "/" + e.regions[e.region[i]].name);
+    }
+    CHECK_EQ(land, olap::GridFacts::kLandStationsDefault);
+    const std::set<std::string> want{"FIN/Kymenlaakso", "MEX/Jalisco",          "RUS/Sakha (Yakutia)", "MRT/Hodh ech Chargui",
+                                     "OMN/Ash Sharqiyah South", "CAN/Québec", "IDN/Kalimantan Timur", "ZAF/Free State",
+                                     "BRA/Amazonas", "AUS/South Australia",   "CHN/Xizang",          "USA/Alaska",
+                                     "CAF/Haut-Mbomou"};
+    CHECK(std::set<std::string>(where.begin(), where.end()) == want);
+}
+
+TEST("earth", "a ring line's track over the real Earth: its ground, its level, its land and sea") {
+    const u8 home = civic::site_station(civic::kDefaultSite);
+    int lines = 0;
+    for (usize a = 0; a < olap::arcs().size(); ++a) {
+        const olap::Arc& arc = olap::arcs()[a];
+        if (arc.from != home && arc.to != home) continue;
+        ++lines;
+        const gen::Track t = gen::track_for(static_cast<u8>(a), home, earth(), civic::grid_layout());
+        const civic::LineFacts& f = t.facts;
+        CHECK_EQ(f.from, home);
+        CHECK_EQ(f.length_m, olap::arc_length_m(arc.angle_nd));
+        CHECK_EQ(f.land_m + f.sea_m, f.length_m);
+        CHECK(f.longest_sea_m <= f.sea_m);
+        CHECK(f.grade_pm <= civic::kLineGradePm);
+        CHECK_EQ(t.points.front().along_m, i64{0});
+        CHECK_EQ(t.points.back().along_m, f.length_m);
+        for (const gen::TrackPoint& p : t.points) CHECK(p.level_m <= p.ground_m - civic::kLineCoverM);
+        CHECK(t.points.front().land); // Kymenlaakso
+        CHECK_EQ(static_cast<usize>(f.stops), t.stops_m.size());
+        // its figures, through the log's text and back
+        civic::LineFacts back;
+        CHECK(civic::line_from_text(civic::line_to_text(f), back));
+        CHECK(back == f);
+        // bored from the other end, the same line
+        const gen::Track r = gen::track_for(static_cast<u8>(a), f.to, earth(), civic::grid_layout());
+        CHECK_EQ(r.facts.length_m, f.length_m);
+        CHECK(std::llabs(r.facts.land_m - f.land_m) <= 2 * gen::kTrackStepM);
+        CHECK_EQ(r.facts.deepest_m, f.deepest_m);
+        CHECK_EQ(r.facts.highest_m, f.highest_m);
+    }
+    CHECK_EQ(lines, 8); // a quad-station: four rings through it, eight ways out
+    // to Xizang it is under land all the way, and climbs under the Tibetan plateau
+    const usize tibet = olap::arc_between(home, civic::site_station(civic::site_by_id("xizang")));
+    CHECK(tibet < olap::arcs().size());
+    const gen::Track x = gen::track_for(static_cast<u8>(tibet), home, earth(), civic::grid_layout());
+    CHECK_EQ(x.facts.sea_m, i64{0});
+    CHECK(x.facts.highest_m > 4000);
+    CHECK(x.facts.stops > 50);
+    CHECK(civic::line_work(x.facts).build_time < 6 * kYear);
 }

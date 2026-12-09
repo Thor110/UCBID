@@ -90,12 +90,12 @@ Options: `-DUCBID_BUILD_GAME=OFF` (no SDL, no game), `-DUCBID_BUILD_TESTS=OFF`, 
 
 | Folder | Module (DESIGN.md §16.2) |
 |---|---|
-| `src/core` | Integers, fixed-point numbers, hashing, seeds, random numbers, game time, the job system, text and files. No SDL. |
+| `src/core` | Integers, fixed-point numbers, angles and rotations in whole numbers (`trig`), hashing, seeds, random numbers, game time, the job system, text and files. No SDL. |
 | `src/planet` | The grid (H3, behind `planet::Grid`), integer addresses, and the Earth anchor's format and sectors. |
-| `src/gen` | Generation from seeds: names, people by address (their names in their country's tradition, ages, households and work: `people`), the geological columns (the strata, the crust, the heat flow, the temperature with depth), and the First Centre's pit (its benches from the rock, its volume, tonnes and spoil). Whole-number arithmetic: it may feed the simulation. |
+| `src/gen` | Generation from seeds: names, people by address (their names in their country's tradition, ages, households and work: `people`), the ring lines' tracks (`track`), the geological columns (the strata, the crust, the heat flow, the temperature with depth), and the First Centre's pit (its benches from the rock, its volume, tonnes and spoil). Whole-number arithmetic: it may feed the simulation. |
 | `src/sim` | The world, the clock and its speeds, the long jump; the First Centre's site, its stocks and flows (power, heat, the yard, the camp's waste) and the old cities' stock; its first residents, and the tutorial's nine steps (`tutorial`); the people as cohorts by age (`people`) and the dividend (`dividend`). |
 | `src/civic` | The committees, their teams and standing, and proposals: the teams' assessments by doctrine, the committees' decisions, the conditions; the works beside the pit, the materials and the site's physics (`works`); the thirteen land stations and their figures (`sites`). Whole-number arithmetic. |
-| `src/olap` | The OLAP grid's facts. |
+| `src/olap` | The OLAP grid: its 26 stations, nine rings and 72 arcs, and its orientation on the globe, in whole numbers. |
 | `src/record` | The decision log, saves, replay, the standard scenario. |
 | `src/view` | The drawing side's arithmetic: the globe's camera, the Sun, which cells are in sight, how the Earth (or a stand-in planet) looks, the pit and its spoil heap as triangles. Floating point, never the simulation's state; no SDL. |
 | `src/ui` | Settings, controls, the screens, the opening, and the panels (the First Centre, proposals, stocks and flows, the people, the tutorial). Draws into a list of shapes and text and asks for a scene (the globe); no SDL. |

@@ -4,7 +4,7 @@
 the player, as Earth's planning AI, turns a unified Earth into one underground civilisation, and
 puts every planned work to the committees of Earth before it is built.*
 
-**Concept by Edward James Gordon.** Draft 24, 9 December 2026. C++20 and SDL3, the same foundation
+**Concept by Edward James Gordon.** Draft 25, 9 December 2026. C++20 and SDL3, the same foundation
 as the Potentia projects. A state space of its own, complete in itself; Sieve is an optional
 attachment, never a dependency (§16.5).
 
@@ -1404,6 +1404,7 @@ Defaults, all rebindable:
 | Proposals and committees | P |
 | Stocks and flows | B |
 | The people and the dividend | H |
+| The master plan: the OLAP grid and the ring lines | M |
 | The tutorial | T |
 | The orbit ledger and the scoreboard so far | L |
 | The decision log | O |
@@ -1735,6 +1736,48 @@ Each step finished before the next, unless said.
 11. **Maglev and the rings**: track generation, the first line round the planet, the OLAP grid
     overlay. Its tests reproduce §6.1 exactly: 26 stations, the ring counts, the default orientation,
     and the 13 land stations with their countries and regions.
+
+    *Built, 9 December 2026. **Angles in whole numbers** (`core/trig`): sines, cosines, arc tangents and
+    square roots in fixed point (Q60, 60 bits of fraction), angles in nanodegrees, rotations, and
+    points on the sphere, so the grid's places are the same on every machine. **The OLAP grid**
+    (`olap/grid`): the 26 stations as the cube's face centres (the quads), its edges' middles (the
+    duals) and its corners (the tris), the nine rings as its planes of symmetry, each through eight
+    stations, and so 72 arcs between neighbouring stations (45° on the three rings through the axes;
+    35.26° and 54.74° in turn on the six through opposite edges). It is laid on the globe as Potentia's
+    page lays it: the first quad-station (the cube's +z) turned to 20.2034° S, 75.0782° E, and rolled
+    21.4339° about it (R = Rz(longitude) · Ry(90° − latitude) · Rz(roll)). The tests hold it to §6.1:
+    26 stations, each on four, two or three rings; every one of the 13 land stations of the table
+    within a thousandth of a degree of it, with its kind; and against the Earth anchor, exactly 13
+    stations on land, in Kymenlaakso, Jalisco, Sakha (Yakutia), Hodh ech Chargui, Ash Sharqiyah
+    South, Québec, Kalimantan Timur, Free State, Amazonas, South Australia, Xizang, Alaska and
+    Haut-Mbomou. (The orientation is given to four decimals, so a station's third may differ by one
+    from the table's: Kymenlaakso's is at 26.41651° E.) **Track generation** (`gen/track`): a ring
+    line runs along an arc, every 5 km of it read from the anchor (the ground or the sea floor,
+    land or sea); the guideway at least 100 m beneath the ground or the sea floor and never steeper
+    than 4% (the highest level that keeps both: the lower envelope of the ground less its cover,
+    widened by the gradient, in two passes); an ordinary station every 80 km under land, one on any
+    stretch of 20 km or more. Its figures go to the committees and into the log with the proposal,
+    so the log replays without the anchor. **The ring lines** (`civic/works`, `sim/world`): a new
+    work, a section of ring line, put to Excavation, Transport, Energy & Heat, Materials and Ecology
+    (Trunk Lines First wants the ring itself, Shallow First defers a line with more than 500 km of
+    sea at a stretch, Local Links First counts the stations along it). Twin bores of 9.5 m (380 t
+    of rock a metre, placed along the line); 1,200 t of steel, 4,000 of cement and 24,000 of
+    aggregate a km, with copper, aluminium, polymers and the linear motors' rare earths. A boring
+    machine advances 20 m a day: on land the line is bored from shafts every 50 km, so any length
+    takes 3.4 years, but under the sea only from the shores, so the longest stretch of sea sets the
+    time: from Kymenlaakso, the line to Xizang is under land all the way (6,086 km, 76 stations,
+    climbing under the Tibetan plateau to 4,963 m) and takes 5.4 years, and the one to the
+    tri-station in the Atlantic, 4,118 km of sea at a stretch, 284. The network starts at the First
+    Centre's station once its first tunnel is in service; a line can be put from any station a line
+    in service reaches, along any arc not already built or open, several at once. A line may run
+    under the sea and through a sea station's place; the station itself waits for the ice (§15.1).
+    When a ring's eight arcs are in service, the event says the first line round the planet is
+    complete. **The master plan** (M, or the master plan view): the rings over the globe (dim where
+    planned, amber where under way, teal in service), the stations (the land ones by name), each
+    ring's progress, and from every station reached the ways on, each with its route's figures and a
+    button to put it. The standard scenario now puts the line to Xizang. Still to come: routes off
+    the rings, curves and their transitions (§13.2), the track's geometry meshed, the stations'
+    caverns, other orientations of the grid at setup, and ring lines' power and heat along the way.*
 12. **Architecture**: the first shape grammars, in the style of §14.
 13. **The horizon**: epoch time, the Sun's brightening, events, winning and losing, the score, the
     snapshot stone and the time-lapse (§17.3).

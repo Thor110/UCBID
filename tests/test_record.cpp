@@ -15,6 +15,10 @@ TEST("record", "a log survives being written and read") {
     CHECK(DecisionLog::parse(saved.to_text(), read, &error));
     CHECK_EQ(read.to_text(), saved.to_text());
     CHECK_EQ(error, std::string());
+    // the scenario puts every kind of work, the first ring line among them (step 11)
+    bool line = false;
+    for (const civic::Proposal& p : s.world().proposals()) line |= p.kind == civic::Work::RingLine;
+    CHECK(line);
 }
 
 TEST("record", "a broken log is refused, with the reason") {

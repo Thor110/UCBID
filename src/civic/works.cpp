@@ -4,6 +4,9 @@
 #include "civic/sites.hpp"
 #include "core/fixed.hpp"
 
+#include <algorithm>
+#include <type_traits>
+
 namespace ucbid::civic {
 
 namespace {
@@ -102,6 +105,13 @@ const std::array<WorkInfo, kWorks> kWorkList{{
      bill({{M::Steel, 30'000}, {M::Cement, 40'000}, {M::Aggregate, 250'000}, {M::Copper, 3'000}, {M::Aluminium, 5'000},
            {M::Polymers, 1'000}, {M::RareEarths, 20}}),
      2'160'000},
+    // per km: line_work() scales it by the line's length
+    {"ring_line", "a section of ring line", "ring line",
+     "the maglev along an OLAP ring, from one station to the next: twin bores, the guideway and its stations", 0, 72,
+     on({0, 1, 3, 6, 9}),
+     bill({{M::Steel, 1'200}, {M::Cement, 4'000}, {M::Aggregate, 24'000}, {M::Copper, 40}, {M::Aluminium, 30},
+           {M::Polymers, 20}}),
+     0},
 }};
 
 } // namespace
@@ -134,6 +144,77 @@ WorkAtSite work_at(Work w, const SiteInfo& site) {
     } else if (w == Work::Waterworks) {
         for (i64& t : out.bill) t *= 1 + static_cast<i64>(site.water);
     }
+    return out;
+}
+
+std::string line_to_text(const LineFacts& f) {
+    return "arc=" + std::to_string(f.arc) + " from=" + std::to_string(f.from) + " to=" + std::to_string(f.to) +
+           " length=" + std::to_string(f.length_m) + " land=" + std::to_string(f.land_m) + " sea=" + std::to_string(f.sea_m) +
+           " longest_sea=" + std::to_string(f.longest_sea_m) + " deepest=" + std::to_string(f.deepest_m) +
+           " highest=" + std::to_string(f.highest_m) + " grade=" + std::to_string(f.grade_pm) +
+           " stops=" + std::to_string(f.stops);
+}
+
+bool line_from_text(std::string_view text, LineFacts& f) {
+    LineFacts out;
+    int seen = 0;
+    while (!text.empty()) {
+        const usize space = text.find(' ');
+        const std::string_view item = text.substr(0, space);
+        text = space == std::string_view::npos ? std::string_view{} : text.substr(space + 1);
+        if (item.empty()) continue;
+        const usize eq = item.find('=');
+        if (eq == std::string_view::npos) return false;
+        const std::string_view key = item.substr(0, eq), value = item.substr(eq + 1);
+        if (value.empty() || value.size() > 19) return false;
+        i64 v = 0;
+        bool negative = false;
+        for (usize i = 0; i < value.size(); ++i) {
+            if (i == 0 && value[i] == '-') {
+                negative = true;
+                continue;
+            }
+            if (value[i] < '0' || value[i] > '9') return false;
+            v = v * 10 + (value[i] - '0');
+        }
+        if (negative) v = -v;
+        auto small = [&](auto& field, i64 lo, i64 hi) {
+            if (v < lo || v > hi) return false;
+            field = static_cast<std::remove_reference_t<decltype(field)>>(v);
+            return true;
+        };
+        bool ok = true;
+        if (key == "arc") ok = small(out.arc, 0, 71);
+        else if (key == "from") ok = small(out.from, 0, 25);
+        else if (key == "to") ok = small(out.to, 0, 25);
+        else if (key == "length") ok = small(out.length_m, 1, 10'000'000);
+        else if (key == "land") ok = small(out.land_m, 0, 10'000'000);
+        else if (key == "sea") ok = small(out.sea_m, 0, 10'000'000);
+        else if (key == "longest_sea") ok = small(out.longest_sea_m, 0, 10'000'000);
+        else if (key == "deepest") ok = small(out.deepest_m, -20'000, 10'000);
+        else if (key == "highest") ok = small(out.highest_m, -20'000, 10'000);
+        else if (key == "grade") ok = small(out.grade_pm, 0, 1000);
+        else if (key == "stops") ok = small(out.stops, 0, 1000);
+        else return false;
+        if (!ok) return false;
+        ++seen;
+    }
+    if (seen != 11 || out.from == out.to || out.land_m + out.sea_m != out.length_m || out.longest_sea_m > out.sea_m)
+        return false;
+    f = out;
+    return true;
+}
+
+WorkAtSite line_work(const LineFacts& f) {
+    const WorkInfo& info = work_info(Work::RingLine);
+    WorkAtSite out;
+    for (usize m = 0; m < kMaterialCount; ++m) out.bill[m] = mul_div(info.bill[m], f.length_m, 1000);
+    out.bill[index(Material::RareEarths)] = f.length_m / 2000; // half a tonne a km, for the linear motors
+    out.spoil_t = f.length_m * kLineSpoilTPerM;
+    // on land, from shafts every 50 km, two headings each; under the sea, from both shores
+    const i64 land = f.land_m > 0 ? mul_div(kYear, std::min(f.land_m, kLineHeadingM / 2), kBoreMPerYear) : 0;
+    const i64 sea = mul_div(kYear, f.longest_sea_m, 2 * kBoreMPerYear);
+    out.build_time = kLineFitOut + std::max(land, sea);
     return out;
 }
 

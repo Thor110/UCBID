@@ -512,3 +512,43 @@ TEST("view", "the people panel: H opens it, with the dividend and the world's ag
     ui.frame(in, ctx, 1920, 1080, dl, req);
     CHECK(!shows("The people"));
 }
+
+TEST("view", "the master plan: M opens it, with the rings and where the network begins; M closes it") {
+    ui::Settings s;
+    ui::Bindings b;
+    ui::Interface ui(s, b);
+    ui.set_grid(&grid());
+    record::Session session(Seed{7}, 16);
+    ui.set_session(&session);
+    ui.show(ui::Interface::Screen::Game);
+    ui::UiContext ctx;
+    ui::DrawList dl;
+    ui::UiRequests req;
+    ui::UiInput in;
+    in.real_ms = 16;
+    auto shows = [&](std::string_view what) {
+        for (const ui::DrawCmd& c : dl.commands())
+            if (c.kind == ui::DrawCmd::Kind::Text && c.text.find(what) != std::string::npos) return true;
+        return false;
+    };
+    auto triangles = [&] {
+        usize n = 0;
+        for (const ui::DrawCmd& c : dl.commands())
+            if (c.kind == ui::DrawCmd::Kind::Triangles) n += c.verts.size();
+        return n;
+    };
+    ui.frame(in, ctx, 1920, 1080, dl, req);
+    CHECK(!shows("The master plan"));
+    const usize before = triangles();
+    in.pressed = {"M"};
+    dl.clear();
+    ui.frame(in, ctx, 1920, 1080, dl, req);
+    CHECK(shows("The master plan"));
+    CHECK(shows("Ring 9: 0 of 8"));
+    CHECK(shows("first tunnel")); // nothing can be put until it is in service
+    CHECK(triangles() > before + 600); // the rings, drawn over the globe
+    in.pressed = {"M"};
+    dl.clear();
+    ui.frame(in, ctx, 1920, 1080, dl, req);
+    CHECK(!shows("The master plan"));
+}

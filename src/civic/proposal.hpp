@@ -141,6 +141,7 @@ struct Proposal {
     PitFacts facts;
     SiteFigures site; // the site as the AI showed it to the teams
     WorkAtSite at;    // a work other than the pit, as it would be built at the site: its bill and time
+    LineFacts line;   // a ring line's (kind RingLine only, step 11)
     i32 from_depth_m = 0; // the pit's floor when it was put: a deepening starts there
     Stage stage = Stage::Assessment;
     // when it was put, and when each next stage is (or was) reached

@@ -15,13 +15,15 @@
 //     @172800 jump 31556952000 31556952000
 //     @200000 withdraw 1
 //     @250000 propose 2 kind=sea_loop
+//     @260000 propose 3 kind=ring_line arc=12 from=4 to=21 length=6085843 land=... stops=40
 //     @31557124800 end
 //
 // "@time" is the game time in seconds at which the entry was made; a jump gives the amount asked for and
 // the amount actually run (less if it stopped early or was cancelled). A proposal (step 7) carries its
 // draft and the AI's figures for it, so the log replays without the Earth anchor; what the committees
 // make of it follows from those, the seed and the time. "site" (step 9) is where the First Centre starts,
-// chosen in the opening debate, by its id in civic::sites().
+// chosen in the opening debate, by its id in civic::sites(). A ring line (step 11) carries
+// its arc of the OLAP grid and the AI's figures for it (civic::line_to_text), like the pit.
 #pragma once
 
 #include "core/seed.hpp"
