@@ -4,7 +4,7 @@
 the player, as Earth's planning AI, turns a unified Earth into one underground civilisation, and
 puts every planned work to the committees of Earth before it is built.*
 
-**Concept by Edward James Gordon.** Draft 14, 9 December 2026. C++20 and SDL3, the same foundation
+**Concept by Edward James Gordon.** Draft 15, 9 December 2026. C++20 and SDL3, the same foundation
 as the Potentia projects. A state space of its own, complete in itself; Sieve is an optional
 attachment, never a dependency (§16.5).
 
@@ -1638,9 +1638,10 @@ Each step finished before the next, unless said.
 - **Unrest seen up close** (Edward, 9 December 2026): rioting, protest and loitering visible when
   zooming into lost or rebellious places; no battles (§15.8).
 - **The data licences checked** (9 December 2026): each source's licence read at its source and
-  recorded in [DATA-LICENCES.md](DATA-LICENCES.md); WorldClim and the IHO Sea Areas rejected as
-  non-commercial and replaced (ERA5; Global Oceans and Seas); CRUST1.0 has no licence, so its authors
-  are to be asked, with a generated fallback; a few rows wait on sites this session could not reach.
+  recorded in [DATA-LICENCES.md](DATA-LICENCES.md); all cleared except CRUST1.0, which has no
+  licence, so its authors are to be asked, with a generated fallback; WorldClim and the IHO Sea Areas
+  rejected as non-commercial and replaced (ERA5; Global Oceans and Seas); ODC-By added to the
+  acceptable licences (Edward).
 - **Keeping track** (Edward, 9 December 2026): much of this may stay an idea and never be built, so
   every idea is kept in [IDEAS.md](IDEAS.md) with its status.
 - **Contributors and stores** (Edward, 9 December 2026): no one else contributes, just Edward and

@@ -187,7 +187,7 @@ thought can be reviewed and walked back. The design itself is [DESIGN.md](DESIGN
 | 7.4 | No outside contributors: Edward and Claude only; store SDKs worked out later | Edward, 9 Dec 2026 | designed (§19) |
 | 7.6 | No real company's names, logos or trademarks in the game; real organisations named in the documents as sources only | Claude, 9 Dec 2026 | designed (§19) |
 | 7.7 | Company names and logos made up, generated procedurally | Edward, 9 Dec 2026 | designed (§13.6) |
-| 7.8 | Check every data licence at its source before the baker is written | Claude, 9 Dec 2026; Edward agreed | done for most (DATA-LICENCES.md, 9 Dec 2026); WorldClim and IHO Sea Areas rejected; ODC-By for PB2002 for Edward to decide; five rows wait on unreachable hosts; CRUST1.0's authors to be asked |
+| 7.8 | Check every data licence at its source before the baker is written | Claude, 9 Dec 2026; Edward agreed | done (DATA-LICENCES.md, 9 Dec 2026): all cleared but CRUST1.0 (no licence; ask its authors, or generate); WorldClim and IHO Sea Areas rejected and replaced; ODC-By accepted by Edward |
 | 7.5 | Deliveries as a single .zip to extract over the repository's root; Claude never pushes | Edward, 9 Dec 2026 | standing practice |
 
 ---
