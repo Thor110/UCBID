@@ -35,6 +35,10 @@ thought can be reviewed and walked back. The design itself is [DESIGN.md](DESIGN
 | 1.7 | "Treat the planet as a spaceship, not a litter bin"; a recycling centre on every street | *The OLAP Initiative*, p.2 | designed (§3, §12.1) |
 | 1.8 | The real purpose: save humanity in the long run, from extinction events, and give it a place to thrive while it waits out the end | Edward, 9 Dec 2026 | designed (§2) |
 | 1.9 | The AI's decision log as the save, the story and the audit, as in Potentia's thesis | Claude, 9 Dec 2026 | designed (§7, §16.4) |
+| 1.10 | All companies become one, all industries merge; groups and teams remain as named groups or "businesses"; all land and wealth shared equally, within reason | Edward, 9 Dec 2026 | designed (§3): the committees are the merged industries, their teams the named groups |
+| 1.11 | The Open Source World Order: fairness in ownership, participation by interest, protection against manipulation, education and understanding; votes validated by a randomised questionnaire | Edward, *Open Source World Order* v1.0 (Potentia `Pages/order.pdf`) | designed (§3): the General Meeting and shareholder proposals |
+| 1.12 | The Earth certificate: an open, cryptographically secure ID, verified by ten random verified people; doubts trigger re-verification; marks only negative | Edward, *Open Source Cryptographically Secure Digital ID System* v1.0 (the same paper) | designed (§3) as the share register |
+| 1.13 | The ID system's kick-start: a single anchor, live on stream, verifying the first people ten at a time until a thousand can fan out | the same paper | idea (a possible scene for the lore of how the share register began) |
 
 ## 2. The opening
 
@@ -45,8 +49,12 @@ thought can be reviewed and walked back. The design itself is [DESIGN.md](DESIGN
 | 2.3 | The First Centre always at a land-based intersection of the OLAP grid | Edward, 9 Dec 2026 | designed (§6.1) |
 | 2.4 | A fixed default site, with the choice to randomise it | Edward, 9 Dec 2026 | designed (§6.1) |
 | 2.5 | Southern Finland (near Kouvola) as the default | Claude, 9 Dec 2026 | revised by 2.6 |
-| 2.6 | Start in Africa; Africa hard, Finland easy; the site decided by the committees of the world | Edward, 9 Dec 2026 | proposed (§6): Finland easy, Bloemfontein normal, the Central African Republic hard, the Sahara very hard; the default site open |
-| 2.7 | Difficulty measured from the site's data, not scripted | Claude, 9 Dec 2026 | proposed (§6) |
+| 2.6 | Start in Africa; Africa hard, Finland easy; the site decided by the committees of the world | Edward, 9 Dec 2026 | designed (§6.1): Finland easy, Bloemfontein normal, the Central African Republic hard, Mauritania (the Sahara) very hard |
+| 2.7 | Difficulty measured from the site's data, not scripted | Claude, 9 Dec 2026 | revised by 2.11 |
+| 2.11 | Difficulty found by playing: work out whether each ending is possible from each site, and roughly how well the player must play; gauge it along the way | Edward and Claude, 9 Dec 2026 | designed (§6.1): scripted strategies on the headless simulation; results kept out of the game |
+| 2.8 | The difficulty picked by the player in the opening debate, during the tutorial | Edward, 9 Dec 2026 | designed (§6.1) |
+| 2.9 | Easy as the default: the game is very difficult but not impossible | Edward, 9 Dec 2026 | designed (§6.1) |
+| 2.10 | Every starting point and intersection checked against the expected values | Edward, 9 Dec 2026 | finding (§8.5); a test in the roadmap (DESIGN §19) |
 
 ## 3. The planet
 
@@ -73,7 +81,19 @@ thought can be reviewed and walked back. The design itself is [DESIGN.md](DESIGN
 | 4.7 | The compost printer: household jars of organic waste turned into compost | *OLAP Recycling Facility* | designed (§11.4) |
 | 4.8 | The moodboard's 59 facilities as the build menu | *The OLAP Initiative Moodboard*, pp.1–2 | designed (§12.1) |
 | 4.9 | People lost to weather and tides; whole cities wiped away | Edward, 9 Dec 2026 | designed (§11.9) |
-| 4.10 | Head for high ground; relief cities that feed people towards work centres; everyone towards what they are best at | Edward, 9 Dec 2026 | proposed (§11.10); invited or directed is open |
+| 4.10 | Head for high ground; relief cities that feed people towards work centres; everyone towards what they are best at | Edward, 9 Dec 2026 | designed (§11.10) |
+| 4.12 | Relief cities built and invited to; people may stay; those who stay count as lost | Edward, 9 Dec 2026 | designed (§11.10) |
+| 4.13 | Community engagement units, to encourage people and warn them properly of the dangers | Edward, 9 Dec 2026 | designed (§11.10) |
+| 4.16 | Units trained at relief centres, training centres and advanced training centres | Edward, 9 Dec 2026 | designed (§11.10, §12.1) |
+| 4.17 | Any person could be directed like a unit, but people are best combined into groups, each specialised in industries and places | Edward, 9 Dec 2026 | designed (§11.11) |
+| 4.18 | Standing orders: by default the more skilled workers move to the training facilities and the First Centre; changeable to an even spread or other distributions | Edward, 9 Dec 2026 | designed (§11.11) |
+| 4.19 | Full graphics; the simulation can also run without them for tests and development | Edward, 9 Dec 2026 | designed (§16.2) |
+| 4.20 | Whether people come depends on the place: thriving places may not leave; start with the struggling areas; the teams and effort put into convincing a place also count | Edward, 9 Dec 2026 | designed (§11.10) |
+| 4.21 | Time controls: pause, real time, ×2 up to ×1,000 | Edward, 9 Dec 2026 | designed (§17.1), with longer scales beyond for the horizon |
+| 4.22 | Views, including the known resources under the Earth, assisting proposals for mines and more | Edward, 9 Dec 2026 | designed (§9.6) |
+| 4.23 | The grid's stations as the junctions of the rail between their intersections, with free space around them | Edward, 9 Dec 2026 | designed (§15.1) |
+| 4.14 | The best strategy, the speedrun: move people from the coastal cities to high ground in the first centuries | Edward, 9 Dec 2026 | designed (§11.10) |
+| 4.15 | No wild science fiction; fusion allowed, as it is becoming real | Edward, 9 Dec 2026 | designed (§11.8) |
 | 4.11 | Brutalist, with futurism; warm where people live, cold where machines work | Edward; the moodboard | designed (§14) |
 
 ## 5. Time, endings and score
@@ -87,6 +107,11 @@ thought can be reviewed and walked back. The design itself is [DESIGN.md](DESIGN
 | 5.5 | "2 billion years is when the Sun swallows the Earth" | Edward, 9 Dec 2026 | finding: no; the Sun's red-giant tip, when the Earth may be swallowed, is about 7.6 billion years away (Schröder & Smith 2008). 2 billion years is still a good maximum: past every estimate for surface life |
 | 5.6 | The Long Wait: if Departure isn't possible, a quieter, rather sad ending where humanity at least has a habitat to wait for the end in | Edward, 9 Dec 2026 | designed (§5) |
 | 5.7 | Departure with all of humanity as the true end-game, if real-world technology allows it | Edward, 9 Dec 2026 | designed (§5, §15.6) |
+| 5.8 | Departure as a secret ending: the lore gives the goal away, but whether it can be done stays unknown to new players until they try and succeed | Edward, 9 Dec 2026 | designed (§5) |
+| 5.10 | The end of the game is a scoreboard: lives saved, resources used, time survived and more | Edward, 9 Dec 2026 | designed (§5) |
+| 5.11 | The likely end for most or all players is the Long Wait, death by the Sun, lived out in a hospitable world rather than fighting for scraps while slowly boiled alive | Edward, 9 Dec 2026 | designed (§5, §15.6) |
+| 5.12 | Why this exists: to convince humanity to set this as its long-term goal | Edward, 9 Dec 2026 | the purpose (DESIGN §2) |
+| 5.9 | "There doesn't appear to be enough time without physics-breaking engines" | Edward, 9 Dec 2026 | finding (§8.2): not with one asteroid; with a fleet of a dozen 10¹⁹ kg bodies, or a few far bigger ones, within about a billion years, using only known physics and fusion-scale industry |
 
 ## 6. The OLAP end-game
 
@@ -100,7 +125,7 @@ thought can be reviewed and walked back. The design itself is [DESIGN.md](DESIGN
 | 6.6 | The orbit ledger: passes needed, the interval between them, as standing statistics | Edward, 9 Dec 2026 | designed (§15.5) |
 | 6.7 | The asteroid as an extinction-level risk in play | Edward, 9 Dec 2026 | designed (§15.5) |
 | 6.8 | Slingshot the Earth out of the solar system with enough gravity assists | Edward, 9 Dec 2026 | finding: possible in principle (§8.2); designed as Departure (§15.6) |
-| 6.9 | Neutrino alignment network between stations | *OLAP Global Positioning & Alignment Systems* | designed (§15.3), marked speculative |
+| 6.9 | Neutrino alignment network between stations | *OLAP Global Positioning & Alignment Systems* | revised by 6.20 |
 | 6.10 | Six Orbital Launch Accelerators per station; payload classes; evacuation protocols; the weaponisation risk | *OLA Integration* | designed (§15.4) |
 | 6.11 | Even in an evacuation, a large part of humanity stays, so the platform is never abandoned | *OLA Integration* | designed (§15.4) |
 | 6.12 | The Oort cloud crossing; alternatives (sacrifice the Earth and follow on Mars; deeper habitats; hope the cloud is dust) | *The OLAP Initiative*, addendum | finding: the cloud is not a wall, about 10⁻⁷ expected collisions (Potentia's simulation); the alternatives kept as ideas |
@@ -110,6 +135,19 @@ thought can be reviewed and walked back. The design itself is [DESIGN.md](DESIGN
 | 6.16 | Throwing mass off (the accelerators as an engine), only if it becomes necessary | Edward, 6 Nov 2026 | designed, as a last resort (§15.5) |
 | 6.17 | Port Potentia's `Pages/space/physics.js` to C++ as the `olap` module, with its checks | Claude, 9 Dec 2026 | designed (§16.2) |
 | 6.18 | Add the Departure-by-assists estimates (§8.2) to Potentia's simulation, so both share one model | Claude, 9 Dec 2026 | idea |
+| 6.20 | The neutrino network as an idea for a post-Departure phase: possible (neutrino beams already cross the crust between laboratories), but not needed until the Earth steers its own course | Edward, 9 Dec 2026 | idea (§15.3) |
+| 6.21 | A post-Departure phase of the game: the journey itself (the Oort cloud, the Galactic Centre, colonies, the neutrino network) | Edward, 9 Dec 2026 | idea |
+| 6.22 | All 26 stations equal in the plan; the 13 at sea built when the oceans freeze over | Edward, 9 Dec 2026 (after *The OLAP Initiative*, p.3) | designed (§15.1) |
+| 6.23 | On the way to Departure the oceans freeze before the Earth leaves, as the stretched orbit's average sunlight falls (half today's at 2 AU, an eighth at 6 AU), so the sea stations open in time | Claude, 9 Dec 2026 | finding (§8.6) |
+| 6.24 | Without an orbit change, the sea stations are built on the dry sea floor once the oceans boil off | Claude, 9 Dec 2026 | designed (§15.1) |
+| 6.25 | The deep parts of sea stations reached early by undersea tunnels | Claude, 9 Dec 2026 | superseded by 6.27 |
+| 6.27 | No sea station until the oceans are frozen or gone, because of the expansion as water freezes | Edward, 9 Dec 2026 | designed (§15.1) |
+| 6.28 | After Departure: sea stations refitted to float if the oceans melt again, or built down to the ocean floor as very tall buildings that go only downwards | Edward, 9 Dec 2026 | idea (post-Departure phase) |
+| 6.29 | "Ion engines are still unproven in the field" | Edward, 9 Dec 2026 | finding: they have flown (Dawn reached Vesta and Ceres with them; thousands of satellites use electric thrusters); unproven is the scale, from kilowatts to gigawatts, and the reactors to power them; mass drivers have not flown |
+| 6.30 | The honest outlook: humanity may only be able to shrink, or leave on colony ships with 99% left behind; evacuating everyone may need physics-breaking engines or self-copying machines | Edward, 9 Dec 2026 | designed (§15.6): Departure aimed for within real physics, impossible if it is |
+| 6.31 | The Long Wait may outlast the surface's end: a sealed civilisation with fusion and heat pumps might hold on far beyond it | Claude, 9 Dec 2026 | open: for the simulation to answer |
+| 6.26 | Real, powerful engines for every step: to space, across to the asteroids, bringing them into position, returning in reusable ships; the time each journey takes | Edward, 9 Dec 2026 | designed (§15.6) |
+| 6.19 | The Moon: losing it on Departure expected, debated throughout, towards the window; keeping it likely leads to failure, but not certainly unless the numbers against the time guarantee it | Edward, 9 Dec 2026 | designed (§15.6) |
 
 ## 7. Technical and release
 
@@ -119,7 +157,7 @@ thought can be reviewed and walked back. The design itself is [DESIGN.md](DESIGN
 | 7.2 | A state space of its own; Sieve optional, perhaps later for packing | Edward, 9 Dec 2026; Potentia's standing rule | designed (§16.5) |
 | 7.3 | Every licence compatible with AGPL; releasable as a real product | Edward, 9 Dec 2026 | designed (§18, DATA-LICENCES.md) |
 | 7.4 | No outside contributors: Edward and Claude only; store SDKs worked out later | Edward, 9 Dec 2026 | designed (§18) |
-| 7.5 | Deliveries as a single .zip to extract over the repository's root | Edward, 9 Dec 2026 | standing practice |
+| 7.5 | Deliveries as a single .zip to extract over the repository's root; Claude never pushes | Edward, 9 Dec 2026 | standing practice |
 
 ---
 
@@ -186,3 +224,53 @@ billion (1.052 AU): one pass every 7,600 to 7,700 years.
 | up to ~1.9 Gyr | latest plant-survival estimates | Graham 2024 |
 | ~6 Gyr | the Sun leaves its main sequence | Sackmann, Boothroyd & Kraemer 1993 |
 | ~7.6 Gyr | the red-giant tip; the Earth probably engulfed | Schröder & Smith 2008 |
+
+### 8.5 The OLAP grid's stations, checked (2.10)
+
+Checked on 9 December 2026 with Potentia's grid code (`Pages/space/physics.js`) and Natural Earth's
+land and borders at 1:110m and 1:10m:
+
+- **Geometry**: 26 stations (6 quad, 12 dual, 8 tri), each on exactly 4, 2 or 3 of the nine rings; the
+  9 rings make 36 pairs crossing at 72 points, which is 6 × 6 + 12 × 1 + 8 × 3, so there are no
+  crossings other than the stations.
+- **Orientations**, by the page's own search (1440 × 720 raster, seed 2025):
+
+  | Orientation | First quad-station at, roll | On land (1:110m) | Rings on land |
+  | --- | --- | --- | --- |
+  | the default: most on land | 20.2034° S, 75.0782° E, roll 21.4339° (4,000 tries) | 13 | 31% |
+  | a quad-station kept on the Pole | 90° N, roll 22.3618° (900 tries) | 10 | 32% |
+  | the documents' picture | 90° N, 0° E, roll 0° | 6 (7 at 1:10m, the seventh being Natural Earth's tiny "Null Island" marker at 0° N 0° E, which is open sea) | 27% |
+
+- **The default's 13 land stations**, all on land at both scales, with country and first-level region
+  from Natural Earth 1:10m, are listed in DESIGN §6.1. The other two orientations' land stations:
+  - *quad on the Pole*: Democratic Republic of the Congo (Équateur), Indonesia (Kalimantan Barat),
+    Brazil (Amazonas), Antarctica, Romania (Caraș-Severin), China (Inner Mongolia), United States
+    (Maine), Argentina (Chubut), Afghanistan (Bamyan), United States (Arizona);
+  - *the documents' picture*: Antarctica (the South Pole), France (Gironde), China (Xinjiang), United
+    States (Wisconsin), Iraq (Sulaymaniyah), Japan (Hyōgo).
+
+### 8.6 The stretched orbit and the oceans (6.23)
+
+The sunlight averaged over one orbit, for an orbit whose near end is 1 AU, as a share of today's at 1
+AU (multiply by about 1.05 for the Sun 500 million years from now):
+
+| Far end | Eccentricity | Average sunlight | Orbit takes |
+| --- | --- | --- | --- |
+| 2 AU | 0.33 | 0.47 | 1.8 years |
+| 3 AU | 0.50 | 0.29 | 2.8 years |
+| 4 AU | 0.60 | 0.20 | 4.0 years |
+| 6 AU | 0.71 | 0.12 | 6.5 years |
+
+Well before the far end reaches 2 AU, the average falls below what keeps the oceans liquid, so they
+freeze during the stretching, long before the Jupiter pass.
+
+### 8.7 Steering an asteroid (6.26)
+
+For a 10¹⁹ kg body, each 1 m/s of change:
+
+| Engine | Exhaust speed | Propellant | Energy | Power, for 1 m/s every 7,700 years |
+| --- | --- | --- | --- | --- |
+| a mass driver throwing the asteroid's own rock | 3 km/s | 3.3 × 10¹⁵ kg (3.3 × 10⁻⁴ of the body) | 1.5 × 10²² J | 6 × 10¹⁰ W |
+| electric engines (fission- or fusion-powered) | 50 km/s | 2 × 10¹⁴ kg, brought along | 2.5 × 10²³ J | 1 × 10¹² W |
+
+For scale, humanity uses about 2 × 10¹³ W today.

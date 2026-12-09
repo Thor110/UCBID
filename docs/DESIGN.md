@@ -4,7 +4,7 @@
 the player, as Earth's planning AI, turns a unified Earth into one underground civilisation, and
 puts every planned work to the committees of Earth before it is built.*
 
-**Concept by Edward James Gordon.** Draft 3, 9 December 2026. C++20 and SDL3, the same foundation
+**Concept by Edward James Gordon.** Draft 8, 9 December 2026. C++20 and SDL3, the same foundation
 as the Potentia projects. A state space of its own, complete in itself; Sieve is an optional
 attachment, never a dependency (§16.5).
 
@@ -71,6 +71,10 @@ will invent physics-breaking engines, or that they could evacuate everyone into 
   surface, with its own air, water, food and power.
 - **The present.** Somewhere for humanity to thrive while it waits, with the surface given back to
   nature, rather than a bunker to hide in.
+- **The case to humanity** (Edward, 9 December 2026). The game is also an argument: that humanity
+  should set this as its long-term goal, because the alternative, fighting for scraps while slowly
+  boiled alive on a dying planet, is worse than any dread of the universe's far-off heat death. Its
+  numbers must therefore be honest, since an argument built on wishful physics would convince no one.
 
 **The honest constraint the game must teach: heat.** Being underground does not make you cooler.
 Rock gets hotter with depth (about 25 to 30 °C per kilometre in continental crust), and as the
@@ -93,13 +97,37 @@ The simulation should be truthful about all of this, and show where its numbers 
 
 - **Earth plc** (working name): one company, one share per human, held for life. *"Where is my %?"*
   (*The OLAP Initiative*, p.12): every member of humanity is entitled to a share in the Earth.
+- **The guiding principle** (Edward, 9 December 2026): **all companies become one, and all industries
+  merge**. The old firms, teams and groups, alone or together, still exist as named groups, the
+  "businesses" of the new world, but all the world's land and wealth is shared equally, within
+  reason. The committees (§8) are the merged industries; their teams (§8.2) are those named groups.
+- **The Open Source World Order** (Edward, *Open Source World Order*, version 1.0, Potentia
+  `Pages/order.pdf`): *"This is our planet. We must all share it."* Its four principles are the
+  company's constitution: **fairness in ownership** (the share from birth, extendable one day to
+  moons, planets and generation ships), **participation by interest** (people vote on the proposals
+  that interest them), **protection against manipulation**, and **education and understanding**.
 - **The share** cannot be bought, sold, transferred or accumulated. There is no capital to own, so
   nothing to speculate on. What a share gives its holder is a **dividend** (§11.7): the quality of
   their life, measured.
-- **The General Meeting.** At set intervals the shareholders, all of them, review the AI's work. They
-  can widen or narrow its mandate, set the next term's priorities, and in the worst case suspend it
-  (§5). In the simulation this is an aggregate of the population's mood, needs and trust, not a vote
-  counted one by one.
+- **The General Meeting.** At set intervals the shareholders review the AI's work. They can widen or
+  narrow its mandate, set the next term's priorities, and in the worst case suspend it (§5). Between
+  meetings, the great questions (the site of the First Centre, the Moon, an evacuation) go to the
+  shareholders as **proposals**, and, as the Open Source World Order sets out:
+  - **people vote on what interests them**, so each vote is drawn from the cohorts that care about it;
+  - **a vote counts only if it is understood**: each voter answers a randomised questionnaire about
+    the proposal, from a public bank of questions, and a minimum share of right answers validates the
+    vote;
+  - so **education matters to the outcome**: where people understand a proposal, more votes are
+    valid and the result follows the facts. Culture & Learning, and the community engagement units
+    (§11.10), raise that understanding.
+
+  In the simulation this is aggregated by cohort, not counted voter by voter.
+- **The Earth certificate.** Each shareholder is registered in an open, cryptographically secure
+  identity system (*Open Source Cryptographically Secure Digital ID System*, the same paper): its
+  existence verified by ten verified people chosen at random, any of whom can raise a doubt that
+  triggers a re-verification, with every verification logged. Marks are only ever negative: a mark
+  for trying to manipulate the system. In the game it is the share register, and the population
+  figures the score counts are its figures.
 - **The committees** (§8) are the standing bodies between meetings, each responsible for one part of
   the planet's life.
 - **The inheritance.** The fall left behind the stock of the old world: military stockpiles,
@@ -130,10 +158,17 @@ The simulation should be truthful about all of this, and show where its numbers 
   up or down, or typed in, up to **2 billion years** at most, which is past every estimate for life on
   the surface. The default is **500 million years**, the first stage below (§5.1). On a generated
   planet the stages are worked out from its star and orbit.
-- **The score: humanity saved.** At the horizon the game reports the **share of humanity then alive
-  that lives in habitats able to go on sustaining themselves past it**: closed loops of air, water and
-  food, power, and somewhere to put the heat. Alongside it: the population curve over the whole game,
-  and the share that survived each extinction-class event.
+- **The end is a scoreboard** (Edward, 9 December 2026). Whatever the ending, the game closes on a
+  scoreboard of the whole reign:
+  - **lives saved**: the share of humanity alive at the end that lives in habitats able to go on
+    sustaining themselves (closed loops of air, water and food, power, and somewhere to put the heat),
+    and the number of people that is;
+  - **lives lost**, and to what: the weather and the sea, disasters, extinction-class events, those who
+    chose to stay;
+  - **time survived**: how far towards the horizon, or past it, humanity lasted;
+  - **resources used**: what was mined, recycled, and spent of the legacy surplus, and what was left;
+  - the population curve over the whole game, the share that survived each extinction-class event,
+    the grid's completeness, and the AI's trust at the end.
 - **Losing.** The game is lost if:
   - humanity dies out (the population reaches zero); or
   - the habitats fail and cannot be recovered (no sustained habitat remains); or
@@ -151,6 +186,10 @@ The simulation should be truthful about all of this, and show where its numbers 
 
   Every ending reports the score above. The aim the game holds up is the last one: the insane goal of
   taking all of humanity along when it leaves the solar system.
+- **Departure is a secret ending, in a sense** (Edward, 9 December 2026). The research, the talk and
+  the lore point towards it, so its existence is no secret. But **whether it can be done is**: the game
+  never tells a new player that it is possible. They learn it only by trying, and succeeding. It is
+  meant to be very hard to reach.
 
 ### 5.1 The stages of the end, from the literature
 
@@ -187,46 +226,68 @@ humanity's material extraction today, of every kind, is of the order of 100 bill
 
 ### 6.1 Where it starts
 
-**The committees of the world decide where to start.** In the story, the opening is their first
-debate, with the AI's analysis of every candidate put before them. In play, the site is the
-difficulty setting: each land station's difficulty is not scripted but **measured from the data**
-(water, the rock, distance to a deep-sea heat sink, legacy stock and infrastructure nearby, climate,
-seismic risk), so a harder start is harder for real reasons. Proposed (to be settled):
+**The committees of the world decide where to start.** The opening debate is part of the tutorial:
+the committees and their teams argue for their candidates, the AI puts its analysis of each before
+them, and **the player picks the difficulty there, in the debate**, as the committees' decision. Each
+site is harder or easier for real reasons in its data (water, the rock, distance to a deep-sea heat
+sink, legacy stock and infrastructure nearby, climate, seismic risk), not by a scripted modifier. The
+game is meant to be very difficult but not impossible, so the **default is Easy** (Edward, 9 December
+2026).
+
+**Rating the difficulty: is it possible, and how well must one play?** A difficulty is hard to measure
+from the data directly, so it is found by playing (Edward and Claude, 9 December 2026). Because the
+simulation is deterministic and can also run without its graphics (§16.2), it can be played by
+scripted strategies, from
+careless to near-best, many times from each site, during development. For each site and each ending
+that gives two answers:
+
+- **whether it is possible at all**: the best strategy found reaches it;
+- **how well the player must play**: how close to that best strategy a run must come to reach it.
+
+The difficulty table is set from those answers, and checked again as the game changes, so that every
+setting stays very difficult but not impossible. The answers are kept in development notes, not in
+the game: in play, whether Departure can be done stays the player's discovery (§5).
 
 | Difficulty | Site | Why |
 | --- | --- | --- |
-| **Easy** | southern Finland (the default) | the best rock, water everywhere, deep expertise, a sea close by |
-| **Normal** | Bloemfontein, South Africa | excellent rock (the Kaapvaal craton), but scarce water, and about 500 km from the sea |
-| **Hard** | the Central African Republic | the Congo craton, but more than 1,000 km from any sea, little infrastructure, and a long way from legacy stock |
-| **Very hard** | the Sahara, Mali and Mauritania | no water, extreme heat, far from the sea |
+| **Easy** (the default) | southern Finland, Kymenlaakso | the best rock, water everywhere, deep expertise, the coast about 30 km away |
+| **Normal** | Bloemfontein, Free State, South Africa | excellent rock (the Kaapvaal craton), but scarce water, and about 420 km from the sea |
+| **Hard** | Haut-Mbomou, the Central African Republic | the Congo craton, but the furthest of all thirteen from the sea (well over 1,500 km), with little infrastructure and far from legacy stock |
+| **Very hard** | Hodh ech Chargui, Mauritania (the Sahara, near the border with Mali) | no water, extreme heat, about 870 km from the sea |
 | **Random** | any land station | the committees choose |
 
 Edward would start in Africa: there is a fitting symmetry in the great work beginning in the continent
 where humanity began.
 
 The OLAP grid's orientation on the globe is a setup option; the default is the orientation with the
-most stations on land, found by Potentia's grid search (seeded, so it is always the same answer):
-**13 of the 26 stations on land**. (The documents' own picture, with a quad-station on the North Pole,
-puts 6 on land.) Those 13, from Natural Earth's 1:110m land:
+most stations on land, found by Potentia's grid search with the page's own settings (a 1440 × 720 land
+raster, 4,000 tries, seed 2025), so it is always the same answer: **the first quad-station turned to
+20.2034° S, 75.0782° E, and rolled 21.4339° about it**, putting **13 of the 26 stations on land** and
+31% of the rings' length. (The documents' own picture, a quad-station on the North Pole, puts 6 on
+land, 7 at 1:10m; with a quad-station kept on the Pole, the best is 10.)
 
-| Station | Where | Notes for a First Centre |
-| --- | --- | --- |
-| **quad, 60.9° N 26.4° E** | **southern Finland, near Kouvola** | **the default.** The Fennoscandian Shield: granite and gneiss 1.6 to 1.9 billion years old (around Kouvola, the rapakivi granite of the Wiborg batholith), among the most stable rock on Earth, with little seismic risk. Finland already builds deep: Helsinki has an underground master plan, and Onkalo is the world's first deep repository for spent nuclear fuel. The Baltic is near but shallow, so the heat loop to the deep ocean is a long one. |
-| quad, 20.2° N 104.9° W | western Mexico, Jalisco | active margin, earthquakes and volcanoes |
-| dual, 59.3° N 126.7° E | Yakutia, Siberia | the Siberian craton, under permafrost |
-| dual, 22.0° N 6.4° W | Mali and Mauritania, Sahara | the West African craton; dry, far from the sea |
-| dual, 21.9° N 58.9° E | eastern Oman | close to the deep Arabian Sea for heat; a hot climate |
-| dual, 59.5° N 74.3° W | Nunavik, northern Quebec | the Canadian Shield; stable, remote |
-| dual, 0.1° S 116.2° E | Borneo, Kalimantan | rainforest, deep weathered ground |
-| dual, 29.1° S 26.2° E | Bloemfontein, South Africa | the Kaapvaal craton, home of the world's deepest mines |
-| dual, 0.1° N 63.8° W | the Amazon, Brazil | rainforest; the Ecology committee objects |
-| tri, 30.4° S 135.3° E | South Australia, near Lake Torrens | the Gawler craton; dry, stable, mineral-rich |
-| tri, 30.2° N 97.3° E | the Tibet–Yunnan border | high mountains, high seismic risk |
-| tri, 64.4° N 154.0° W | interior Alaska | permafrost, active faults |
-| tri, 6.1° N 26.3° E | the Central African Republic | the Congo craton |
+**Checked** (9 December 2026): the grid has 26 stations, each on exactly the right number of rings (4,
+2 or 3); 9 rings make 36 pairs, crossing at 72 points, which is exactly 6 × 6 + 12 × 1 + 8 × 3, so
+there are no other crossings. All 13 land stations are on land in Natural Earth at 1:110m and at
+1:10m, in these countries and first-level regions (distance to the coast is approximate):
 
-The game recomputes these from its own higher-resolution land data (§10.1), so a station near a
-coast may move between land and sea; the default is chosen to be well inland.
+| Station | Latitude, longitude | Country / region | Coast | Notes for a First Centre |
+| --- | --- | --- | --- | --- |
+| **quad** | **60.876° N, 26.416° E** | **Finland / Kymenlaakso**, near Kouvola | ~30 km | **Easy, the default.** The Fennoscandian Shield: granite and gneiss 1.6 to 1.9 billion years old (around Kouvola, the rapakivi granite of the Wiborg batholith), among the most stable rock on Earth, little seismic risk. Finland already builds deep: Helsinki has an underground master plan, and Onkalo is the world's first deep repository for spent nuclear fuel. The Gulf of Finland is close but shallow, so the heat loop to the deep ocean is a long one. |
+| quad | 20.203° N, 104.922° W | Mexico / Jalisco | ~55 km | active margin, earthquakes and volcanoes |
+| dual | 59.339° N, 126.707° E | Russia / Sakha (Yakutia) | ~710 km | the Siberian craton, under permafrost |
+| dual | 22.037° N, 6.355° W | Mauritania / Hodh ech Chargui | ~870 km | **Very hard.** The West African craton; the Sahara |
+| dual | 21.932° N, 58.904° E | Oman / Ash Sharqiyah South | ~65 km | close to the deep Arabian Sea for heat; a hot climate |
+| dual | 59.531° N, 74.285° W | Canada / Québec (Nunavik) | ~170 km | the Canadian Shield; stable, remote |
+| dual | 0.098° S, 116.241° E | Indonesia / Kalimantan Timur (Borneo) | ~120 km | rainforest, deep weathered ground |
+| dual | 29.124° S, 26.187° E | South Africa / Free State (Bloemfontein) | ~420 km | **Normal.** The Kaapvaal craton, home of the world's deepest mines |
+| dual | 0.098° N, 63.759° W | Brazil / Amazonas | ~900 km | rainforest; the Ecology committee objects |
+| tri | 30.381° S, 135.251° E | Australia / South Australia, near Lake Torrens | ~240 km | the Gawler craton; dry, stable, mineral-rich |
+| tri | 30.196° N, 97.269° E | China / Xizang (eastern Tibet) | ~980 km | high mountains, high seismic risk |
+| tri | 64.388° N, 153.962° W | United States / Alaska | ~330 km | permafrost, active faults |
+| tri | 6.140° N, 26.252° E | Central African Republic / Haut-Mbomou | ~1,800 km | **Hard.** The Congo craton; the furthest from the sea |
+
+These are the expected values: the game's own grid code must reproduce them exactly, as a test (§19).
 
 ### 6.2 The tutorial, step by step
 
@@ -379,6 +440,31 @@ this:
 Each district has a **geological column**, layered from the surface (or the sea floor) down to the
 deepest buildable level, limited by rock temperature, not by any fixed number.
 
+### 9.6 Views
+
+The globe and every level below it can be switched between **views**, each a way of seeing what is on
+or under the Earth, and each a starting point for proposals (Edward, 9 December 2026):
+
+| View | Shows |
+| --- | --- |
+| **Surface** | the Earth as it looks: land, sea, ice, cities, the borders |
+| **Cut-away** | the crust in section beneath any point, with everything built in it |
+| **Resources** | the known resources under the Earth, mineral by mineral: deposits, their size and grade, their depth, and how sure the knowledge is (measured, inferred, generated, §10.3) |
+| **Geology** | rock types, strata, crust thickness, faults, how hard the rock is to bore |
+| **Heat** | rock temperature at depth, heat flow, the heat sinks and how full they are |
+| **Water** | aquifers, groundwater, rivers, and the sea floor's depth |
+| **Hazards** | seismic risk, flood and storm risk, sea-level rise, the coasts at risk |
+| **People** | population, cohorts and skills, relief cities, groups and where they are going |
+| **Transport** | maglev, tunnels, freight and their loads |
+| **Master plan** | the OLAP grid: its rings, its 26 stations, and how complete it is |
+| **Provenance** | for any of the above, which values are measured, inferred or generated |
+
+**Views assist proposals.** Selecting something in a view starts a draft for it: an ore body in the
+resources view offers a draft mine (with its access shaft, its spoil, its power and its heat already
+estimated); a fault in the geology view offers a survey; a coast at risk in the hazards view offers a
+relief city on the nearest high ground. The draft then goes to the committees like any other (§8.3),
+and the view stays beside the proposal card so that the teams' assessments can be read against it.
+
 ## 10. Earth from real data, the rest from seeds
 
 ### 10.1 The Earth anchor
@@ -521,9 +607,19 @@ priorities change.
 ### 11.8 Research
 
 Research opens new methods (faster boring, better heat pumps, closed farms, fusion), each
-**grounded**: established, demonstrated, or speculative, and the game says which. Speculative
-technologies may never arrive, and the core game must be winnable without them. The far end of the
+**grounded**: established, demonstrated, or speculative, and the game says which. The far end of the
 research tree leads to the OLAP exit vectors (§15).
+
+**No wild science fiction** (Edward, 9 December 2026). The research tree holds what is established
+or demonstrated today, carried to its engineering limits, and nothing that breaks physics: no
+reactionless drives, no warp, no magic engines. **Fusion is allowed**, because it is becoming real:
+the National Ignition Facility reached ignition in December 2022 (more fusion energy out of the target
+than the lasers put in), and in April 2025 a shot gave 8.6 MJ from 2.08 MJ of laser light, a target
+gain of 4.13. What is not yet done, and what the research must reach before fusion power plants exist
+in the game: energy out exceeding the whole plant's energy in, steady operation, breeding tritium from
+lithium, and materials that survive the neutrons. How long it lasts, and what problems it brings, are
+part of the simulation. Ideas that are physics but not yet engineering (the neutrino alignment network,
+§15.3) are marked speculative in the tree.
 
 ### 11.9 Events
 
@@ -541,14 +637,47 @@ coasts, sea-floor tunnels and the heat exchangers.
 
 ### 11.10 Relief cities and work centres
 
-The answer, while the underground is built, is to **head for high ground**. **Relief cities** are
-quick to build, on high and safe ground, and placed to feed people towards the **work centres**: the
-excavations, foundries, farms and laboratories of the great work. The aim is for everyone to end up
-doing what they are best at: people's skills are part of their cohorts (§11.1), the work centres need
-particular skills, and training closes the gap. In a society of shareholders, people are invited,
-not ordered: the AI offers homes, training and work, and moving people against their will costs
-trust at the General Meeting (to be discussed). Relief cities are temporary by design, and their
-people move on into the underground as it opens.
+The answer, while the underground is built, is to **head for high ground**. Moving people away from
+the coastal cities in the first centuries is the best strategy the game has, the speedrun.
+
+- **Relief cities** are quick to build, on high and safe ground, and placed to feed people towards
+  the **work centres**: the excavations, foundries, farms and laboratories of the great work.
+- **People are invited, never ordered** (Edward, 9 December 2026). The player builds a relief city and
+  invites a region's people to it.
+- **Whether they come depends on where they are** (Edward, 9 December 2026). People in a thriving
+  place may not want to leave; people in a struggling one may be ready to go. So starting with the
+  struggling areas balances out what can be achieved early, and the thriving ones come later, as the
+  dangers become clear. How many teams, and how much effort, go into convincing a place also decides
+  how many come.
+- **Community engagement units** go out into the places at risk to encourage people and to warn them,
+  properly, of the dangers coming, and to explain the proposals they may vote on (§3). Their reach and
+  their honesty decide how many come.
+- **Units are trained**, from the people themselves (Edward, 9 December 2026): at **relief centres**
+  in the relief cities (community engagement, first aid, rescue), at **training centres** (crews for
+  the excavations, farms and plants) and at **advanced training centres** (surveyors, engineers,
+  researchers, and the crews of the space programme, §15.5). A unit is a group of people drawn from a
+  cohort, with the skills its training gave it; training takes time, people and teachers.
+- **People may choose to stay.** Those who stay **count as lost population** in the score, whether or
+  not their city is lost in the end: the score measures those brought to safety.
+- **Everyone towards what they are best at**: people's skills are part of their cohorts (§11.1), the
+  work centres need particular skills, and training closes the gap.
+- Relief cities are temporary by design; their people move on into the underground as it opens.
+
+### 11.11 Groups, specialisation and standing orders
+
+Once people have come to the great work, they are organised (Edward, 9 December 2026):
+
+- **Any person could be directed like a unit, but people work in groups**, and the game handles them
+  as groups: crews, teams and units drawn from the cohorts (§11.1), each with its skills, its size,
+  its home and its morale.
+- **Each group specialises** in an industry (excavation, farming, power, research, engagement, space)
+  and a place (a district, a centre, a station), and grows better at both with time.
+- **Standing orders** set where people go by default. The default: **move the more skilled workers
+  towards the training facilities and the First Centre**. It is a setting that can be changed to an
+  even spread across all sites, or other patterns of distribution, and set per region or per industry.
+- **Invitation first** (Edward, 9 December 2026): arriving at a relief city is an invitation accepted
+  (§11.10). Once people have joined, the AI organises them into groups and standing orders; their
+  wellbeing and their trust in the AI follow how they are treated.
 
 ## 12. Building
 
@@ -567,7 +696,8 @@ of 59 facilities):
 | **Operations** | district control rooms, the central command and planning hall (the AI's own seat), administration, data centres |
 | **Research & development** | laboratories, AI labs, biotech and gene labs, agricultural research, simulation and training centres, materials synthesis, robotics factories, observatories |
 | **Community & social** | public halls and parks, sport and fitness, pools, markets, hotels and retreats, museums, arts centres, schools and lecture halls, archives and libraries, visitor centres, medical bays, wellness |
-| **Backup & emergency** | fail-safe pods, refuges and evacuation centres, relief cities on high ground, emergency medical units, seed and knowledge vaults |
+| **Backup & emergency** | fail-safe pods, refuges and evacuation centres, relief cities on high ground, relief centres, emergency medical units, seed and knowledge vaults |
+| **Training** | relief centres, training centres, advanced training centres (§11.10) |
 | **Waste** | street recycling centres, compost printers, sorting plants, salvage yards |
 | **Surface** | entrances, radio telescope arrays, rewilding projects, eco-design zones, salvage of the old cities |
 | **OLAP (late)** | flywheel halls, alignment chambers, launch accelerators (§15) |
@@ -684,7 +814,35 @@ Initiative*, pp.3, 5, 7). In the game:
   centres, the First Centre among them;
 - its rings are the natural route for the **global maglev rings**, built over the course of the game
   whether or not the OLAP end-game is pursued;
-- stations at sea are built late, as the plan itself says.
+- **the stations are the junctions** (Edward, 9 December 2026): each of the 26 is the connecting point
+  where its rings meet (four, two or three of them), and the maglev runs along the rings between them,
+  with ordinary stations along each line between two intersections;
+- **around each junction is free space** for everything else: the great centres grow around the
+  junctions, and the land between and beside the rings is the player's to build on as they see fit.
+
+**All 26 stations are equal in the plan** (Edward, 9 December 2026). The grid is only complete with
+all of them, but **only the 13 on land can be built from the start**; the other 13 are at sea, and
+**the aim is to build them when the oceans freeze over**, as the OLAP Initiative itself planned. Their
+sites are on the master plan from the first day, waiting. When they open depends on the ending pursued:
+
+- **on the way to Departure**, the oceans freeze *before* the Earth leaves. As the asteroid passes
+  stretch the Earth's orbit towards Jupiter (§15.6), the sunlight averaged over each orbit falls to
+  about half today's once the far end of the orbit reaches 2 AU, and to about an eighth at 6 AU: far
+  below what keeps the oceans liquid. So the sea stations are built on and through the ice during the
+  stretching, in time to complete the grid before the Jupiter pass, when steering matters most;
+- **without an orbit change**, the oceans are lost the other way, boiled off at about 1.1 billion
+  years (§5.1), and the sea stations are built on the dry sea floor;
+- **never before** (Edward, 9 December 2026): **a sea station cannot be built until the oceans are
+  frozen or gone**, above all because water expands as it freezes and would wreck anything built in it
+  before (as the OLAP Initiative warned).
+
+**After Departure**, if that phase is ever built, the sea stations could be refitted for oceans that
+melt again: geared to **float**, or **built down to the ocean floor**, as very tall buildings that go
+only downwards, standing on the sea floor and rising through the ice or water (Edward, 9 December
+2026; kept in IDEAS.md).
+
+The orbit ledger (§15.5) and the master plan both show the grid's completeness: stations planned,
+reachable, under construction and in service.
 
 ### 15.2 Flywheels: the steering wheel
 
@@ -706,10 +864,14 @@ chamber** whose neutrino emitter and detector lock on to the neighbouring statio
 Earth, so that every station knows its alignment to the others, continental drift is measured over
 time, and the wheels transfer their momentum in the right direction even though perfect alignment is
 impossible. If synchronisation is lost, a station holds off until it is regained, unless the drift
-since the last lock is too small to matter. In the game: the alignment chambers are buildings, the
-network is a system with its own failures, and the research is marked honestly (neutrino beams have
-been sent through the crust between laboratories hundreds of kilometres apart; using them for
-positioning at this precision is speculative).
+since the last lock is too small to matter.
+
+**An idea for after Departure** (Edward, 9 December 2026). It should be possible: neutrino beams are
+already sent through the Earth's crust between laboratories (CERN to Gran Sasso, about 730 km; Fermilab
+to South Dakota, about 1,300 km, for DUNE), and their travel times have been timed to nanoseconds. But
+it is not needed until the Earth is steering its own course, so it is kept as an idea for a possible
+**post-Departure phase** of the game, the journey itself, if the game ever goes that far. It is not
+in the core research tree.
 
 ### 15.4 Launch accelerators
 
@@ -838,10 +1000,13 @@ is the heart of the late game, and the orbit ledger tracks it.
 - **The years on the stretched orbit.** Between the Earth and 6 AU the sunlight varies about
   36-fold over each orbit of about six years: the surface bakes and freezes in turn. Only an
   underground civilisation could live through that, which is the point of building one.
-- **The Moon, probably.** At 10 Jupiter radii, the Earth can hold on to things only within about
-  73,000 km, and the Moon is 384,000 km away: it is lost to Jupiter or flung off. Keeping it means
-  passing Jupiter so far out that one pass no longer throws the Earth out, and more asteroid passes
-  instead. The General Meeting decides.
+- **The Moon, expected to be lost.** At 10 Jupiter radii, the Earth can hold on to things only
+  within about 73,000 km, and the Moon is 384,000 km away: it is lost to Jupiter or flung off. Keeping
+  it means passing Jupiter so far out that one pass no longer throws the Earth out, and many more
+  asteroid passes instead, which will most likely mean failing, though not certainly unless the
+  numbers against the time left make it so. Losing the Moon is the expected price, **debated
+  throughout the programme**: the General Meeting takes it up again and again, more urgently as the
+  window for the Jupiter pass approaches, and the final vote comes at the window.
 - **Jupiter's moons.** 10 Jupiter radii lies between the orbits of Europa and Ganymede.
 
 **After leaving**, sunlight fades to nothing, and the problem turns over: heat is easily lost to
@@ -854,9 +1019,52 @@ today's rate of use, if fusion is mastered; fission is the fallback.
 expected collisions); the fall towards the Galactic Centre and the slingshot round it towards another
 galaxy; colonies left on the way.
 
+**Is there time, without magic engines?** Only just, and only with scale. The Earth itself needs no
+engine: the energy comes from Jupiter through the asteroids. But everything around the asteroids needs
+**real, powerful engines** and a great deal of time (Edward, 9 December 2026), and the game makes each
+step its own programme:
+
+1. **Getting to space**: rockets, then the launch accelerators (§15.4), in reusable ships if they can
+   be made to last, so that the ships come back for the next voyage.
+2. **Crossing to the asteroids**: years each way to the main belt (an Earth–Jupiter transfer is about
+   2.7 years), decades to the Kuiper belt; crews trained at the advanced training centres (§11.10).
+3. **The bodies themselves**: the main belt holds only about fifteen to twenty bodies of 10¹⁹ kg or
+   more (Ceres, Vesta, Pallas, Hygiea and the next largest), so a fleet of a dozen takes most of them;
+   bigger bodies, or more, are in the Kuiper belt, much further away.
+4. **Bringing each into position**: moving a 10¹⁹ kg body is done with its own rock as propellant, a
+   mass driver on the asteroid throwing its rock away, powered by fission or fusion. At 3 km/s exhaust,
+   each 1 m/s of change costs about 3 × 10¹⁵ kg of the asteroid's rock (a third of a thousandth of it)
+   and 1.5 × 10²² J; with electric engines at 50 km/s, 2 × 10¹⁴ kg of propellant brought along and 2.5
+   × 10²³ J. (Ion engines have flown: Dawn used them to reach and orbit both Vesta and Ceres, and
+   thousands of satellites use electric thrusters now. What is unproven is the scale: the most powerful
+   flown are kilowatts, pushing with the weight of a sheet of paper, and moving an asteroid needs
+   gigawatts, from reactors that have not yet flown. Mass drivers have not flown at all.) Bringing a body from the main belt into an orbit that crosses the Earth's and Jupiter's
+   takes kilometres per second, so centuries to millennia of steady pushing for each one.
+5. **Keeping it on course**: small corrections every cycle, for hundreds of millions of years, by a
+   standing crew and machinery on each asteroid. (How much correction each cycle needs is to be worked
+   out in the `olap` module.)
+
+With one asteroid it can't be done in time; with the fleet, the numbers say it can, within known
+physics and fusion-powered industry. Whether a player can build and keep that fleet running is the
+game.
+
 **If it isn't possible** with the technology the game allows, or the player runs out of time, the
 game ends in the Long Wait (§5): humanity safe underground, waiting for the end. Departure is the goal
 held up, not one the game promises.
+
+**The honest outlook** (Edward, 9 December 2026). Looked at from realistic angles, and even from
+unrealistic ones, it may be that humanity can do no more than shrink its population or, one day, leave
+on colony ships with 99% of humanity left behind. Without physics-breaking engines or self-copying
+machines, evacuating everyone may never be possible. So **for most players, and perhaps all of them in
+the end, the end of the game is the Long Wait: death by the Sun**, and the aim of the game is that
+humanity lives it out in a hospitable world of its own making, not fighting for scraps while it is
+slowly boiled alive. Departure stays the goal the game reaches for, strictly within real physics and
+real conditions; if it truly is impossible, the game says so by never letting it happen.
+
+The Long Wait may be longer than the surface's end. The horizon measures when the *surface* stops
+supporting life; a sealed civilisation with fusion power and heat pumps, pushing its heat out to
+radiators hotter than the dead surface, might hold on far beyond it, for as long as its energy and
+its machines last. How long is a question for the simulation to answer honestly.
 
 ### 15.7 The Founder's papers
 
@@ -890,8 +1098,11 @@ idea's own history becomes the game's last chapter.
 | `ui` | tools, panels, proposal cards, overlays |
 | `app` | the game itself |
 
-The simulation (`core`, `planet`, `gen`, `sim`, `civic`, `olap`, `record`) does not depend on
-rendering, so it runs headless, in tests and in replays.
+The game is played with full graphics, the globe, the cut-aways and the close-up world (§9, §14).
+Underneath, the simulation (`core`, `planet`, `gen`, `sim`, `civic`, `olap`, `record`) is kept apart
+from the rendering, so that it can *also* run with the graphics switched off: for the tests, for
+checking replays, and for the development runs that rate the difficulty (§6.1). The player never sees
+that mode.
 
 ### 16.3 The grid, determinism and seeds
 
@@ -937,14 +1148,27 @@ seeds.
 
 ## 17. Time and the long horizon
 
-The simulation runs at several time scales, switched by the player:
+### 17.1 Time controls
+
+The standard controls (Edward, 9 December 2026): **pause**, **real time** (×1), and speeds of **×2,
+×5, ×10, ×50, ×100, ×500 and ×1,000**, from the keyboard or the time bar. The game pauses itself for
+anything that needs a decision: a committee's verdict, a warning, an event.
+
+Even ×1,000 is slow against the horizon, though: an hour played at ×1,000 is about six weeks of game
+time, and 500 million years would take about 500,000 years of play. So beyond the standard controls
+there are the **longer time scales**: steps the player takes deliberately, in which the simulation
+runs coarser (fewer details, larger steps) the further it reaches:
 
 | Scale | One step | Used for |
 | --- | --- | --- |
-| Close | seconds to minutes | watching districts and people |
-| Build | hours to days | construction, daily life |
-| Plan | weeks to years | programmes, committee terms |
+| Close | real time to ×1,000 | watching districts and people; the standard controls |
+| Build | days | construction, daily life |
+| Plan | months to years | programmes, committee terms |
 | Epoch | centuries to millions of years | the long horizon, compressed |
+
+So a game moves at real time while the First Centre is dug and people are moved to safety, at Plan
+scale through the centuries of building, and at Epoch scale across the hundreds of millions of years
+after, stopping whenever something needs the player.
 
 In **epoch** mode the simulation steps only at the planet and region levels, with maintenance,
 renewal and population folded into averages, and it stops for events and decisions. Over the horizon
@@ -996,7 +1220,8 @@ Each step finished before the next, unless said.
 9. **The tutorial**, end to end (§6).
 10. **People**: cohorts, the dividend, individuals by address close up.
 11. **Maglev and the rings**: track generation, the first line round the planet, the OLAP grid
-    overlay.
+    overlay. Its tests reproduce §6.1 exactly: 26 stations, the ring counts, the default orientation,
+    and the 13 land stations with their countries and regions.
 12. **Architecture**: the first shape grammars, in the style of §14.
 13. **The horizon**: epoch time, the Sun's brightening, events, winning and losing, the score.
 14. **The full committee set, the General Meeting, trust.**
@@ -1058,6 +1283,55 @@ Each step finished before the next, unless said.
   2 billion years at most.
 - **The start in Africa** (Edward, 9 December 2026): Africa as a harder start and Finland as the easy
   one; the starting place is decided by the committees of the world (§6).
+- **The guiding principle** (Edward, 9 December 2026): all companies become one, all industries merge;
+  groups and teams still exist as named groups or "businesses"; all land and wealth shared equally,
+  within reason; the Open Source World Order as the constitution (§3).
+- **Departure's feasibility is the secret** (Edward, 9 December 2026): the lore gives the goal away,
+  but not whether it can be done; new players learn that only by succeeding (§5).
+- **No wild science fiction; fusion allowed** (Edward, 9 December 2026), as it is becoming real
+  (§11.8).
+- **The Moon** (Edward, 9 December 2026): its loss on Departure expected, but debated throughout,
+  towards the window; keeping it likely leads to failure, though not certainly (§15.6).
+- **The best strategy** (Edward, 9 December 2026): move people from the coastal cities to high ground
+  in the first centuries (§11.10).
+- **Relief cities** (Edward, 9 December 2026): built and invited to; community engagement units
+  encourage people and warn them properly; people may stay, and those who stay count as lost (§11.10).
+- **Difficulty in the opening debate** (Edward, 9 December 2026): picked in the tutorial; Easy (Finland)
+  the default; the game very difficult but not impossible (§6.1).
+- **The stations checked** (Edward, 9 December 2026): every starting point and intersection matches
+  the expected values (§6.1).
+- **Deliveries** (Edward, 9 December 2026): never pushed by Claude; always a single .zip, which Edward
+  extracts and commits.
+- **All 26 stations equal** (Edward, 9 December 2026): 13 on land built first; the 13 at sea built
+  when the oceans freeze over (§15.1).
+- **Real engines, real journeys** (Edward, 9 December 2026): getting to space, to the asteroids,
+  bringing them into position and returning in reusable ships, and the time each takes (§15.6).
+- **Training** (Edward, 9 December 2026): units trained at relief centres, training centres and
+  advanced training centres (§11.10).
+- **Difficulty by playing** (Edward and Claude, 9 December 2026): work out whether each ending is
+  possible from each site, and how well one must play, and gauge it along the way (§6.1).
+- **The neutrino network** (Edward, 9 December 2026): kept as an idea, for a possible post-Departure
+  phase of the game (§15.3).
+- **Sea stations only when the oceans are frozen or gone** (Edward, 9 December 2026), because of the
+  expansion as water freezes (§15.1).
+- **Graphics** (Edward, 9 December 2026): the game has full graphics; the simulation can also run
+  without them for tests and development (§16.2).
+- **The scoreboard** (Edward, 9 December 2026): the end of every game is a scoreboard: lives saved,
+  lives lost, resources used, time survived (§5).
+- **The honest outlook** (Edward, 9 December 2026): the Long Wait, death by the Sun in a hospitable
+  world, is the likely end for most or all players; Departure is aimed for strictly within real
+  physics, and stays impossible if it is (§15.6).
+- **Groups and standing orders** (Edward, 9 December 2026): people organised in specialised groups;
+  default standing orders move skilled workers to the training facilities and the First Centre,
+  changeable to an even spread or other patterns (§11.11).
+- **Invitation depends on the place** (Edward, 9 December 2026): thriving places may not leave,
+  struggling ones may; starting with the struggling areas balances things out; the number of teams and
+  the effort put in also count (§11.10).
+- **Time controls** (Edward, 9 December 2026): pause, real time, ×2 up to ×1,000 (§17.1).
+- **The stations as junctions** (Edward, 9 December 2026): the grid points are the connecting points
+  for the rail between their intersections, with space around them for everything else (§15.1).
+- **Views** (Edward, 9 December 2026): different views, including the known resources under the
+  Earth, to assist proposals for mines and more (§9.6).
 - **Keeping track** (Edward, 9 December 2026): much of this may stay an idea and never be built, so
   every idea is kept in [IDEAS.md](IDEAS.md) with its status.
 - **Contributors and stores** (Edward, 9 December 2026): no one else contributes, just Edward and
@@ -1065,17 +1339,18 @@ Each step finished before the next, unless said.
 
 ## 21. Open questions
 
-1. **The sites by difficulty** (§6): Finland easy, Bloemfontein normal, the Central African Republic
-   hard, the Sahara very hard; and which is the default, Finland or an African station?
-2. **Relief cities** (§11.10): are people invited or directed to the work centres, and what does
-   directing them cost?
-3. **The Moon on Departure** (§15.6): an option, a General Meeting vote, or a consequence?
-4. **Speculative technology**: off by default, or on with honest labels?
-5. **The dividend between regions**: should evening it out be a goal in itself?
-6. **Multiplayer**: one AI, or several AIs (players) serving different committees on one planet,
+1. **The strategies that rate the difficulty** (§6.1): which scripted strategies, and what measure of
+   "how well one plays".
+2. **Units**: which kinds of unit there are beyond community engagement, rescue and crews, and what
+   limits a unit's reach.
+3. **Asteroid corrections per cycle** (§15.6): to be worked out in the `olap` module.
+4. **The dividend between regions**: should evening it out be a goal in itself?
+5. **Multiplayer**: one AI, or several AIs (players) serving different committees on one planet,
    later?
-7. **Store integration**: a separate program, or a linking exception (§18), later.
-8. **The title**.
+6. **Store integration**: a separate program, or a linking exception (§18), later.
+7. **The title**.
+8. **The steps between scales** (§17.1): the exact speeds, and when the game offers to move up or down
+   a scale.
 
 ## 22. Prior art
 
