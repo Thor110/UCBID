@@ -175,7 +175,7 @@ the roadmap step that built it).
 | 6.40 | The snapshot stone as the main idea kept from *Time-lapse*, its reach depending on whether Departure proves viable | Edward, 9 Dec 2026 | designed (§17.3); revises 6.33 |
 | 6.41 | The stone's design from Edward's image: the OLAP logo (the Earth inside a gear) at the centre, concentric circles, six engraved tripod circles, star charts round an outer ring, degrees of rotation round the edge, pictographs and symbols; made when needed from these parts | Edward, 9 Dec 2026 | designed (§17.3) |
 | 6.42 | The OLAP logo (the Earth inside a gear) as the game's emblem, or its icon | Claude, 9 Dec 2026 | revised by 6.43 |
-| 6.43 | The OLAP logo as the game's emblem | Edward, 9 Dec 2026 | designed (§14): the image a reference, the emblem drawn as vector shapes; **built** in part (step 3, 9 Dec 2026: the gear drawn as shapes in the opening; twelve teeth, to be matched to the image) |
+| 6.43 | The OLAP logo as the game's emblem | Edward, 9 Dec 2026 | designed (§14): the image a reference, the emblem drawn as vector shapes; **built** in part (step 3, 9 Dec 2026: the gear drawn in the opening as one shape with twelve rounded teeth, sized to keep clear of the screen's edges; the tooth count to be matched to the image) |
 | 6.19 | The Moon: losing it on Departure expected, debated throughout, towards the window; keeping it likely leads to failure, but not certainly unless the numbers against the time guarantee it | Edward, 9 Dec 2026 | designed (§15.6) |
 
 ## 7. Technical and release

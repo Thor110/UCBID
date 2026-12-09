@@ -48,33 +48,59 @@ std::string degrees(double rad, char pos, char neg) {
     return buf;
 }
 
-// The gear of the emblem (§14, §18.4): a ring with teeth, round a circle of radius r.
+// The gear of the emblem (§14, §18.4): one shape, a ring whose outer edge rises into twelve teeth with
+// rounded tips and rounded roots, round a circle of radius r. Its outline is a radius for every angle,
+// so the shape is filled as one band from the inner circle out to that outline.
+constexpr float kGearInner = 1.07f, kGearRoot = 1.19f, kGearTip = 1.33f; // radii, in globe radii
+constexpr int kGearTeeth = 12;
+
+float gear_radius(float angle, float turn) {
+    const float pitch = 2 * static_cast<float>(view::kPi) / kGearTeeth;
+    // the angle from the nearest tooth's middle (a tooth stands at every pitch from `turn`), 0 to half a pitch
+    float a = std::fmod(angle - turn, pitch);
+    if (a < 0) a += pitch;
+    const float from_mid = std::min(a, pitch - a);
+    // full height across the tip, easing down the flank to the root: the ease rounds both the tip's
+    // corners and the root's
+    const float tip = 0.15f * pitch, root = 0.31f * pitch;
+    const float k = 1 - static_cast<float>(view::smoothstep(tip, root, from_mid));
+    return kGearRoot + (kGearTip - kGearRoot) * k;
+}
+
 void gear(DrawList& out, float cx, float cy, float r, float turn, float scale, Colour c) {
     std::vector<Vtx> v;
-    const float ri = r * 1.07f * scale, ro = r * 1.19f * scale, rt = r * 1.33f * scale;
-    constexpr int kTeeth = 12, kSegs = 144;
-    const Colour inner = c, outer{static_cast<u8>(c.r * 0.6f), static_cast<u8>(c.g * 0.6f), static_cast<u8>(c.b * 0.6f), c.a};
-    auto at = [&](float rad, float a) { return std::pair{cx + rad * std::cos(a), cy + rad * std::sin(a)}; };
-    for (int i = 0; i < kSegs; ++i) {
-        const float a0 = turn + 2 * static_cast<float>(view::kPi) * static_cast<float>(i) / kSegs;
-        const float a1 = turn + 2 * static_cast<float>(view::kPi) * static_cast<float>(i + 1) / kSegs;
-        auto [x0, y0] = at(ri, a0);
-        auto [x1, y1] = at(ri, a1);
-        auto [x2, y2] = at(ro, a1);
-        auto [x3, y3] = at(ro, a0);
-        v.insert(v.end(), {{x0, y0, inner}, {x1, y1, inner}, {x2, y2, outer}, {x0, y0, inner}, {x2, y2, outer}, {x3, y3, outer}});
-    }
-    for (int i = 0; i < kTeeth; ++i) {
-        const float pitch = 2 * static_cast<float>(view::kPi) / kTeeth;
-        const float mid = turn + pitch * static_cast<float>(i);
-        // a tooth: wide at the root, a little narrower at the tip
-        auto [x0, y0] = at(ro * 0.995f, mid - pitch * 0.25f);
-        auto [x1, y1] = at(ro * 0.995f, mid + pitch * 0.25f);
-        auto [x2, y2] = at(rt, mid + pitch * 0.18f);
-        auto [x3, y3] = at(rt, mid - pitch * 0.18f);
-        v.insert(v.end(), {{x0, y0, outer}, {x1, y1, outer}, {x2, y2, outer}, {x0, y0, outer}, {x2, y2, outer}, {x3, y3, outer}});
+    constexpr int kSteps = 12 * 64; // 64 points a tooth: smooth curves at any size
+    const Colour inner = c;
+    const Colour outer{static_cast<u8>(c.r * 0.62f), static_cast<u8>(c.g * 0.62f), static_cast<u8>(c.b * 0.62f), c.a};
+    auto point = [&](float rad, float a) { return std::pair{cx + rad * r * scale * std::cos(a), cy + rad * r * scale * std::sin(a)}; };
+    auto shade = [&](float rad) {
+        const float k = (rad - kGearInner) / (kGearTip - kGearInner);
+        return Colour{static_cast<u8>(inner.r + (outer.r - inner.r) * k), static_cast<u8>(inner.g + (outer.g - inner.g) * k),
+                      static_cast<u8>(inner.b + (outer.b - inner.b) * k), c.a};
+    };
+    for (int i = 0; i < kSteps; ++i) {
+        const float a0 = 2 * static_cast<float>(view::kPi) * static_cast<float>(i) / kSteps;
+        const float a1 = 2 * static_cast<float>(view::kPi) * static_cast<float>(i + 1) / kSteps;
+        const float r0 = gear_radius(a0, turn), r1 = gear_radius(a1, turn);
+        auto [x0, y0] = point(kGearInner, a0);
+        auto [x1, y1] = point(kGearInner, a1);
+        auto [x2, y2] = point(r1, a1);
+        auto [x3, y3] = point(r0, a0);
+        v.insert(v.end(), {{x0, y0, inner}, {x1, y1, inner}, {x2, y2, shade(r1)},
+                           {x0, y0, inner}, {x2, y2, shade(r1)}, {x3, y3, shade(r0)}});
     }
     out.triangles(std::move(v));
+}
+
+// The opening's camera height, so that the gear's tips keep clear of the screen's edges (a fifth of the
+// height above and below them, room for the title beneath) whatever the window's shape.
+double opening_height_km(const view::GlobeCamera& cam, float w, float h) {
+    const double tips = std::min(0.31 * h, 0.40 * w); // the gear's outer radius, in pixels
+    const double r = tips / kGearTip;                  // the globe's
+    const double focal = (h / 2.0) / std::tan(cam.fov / 2);
+    // the globe looks r pixels in radius from a distance e (in globe radii) when tan(asin(1/e)) = r/focal
+    const double e = 1.0 / std::sin(std::atan(r / focal));
+    return (e - 1) * view::kEarthRadiusKm;
 }
 
 // How big the globe looks, for a camera looking straight down at it: its centre and radius in pixels.
@@ -162,7 +188,7 @@ void Interface::update_scene(const UiInput& in, float w, float h) {
         const double spin = std::pow(1 - ramp(intro_ms_, 0, kGearIn1), 2.0);
         open.lng = menu.lng + 2.6 * spin;
         open.lat = 0.30;
-        open.height_km = 16000 + 30000 * spin;
+        open.height_km = opening_height_km(open, w, h) + 30000 * spin;
         open.tilt = 0;
         open.heading = 0;
         open.clamp_now();
@@ -188,8 +214,6 @@ void Interface::update_scene(const UiInput& in, float w, float h) {
         scene_.fade = intro_ms_ >= 0 ? ramp(intro_ms_, 0, kReducedEnd / 2) : 1.0f;
     }
     if (screen_ == Screen::Settings) scene_.fade *= 0.55f;
-    (void)w;
-    (void)h;
 }
 
 void Interface::draw_opening(float w, float h, DrawList& out) {
@@ -201,7 +225,7 @@ void Interface::draw_opening(float w, float h, DrawList& out) {
         // the gear is fitted round the Earth as it is at the hold, so it doesn't swim as the camera moves
         c.tilt = 0;
         c.heading = 0;
-        c.height_km = 16000;
+        c.height_km = opening_height_km(c, w, h);
     }
     globe_disc(c, w, h, cx, cy, r);
     float alpha, turn, scale;
@@ -213,14 +237,15 @@ void Interface::draw_opening(float w, float h, DrawList& out) {
         alpha = ramp(intro_ms_, kGearIn0, kGearIn1) * (1 - ramp(intro_ms_, kHold, kOut1 - 400));
         const float in = ramp(intro_ms_, kGearIn0, kGearIn1);
         turn = -1.4f * (1 - in) * (1 - in);
-        scale = 1 + 0.5f * (1 - in);
+        scale = 1 + 0.25f * (1 - in);
     }
     gear(out, cx, cy, r, turn, scale, faded({150, 176, 186}, alpha));
     const float s = text_scale();
     const float title_a = reduced ? alpha : ramp(intro_ms_, kTitleIn, kTitleIn + 900) * (1 - ramp(intro_ms_, kHold, kOut1 - 600));
     const float g = DrawList::kGlyph * s;
-    out.text_centred({0, cy + r * 1.42f + g, w, g * 4}, "UCBID", faded(pal::kTeal, title_a), s * 4);
-    out.text_centred({0, cy + r * 1.42f + g * 5.5f, w, g}, "Underground Civilisation Builder Idea", faded(pal::kDim, title_a), s);
+    const float below = cy + r * kGearTip + g * 1.2f;
+    out.text_centred({0, below, w, g * 4}, "UCBID", faded(pal::kTeal, title_a), s * 4);
+    out.text_centred({0, below + g * 4.6f, w, g}, "Underground Civilisation Builder Idea", faded(pal::kDim, title_a), s);
 }
 
 void Interface::globe_controls(const UiInput& in, float w, float h) {
