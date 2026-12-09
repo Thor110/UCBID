@@ -79,7 +79,7 @@ GlobeRenderer::~GlobeRenderer() { delete verts_; }
 void GlobeRenderer::draw(SDL_Renderer* r, const view::Scene& scene, float width, float height, float brightness) {
     stats_ = {};
     if (!scene.globe || scene.fade <= 0) return;
-    const view::Frame f = scene.camera.frame(width, height);
+    const view::Frame f = scene.frame(width, height);
     const float fade = scene.fade * brightness;
     std::vector<SDL_Vertex>& verts = *verts_;
     verts.clear();
@@ -88,8 +88,9 @@ void GlobeRenderer::draw(SDL_Renderer* r, const view::Scene& scene, float width,
 
     // the stars, where the globe doesn't hide them
     if (scene.stars) {
+        const double sc = std::cos(scene.sky_turn), ss = std::sin(scene.sky_turn);
         for (usize i = 0; i < stars_.size(); ++i) {
-            const V3 d = stars_[i];
+            const V3 d{stars_[i].x * sc - stars_[i].y * ss, stars_[i].x * ss + stars_[i].y * sc, stars_[i].z};
             const double b = view::dot(f.eye, d), c = view::dot(f.eye, f.eye) - 1;
             if (b < 0 && b * b - c > 0) continue; // behind the planet
             const auto p = f.project(f.eye + d * 1000.0);

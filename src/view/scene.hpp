@@ -8,11 +8,23 @@
 #include "view/camera.hpp"
 #include "view/globe.hpp"
 
+#include <optional>
+
 namespace ucbid::view {
+
+// A camera placed freely: from an eye, at a point, with a direction for up. The menus use it to keep
+// the camera still against the Sun while the Earth turns beneath.
+struct FreeView {
+    V3 eye, target, up{0, 0, 1};
+    double fov = 0.75;
+};
+Frame look_at(const FreeView& v, double width, double height);
 
 struct Scene {
     bool globe = false;
-    GlobeCamera camera;
+    GlobeCamera camera;           // the player's camera...
+    std::optional<FreeView> free; // ...unless a free one is given
+    double sky_turn = 0;          // the stars' turn about the pole, radians: they keep still against the Sun
     V3 sun{1, 0, 0};       // towards the Sun, in the Earth's frame
     float fade = 1;        // 0 black to 1 full brightness (the opening, menus)
     bool grid_lines = false; // the cells' edges, close up
@@ -20,6 +32,8 @@ struct Scene {
     GlobeDetail detail;
     planet::CellId highlight = planet::kNoCell; // the cell under the cursor, outlined
     u64 planet_seed = 0; // which planet: until the baker brings the Earth (step 4), a stand-in from this seed
+
+    Frame frame(double width, double height) const { return free ? look_at(*free, width, height) : camera.frame(width, height); }
 };
 
 } // namespace ucbid::view

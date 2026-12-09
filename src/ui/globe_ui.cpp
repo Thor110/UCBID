@@ -103,12 +103,11 @@ double opening_height_km(const view::GlobeCamera& cam, float w, float h) {
     return (e - 1) * view::kEarthRadiusKm;
 }
 
-// How big the globe looks, for a camera looking straight down at it: its centre and radius in pixels.
-void globe_disc(const view::GlobeCamera& cam, float w, float h, float& cx, float& cy, float& r) {
-    const view::Frame f = cam.frame(w, h);
+// How big the globe looks in a frame: its centre and radius in pixels (near enough off the axis).
+void globe_disc(const view::Frame& f, float& cx, float& cy, float& r) {
     const double e = view::length(f.eye);
-    cx = w / 2;
-    cy = h / 2;
+    cx = static_cast<float>(f.width / 2);
+    cy = static_cast<float>(f.height / 2);
     if (auto p = f.project({0, 0, 0})) {
         cx = static_cast<float>(p->x);
         cy = static_cast<float>(p->y);
@@ -146,7 +145,9 @@ void Interface::update_scene(const UiInput& in, float w, float h) {
         scene_.globe = true;
         scene_.fade = screen_ == Screen::Game ? 1.0f : 0.55f;
         scene_.camera = game_camera_;
+        scene_.free.reset();
         scene_.sun = view::sun_direction(session_->world().time());
+        scene_.sky_turn = view::lng_of(scene_.sun);
         scene_.planet_seed = session_->world().seed().value;
         scene_.grid_lines = settings_.get_bool("interface.grid_lines") && game_camera_.height_km < 1500;
         scene_.highlight = screen_ == Screen::Game ? (selected_ != planet::kNoCell ? selected_ : hover_) : planet::kNoCell;
@@ -162,19 +163,26 @@ void Interface::update_scene(const UiInput& in, float w, float h) {
     scene_.planet_seed = kShowcaseSeed;
     scene_.globe = true;
 
-    view::GlobeCamera menu;
-    menu.limit_tilt = false;
-    const double drift = reduced ? 0 : menu_seconds_;
-    // the Earth turns under a camera fixed against the stars; the camera keeps a little behind the
-    // terminator's evening side, so the Sun rises over the limb now and then
-    // (most of the time the day side, the terminator in view; now and then round to the evening side,
-    // where the Sun sets behind the limb)
-    menu.lng = view::lng_of(scene_.sun) + 1.35 + 0.75 * std::sin(drift / 23.0);
-    menu.lat = 0.25 + std::sin(drift / 53.0) * 0.25;
-    menu.height_km = 12500;
-    menu.tilt = 0.38 + std::sin(drift / 29.0) * 0.12;
-    menu.heading = -0.9 + std::sin(drift / 41.0) * 0.3;
-    menu.clamp_now();
+    // The camera keeps still against the Sun and the stars while the Earth turns beneath it, and swings
+    // slowly round: most of the time over the day side with the terminator in view, and every couple of
+    // minutes round to the night side, where the Sun comes over the edge of the planet, passes behind
+    // it, and comes out again as the camera swings back.
+    const V3 sun = scene_.sun;
+    const V3 pole{0, 0, 1};
+    const V3 east = view::normalise(view::cross(pole, sun)); // across the Sun's direction
+    const V3 north = view::cross(sun, east);
+    const double swing = reduced ? 1.0 : 1.30 + 1.42 * std::sin(2 * view::kPi * menu_seconds_ / 150.0);
+    const double dist = 1 + 12500 / view::kEarthRadiusKm;
+    const double above = 0.30; // radians above the plane of the Sun's apparent path
+    const V3 eye_dir = view::normalise((sun * std::cos(swing) + east * std::sin(swing)) * std::cos(above) + north * std::sin(above));
+    view::FreeView menu;
+    menu.eye = eye_dir * dist;
+    // the Earth to the right of the screen, clear of the menu's buttons
+    const V3 right = view::normalise(view::cross(-eye_dir, north));
+    menu.target = right * -0.55;
+    menu.up = north;
+    scene_.sky_turn = view::lng_of(sun); // the stars turn with the Sun, as seen from the turning Earth
+    scene_.free = menu;
 
     if (intro_ms_ >= 0) {
         intro_ms_ += in.real_ms;
@@ -182,35 +190,32 @@ void Interface::update_scene(const UiInput& in, float w, float h) {
         if (intro_ms_ >= end) intro_ms_ = -1;
     }
     if (intro_ms_ >= 0 && !reduced) {
-        // turning out of the dark, slowing into place; then easing into the menu's view
+        // turning out of the dark, slowing into place over the point beneath the menu's camera; then
+        // easing into the menu's view
         view::GlobeCamera open;
         open.limit_tilt = false;
         const double spin = std::pow(1 - ramp(intro_ms_, 0, kGearIn1), 2.0);
-        open.lng = menu.lng + 2.6 * spin;
-        open.lat = 0.30;
+        open.lat = view::lat_of(eye_dir);
+        open.lng = view::lng_of(eye_dir) + 2.6 * spin;
         open.height_km = opening_height_km(open, w, h) + 30000 * spin;
-        open.tilt = 0;
-        open.heading = 0;
         open.clamp_now();
+        scene_.camera = open; // (the gear is fitted to this)
+        const view::Frame o = open.frame(w, h);
         const double k = ramp(intro_ms_, kHold, kOut1);
-        view::GlobeCamera c = open;
-        c.lat = open.lat + (menu.lat - open.lat) * k;
-        double dl = menu.lng - open.lng;
-        while (dl > view::kPi) dl -= 2 * view::kPi;
-        while (dl < -view::kPi) dl += 2 * view::kPi;
-        c.lng = open.lng + dl * k;
-        c.height_km = std::exp(std::log(open.height_km) + (std::log(menu.height_km) - std::log(open.height_km)) * k);
-        c.tilt = menu.tilt * k;
-        c.heading = menu.heading * k;
-        scene_.camera = c;
+        const double d0 = view::length(o.eye), d1 = view::length(menu.eye);
+        const V3 dir = view::normalise(o.eye * (1 - k) + menu.eye * k);
+        view::FreeView c;
+        c.eye = dir * (d0 + (d1 - d0) * k);
+        c.target = (o.eye + o.forward * d0) * (1 - k) + menu.target * k;
+        c.up = view::normalise(o.up * (1 - k) + menu.up * k);
+        scene_.free = c;
         scene_.fade = ramp(intro_ms_, 0, kIntroFadeIn);
         // in the opening the Sun lights the face turned to us
         if (k < 1) {
-            const V3 lit = view::unit_from(c.lat + 0.3, c.lng - 0.6);
+            const V3 lit = view::normalise(o.eye + o.up * 0.6 - o.right * 0.9);
             scene_.sun = view::normalise(lit * (1 - k) + scene_.sun * k);
         }
     } else {
-        scene_.camera = menu;
         scene_.fade = intro_ms_ >= 0 ? ramp(intro_ms_, 0, kReducedEnd / 2) : 1.0f;
     }
     if (screen_ == Screen::Settings) scene_.fade *= 0.55f;
@@ -220,14 +225,16 @@ void Interface::draw_opening(float w, float h, DrawList& out) {
     if (intro_ms_ < 0) return;
     const bool reduced = settings_.get_bool("accessibility.reduced_motion");
     float cx, cy, r;
-    view::GlobeCamera c = scene_.camera;
-    if (!reduced) {
+    if (reduced) {
+        globe_disc(scene_.frame(w, h), cx, cy, r);
+    } else {
         // the gear is fitted round the Earth as it is at the hold, so it doesn't swim as the camera moves
+        view::GlobeCamera c = scene_.camera;
         c.tilt = 0;
         c.heading = 0;
         c.height_km = opening_height_km(c, w, h);
+        globe_disc(c.frame(w, h), cx, cy, r);
     }
-    globe_disc(c, w, h, cx, cy, r);
     float alpha, turn, scale;
     if (reduced) {
         alpha = ramp(intro_ms_, 0, 600) * (1 - ramp(intro_ms_, kReducedEnd - 900, kReducedEnd));

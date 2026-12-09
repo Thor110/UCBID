@@ -1,4 +1,5 @@
 #include "view/camera.hpp"
+#include "view/scene.hpp"
 
 #include <algorithm>
 
@@ -180,6 +181,19 @@ void GlobeCamera::clamp() {
     tilt = clampd(tilt, 0, std::max(0.0, max_tilt));
     while (heading > kPi) heading -= 2 * kPi;
     while (heading < -kPi) heading += 2 * kPi;
+}
+
+Frame look_at(const FreeView& v, double width, double height) {
+    Frame f;
+    f.eye = v.eye;
+    f.forward = normalise(v.target - v.eye);
+    f.right = normalise(cross(f.forward, v.up));
+    f.up = cross(f.right, f.forward);
+    f.width = width;
+    f.height = height;
+    f.focal = (height / 2) / std::tan(v.fov / 2);
+    f.near = std::max(length(v.eye) - 1, 1e-4) * 1e-3;
+    return f;
 }
 
 } // namespace ucbid::view
