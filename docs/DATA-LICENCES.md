@@ -2,7 +2,7 @@
 
 *Every outside source the game uses or plans to use, its licence, and whether that licence lets it
 ship in a commercial release beside AGPL v3 code. Nothing goes into the Earth anchor until its row
-here says* **cleared**. *See DESIGN.md §10.1 and §18.*
+here says* **cleared**. *See DESIGN.md §10.1 and §19.*
 
 **The rule** (Edward, 9 December 2026): everything compatible with AGPL wherever possible, and the
 game releasable as a real product.
@@ -36,6 +36,9 @@ game releasable as a real product.
 | GEM Global Active Faults | active faults | CC BY-SA 4.0 | likely | share-alike: the derived fault layer is CC BY-SA; cite Styron & Pagani (2020) |
 | IHFC Global Heat Flow Database, release 2024 | heat flow | CC BY 4.0 | likely | DOI 10.5880/fidgeo.2024.014 |
 | WHYMAP | groundwater, aquifers | not found | to verify | |
+| NASA Blue Marble (Next Generation) | the Earth by day: reference and fallback for the menu and globe | NASA imagery, public domain | likely | credit requested |
+| NASA Black Marble | the Earth at night: reference only | NASA imagery, public domain | likely | credit requested |
+| NASA SVS CGI Moon Kit | the Moon | public domain | likely | already used by Potentia's `Pages/space` |
 | USGS MRDS | mineral deposits | US Government work, public domain | likely | coverage is strongest in the United States; the rest is generated (DESIGN §10.2) |
 | GHSL (EU JRC) | population | CC BY 4.0 | likely | |
 | WorldPop | population | CC BY 4.0 | likely | |

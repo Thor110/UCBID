@@ -54,7 +54,7 @@ thought can be reviewed and walked back. The design itself is [DESIGN.md](DESIGN
 | 2.11 | Difficulty found by playing: work out whether each ending is possible from each site, and roughly how well the player must play; gauge it along the way | Edward and Claude, 9 Dec 2026 | designed (§6.1): scripted strategies on the headless simulation; results kept out of the game |
 | 2.8 | The difficulty picked by the player in the opening debate, during the tutorial | Edward, 9 Dec 2026 | designed (§6.1) |
 | 2.9 | Easy as the default: the game is very difficult but not impossible | Edward, 9 Dec 2026 | designed (§6.1) |
-| 2.10 | Every starting point and intersection checked against the expected values | Edward, 9 Dec 2026 | finding (§8.5); a test in the roadmap (DESIGN §19) |
+| 2.10 | Every starting point and intersection checked against the expected values | Edward, 9 Dec 2026 | finding (§8.5); a test in the roadmap (DESIGN §20) |
 
 ## 3. The planet
 
@@ -92,6 +92,10 @@ thought can be reviewed and walked back. The design itself is [DESIGN.md](DESIGN
 | 4.21 | Time controls: pause, real time, ×2 up to ×1,000 | Edward, 9 Dec 2026 | designed (§17.1), with longer scales beyond for the horizon |
 | 4.22 | Views, including the known resources under the Earth, assisting proposals for mines and more | Edward, 9 Dec 2026 | designed (§9.6) |
 | 4.23 | The grid's stations as the junctions of the rail between their intersections, with free space around them | Edward, 9 Dec 2026 | designed (§15.1) |
+| 4.24 | Jump forward by increments (100,000 years, 1 million years, or any amount), as well as the speed controls | Edward, 9 Dec 2026 | designed (§17.2) |
+| 4.25 | All the settings a finished game needs: key controls, graphics settings, resolution detected on the first start | Edward, 9 Dec 2026 | designed (§18) |
+| 4.26 | The main menu: the fully built Earth turning round the Sun, day and night, the Sun in view every few turns, night lights, the grid visible from space | Edward, 9 Dec 2026 | designed (§18.4) |
+| 4.27 | The menu's Earth from the player's own latest save, Moon and all, or not | Claude, 9 Dec 2026 | designed (§18.4), as an option |
 | 4.14 | The best strategy, the speedrun: move people from the coastal cities to high ground in the first centuries | Edward, 9 Dec 2026 | designed (§11.10) |
 | 4.15 | No wild science fiction; fusion allowed, as it is becoming real | Edward, 9 Dec 2026 | designed (§11.8) |
 | 4.11 | Brutalist, with futurism; warm where people live, cold where machines work | Edward; the moodboard | designed (§14) |
@@ -155,8 +159,8 @@ thought can be reviewed and walked back. The design itself is [DESIGN.md](DESIGN
 | --- | --- | --- | --- |
 | 7.1 | C++20 and SDL3 | Edward, 9 Dec 2026 | designed (§16.1) |
 | 7.2 | A state space of its own; Sieve optional, perhaps later for packing | Edward, 9 Dec 2026; Potentia's standing rule | designed (§16.5) |
-| 7.3 | Every licence compatible with AGPL; releasable as a real product | Edward, 9 Dec 2026 | designed (§18, DATA-LICENCES.md) |
-| 7.4 | No outside contributors: Edward and Claude only; store SDKs worked out later | Edward, 9 Dec 2026 | designed (§18) |
+| 7.3 | Every licence compatible with AGPL; releasable as a real product | Edward, 9 Dec 2026 | designed (§19, DATA-LICENCES.md) |
+| 7.4 | No outside contributors: Edward and Claude only; store SDKs worked out later | Edward, 9 Dec 2026 | designed (§19) |
 | 7.5 | Deliveries as a single .zip to extract over the repository's root; Claude never pushes | Edward, 9 Dec 2026 | standing practice |
 
 ---

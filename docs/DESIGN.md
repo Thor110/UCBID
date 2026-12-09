@@ -4,7 +4,7 @@
 the player, as Earth's planning AI, turns a unified Earth into one underground civilisation, and
 puts every planned work to the committees of Earth before it is built.*
 
-**Concept by Edward James Gordon.** Draft 8, 9 December 2026. C++20 and SDL3, the same foundation
+**Concept by Edward James Gordon.** Draft 9, 9 December 2026. C++20 and SDL3, the same foundation
 as the Potentia projects. A state space of its own, complete in itself; Sieve is an optional
 attachment, never a dependency (§16.5).
 
@@ -35,11 +35,12 @@ plan with measured numbers.
 15. [The far end-game: the OLAP exit vectors](#15-the-far-end-game-the-olap-exit-vectors)
 16. [Technical architecture](#16-technical-architecture)
 17. [Time and the long horizon](#17-time-and-the-long-horizon)
-18. [Releasing it as a real product](#18-releasing-it-as-a-real-product)
-19. [Roadmap](#19-roadmap)
-20. [Decisions so far](#20-decisions-so-far)
-21. [Open questions](#21-open-questions)
-22. [Prior art](#22-prior-art)
+18. [Menus, settings and controls](#18-menus-settings-and-controls)
+19. [Releasing it as a real product](#19-releasing-it-as-a-real-product)
+20. [Roadmap](#20-roadmap)
+21. [Decisions so far](#21-decisions-so-far)
+22. [Open questions](#22-open-questions)
+23. [Prior art](#23-prior-art)
 
 ---
 
@@ -287,7 +288,7 @@ there are no other crossings. All 13 land stations are on land in Natural Earth 
 | tri | 64.388° N, 153.962° W | United States / Alaska | ~330 km | permafrost, active faults |
 | tri | 6.140° N, 26.252° E | Central African Republic / Haut-Mbomou | ~1,800 km | **Hard.** The Congo craton; the furthest from the sea |
 
-These are the expected values: the game's own grid code must reproduce them exactly, as a test (§19).
+These are the expected values: the game's own grid code must reproduce them exactly, as a test (§20).
 
 ### 6.2 The tutorial, step by step
 
@@ -1170,6 +1171,20 @@ So a game moves at real time while the First Centre is dug and people are moved 
 scale through the centuries of building, and at Epoch scale across the hundreds of millions of years
 after, stopping whenever something needs the player.
 
+### 17.2 Jumping forward
+
+Beside the speed controls, the player can **jump forward** by a set amount (Edward, 9 December 2026):
+1, 10, 100 or 1,000 years, 10,000, 100,000, 1 million, 10 million or 100 million years, or any amount
+typed in.
+
+- A jump runs the same simulation, at the coarsest scale that suits the length of the jump (§17.1), so
+  a jump gives exactly the same result as stepping through the same time; it is recorded in the
+  decision log like any other choice, and replays the same.
+- **It stops early** for anything that needs the player: a committee's verdict, a warning, an
+  extinction-class event, a General Meeting. The player chooses which kinds stop it (everything, or
+  only the critical), so long jumps can be made once the standing orders and programmes are set.
+- A jump shows its progress, and can be cancelled, keeping the time already run.
+
 In **epoch** mode the simulation steps only at the planet and region levels, with maintenance,
 renewal and population folded into averages, and it stops for events and decisions. Over the horizon
 the Sun brightens on its real curve, the surface and the oceans warm, and the heat sinks shrink
@@ -1183,7 +1198,89 @@ Ways to play:
 - **Sandbox**: any planet, any settings, no threats unless chosen.
 - **Scenarios**: an impact in 40 years; a supervolcano now; a planet with half its legacy stock.
 
-## 18. Releasing it as a real product
+## 18. Menus, settings and controls
+
+Everything a finished game needs (Edward, 9 December 2026). All settings are kept in a plain text
+file in the player's own settings folder (SDL's preference path), readable and editable by hand.
+
+### 18.1 The first start
+
+On the first start the game sets itself up, and every choice can be changed later:
+
+- **the display**: the screen it opens on, its native resolution and refresh rate, detected (SDL3's
+  display modes), and **borderless full screen** at that resolution;
+- **the interface scale**, from the screen's pixel density (SDL3's content scale), so text is readable
+  on a laptop and on a large monitor alike;
+- **the graphics quality**, chosen by a short test of the graphics card (a few seconds of the main
+  menu's Earth), from the presets below;
+- **the language**, from the system's.
+
+### 18.2 Settings
+
+| Group | Settings |
+| --- | --- |
+| **Display** | screen; window mode (windowed, borderless, full screen); resolution; refresh rate; vertical sync; frame limit (in the game, and a lower one in the menus); render scale; brightness |
+| **Graphics** | a preset (low, medium, high, ultra, custom), and each part of it: texture detail, level of detail and draw distance, shadows, ambient occlusion, anti-aliasing, the atmosphere and clouds, the number of people shown close up, the night lights and glow |
+| **Interface** | interface scale; text size; colour-blind palettes (§14); tooltips; units (metric, with imperial as an option); date format; the proposal card's level of detail (§8.3) |
+| **Audio** | master, music, ambience, effects and voices; output device; mute when the window is not in front |
+| **Controls** | every key and mouse button rebindable; camera speed, zoom speed, edge scrolling, inverted axes; a reset to defaults |
+| **Gameplay** | autosave interval and how many to keep; what pauses the game (§17.1) and what stops a jump (§17.2); tutorial hints; the confirmation of costly orders |
+| **Accessibility** | reduced motion (the menu's Earth turns more slowly, no camera shake), larger text, high contrast, subtitles for every voice |
+
+New-game settings (the horizon, §5; the planet and its seed; dismissal ending the game) are chosen
+when a game starts, and the difficulty in its opening debate (§6.1).
+
+### 18.3 Controls
+
+Defaults, all rebindable:
+
+| Action | Default |
+| --- | --- |
+| Pause / resume | Space |
+| Slower / faster | `-` / `=` (or `,` / `.`) |
+| A speed directly (×1 … ×1,000) | 1 to 8 |
+| Jump forward (§17.2) | J |
+| Move the camera | W A S D or the arrow keys; or drag |
+| Turn / tilt the camera | Q / E; middle mouse button and drag |
+| Zoom | mouse wheel; R / F |
+| Back out to the globe | Home |
+| Views (§9.6) | V for the list; F1 to F11 for each view |
+| Cut-away | C |
+| Proposals and committees | P |
+| The orbit ledger and the scoreboard so far | L |
+| The decision log | O |
+| Quick save / quick load | F5 / F9 |
+| Screenshot | F12 |
+| The menu | Esc |
+
+### 18.4 The main menu
+
+**The background is the Earth itself, fully built up** (Edward, 9 December 2026): turning in space,
+its day and night passing in a few tens of seconds, while the camera drifts slowly round it so that
+every few turns the Sun comes into view over the edge of the planet, and then falls behind it again.
+
+- **By day**, the ground as it is, with the surface given back to nature: more forest and grassland,
+  the old cities faded.
+- **By night**, the lights. Not today's map of city lights, but the lights of the new world: the great
+  centres glowing at the grid's 26 junctions, and between them the **nine rings traced in light** by
+  the surface works along them (the stations, the shafts and the entrances every few kilometres),
+  so that **the grid is visible from space**. It is honest, too: a buried tunnel can't be seen from
+  orbit, but a line of lit surface works along it, every few kilometres for tens of thousands of
+  kilometres, could be, as roads and cities are now.
+- **The Moon** passes now and then, if it is still with us.
+- **Whose Earth**: by default, an Earth built up from a fixed showcase seed; once the player has a
+  saved game, optionally their own most recent Earth, as far as it has come, so the menu shows the
+  player's own world, Moon and all, or not.
+- The day and night are sped up, but true to the Earth's tilt and season, and the Sun's place in the
+  sky follows the Earth's orbit.
+- In the menus the frame rate is limited (§18.2), so the menu doesn't make the graphics card run hot,
+  and with reduced motion the Earth turns slowly and the camera holds still.
+
+The day and night surfaces are generated from the Earth anchor (§10.1: elevation, land cover, ice,
+the built works), so they match the game's own Earth. NASA's Blue Marble and Black Marble images
+(public domain) are the reference they are checked against, and a fallback.
+
+## 19. Releasing it as a real product
 
 - **The code is AGPL v3**, as Potentia's is. Selling AGPL software is allowed; buyers are entitled to
   the source.
@@ -1202,13 +1299,15 @@ Ways to play:
 - **Credits** in the game for every dataset and library, as their licences require.
 - **The name**: UCBID is a codename; the released title needs a trademark search.
 
-## 19. Roadmap
+## 20. Roadmap
 
 Each step finished before the next, unless said.
 
 1. **This document**, discussed and settled.
-2. **Skeleton**: CMake, SDL3 window, the module layout, CI on three platforms, the determinism test.
-3. **The globe**: the hexagonal grid, integer addressing, a 3D globe with zoom.
+2. **Skeleton**: CMake, SDL3 window, the module layout, CI on three platforms, the determinism test;
+   the settings file, the first-start detection, rebindable controls and the settings screens (§18).
+3. **The globe**: the hexagonal grid, integer addressing, a 3D globe with zoom, the day and night
+   sides, and the main menu's Earth (§18.4).
 4. **The baker, first data**: elevation, sea-floor depth, and the borders (continents, countries,
    first-level regions), into the first anchor; sectors grouped inside regions.
 5. **Geological columns**: crust, rock types, heat flow; generated detail from seeds; the cut-away;
@@ -1228,7 +1327,7 @@ Each step finished before the next, unless said.
 15. **Random planets**: the same pipeline, without an anchor.
 16. **The OLAP end-game**: flywheels, alignment, accelerators, the orbit, the Founder's papers.
 
-## 20. Decisions so far
+## 21. Decisions so far
 
 - **Clicking, with the story around it** (Edward, 9 December 2026): the player builds by clicking;
   in the story, the AI puts its planned work to the committees, which aim to work together but are
@@ -1332,12 +1431,18 @@ Each step finished before the next, unless said.
   for the rail between their intersections, with space around them for everything else (§15.1).
 - **Views** (Edward, 9 December 2026): different views, including the known resources under the
   Earth, to assist proposals for mines and more (§9.6).
+- **Jumping forward** (Edward, 9 December 2026): jumps of any length, as well as the speed
+  controls (§17.2).
+- **Settings and controls** (Edward, 9 December 2026): all the settings a finished game needs, key
+  controls, graphics settings, and the resolution detected on the first start (§18).
+- **The main menu** (Edward, 9 December 2026): the fully built Earth turning, day and night, the Sun
+  coming into view every few turns, the grid visible from space (§18.4).
 - **Keeping track** (Edward, 9 December 2026): much of this may stay an idea and never be built, so
   every idea is kept in [IDEAS.md](IDEAS.md) with its status.
 - **Contributors and stores** (Edward, 9 December 2026): no one else contributes, just Edward and
   Claude; store SDKs worked out later.
 
-## 21. Open questions
+## 22. Open questions
 
 1. **The strategies that rate the difficulty** (§6.1): which scripted strategies, and what measure of
    "how well one plays".
@@ -1347,12 +1452,12 @@ Each step finished before the next, unless said.
 4. **The dividend between regions**: should evening it out be a goal in itself?
 5. **Multiplayer**: one AI, or several AIs (players) serving different committees on one planet,
    later?
-6. **Store integration**: a separate program, or a linking exception (§18), later.
+6. **Store integration**: a separate program, or a linking exception (§19), later.
 7. **The title**.
 8. **The steps between scales** (§17.1): the exact speeds, and when the game offers to move up or down
    a scale.
 
-## 22. Prior art
+## 23. Prior art
 
 No existing game was found that combines all of these: playing as an AI that puts its plans to Earth's
 committees, a whole Earth made into one underground civilisation, a shareholder commons in place of
