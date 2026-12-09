@@ -1,0 +1,25 @@
+# UCBID
+
+*Underground Civilisation Builder Idea (codename).*
+
+A planet-scale simulation and builder set after the fall of capitalism, on a unified Earth run as one
+company in which every human being holds a single, non-transferable share from birth. You play
+Earth's planning AI: you draft the great work of moving civilisation underground and under the sea
+(maglev lines around the planet, undersea tunnels, homes, farms, laboratories and refuges), and you
+put every planned work to the committees of Earth before it is built.
+
+Earth at full size from real-world data, or any planet from a seed. Everything procedural, everything
+deterministic, every decision recorded and replayable.
+
+It begins with the First Centre, a pit ten kilometres across, and ends when the Sun has made the
+surface uninhabitable: the score is the share of humanity you saved. At the far end of the research
+tree lie the exit vectors of the OLAP Initiative, the idea the game grew from.
+
+**Concept by Edward James Gordon.** C++20 and SDL3.
+
+## Status
+
+Design stage.
+
+- **[docs/DESIGN.md](docs/DESIGN.md)**: the design document.
+- **[docs/DATA-LICENCES.md](docs/DATA-LICENCES.md)**: every dataset and library, and its licence.
