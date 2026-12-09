@@ -25,6 +25,7 @@
 #include <array>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace ucbid::gen {
@@ -105,8 +106,9 @@ PitSettings settings_of(const civic::PitDraft& draft);
 civic::PitFacts pit_facts(const Column& column, const civic::PitDraft& draft);
 
 // The First Centre: where (§6.1: Easy, the default, Kymenlaakso in southern Finland, at the OLAP grid's
-// first quad station), the column beneath and the pit's design. The site is fixed by its block cell
-// (resolution 9), so no floating point decides it.
+// first quad station; since step 9, wherever the opening debate chose, civic/sites.hpp), the column
+// beneath and the pit's design. The site is fixed by its block cell (resolution 9), so no floating point
+// decides it.
 inline constexpr const char* kFirstCentreCell = "8911262eda7ffff"; // 60.876° N, 26.416° E
 struct FirstCentre {
     planet::CellId cell = planet::kNoCell; // the block at the pit's centre
@@ -114,7 +116,8 @@ struct FirstCentre {
     Column column;
     PitDesign design;
 };
+// `cell`: the site's block (civic::SiteInfo::cell); Kymenlaakso's unless another site was chosen.
 std::optional<FirstCentre> first_centre(const Geology& geology, const planet::Grid& grid,
-                                        const PitSettings& settings = {});
+                                        const PitSettings& settings = {}, std::string_view cell = kFirstCentreCell);
 
 } // namespace ucbid::gen

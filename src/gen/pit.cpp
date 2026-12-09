@@ -298,8 +298,9 @@ civic::PitFacts pit_facts(const Column& column, const civic::PitDraft& draft) {
     return f;
 }
 
-std::optional<FirstCentre> first_centre(const Geology& geology, const planet::Grid& grid, const PitSettings& settings) {
-    const auto cell = grid.parse(kFirstCentreCell);
+std::optional<FirstCentre> first_centre(const Geology& geology, const planet::Grid& grid, const PitSettings& settings,
+                                        std::string_view cell_text) {
+    const auto cell = grid.parse(std::string(cell_text));
     if (!cell) return std::nullopt;
     const auto index = geology.earth().index_of(*cell);
     if (!index) return std::nullopt;

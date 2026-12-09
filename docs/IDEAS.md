@@ -30,7 +30,7 @@ the roadmap step that built it).
 | 1.1 | Earth after the fall of capitalism, run as a company; every human a shareholder, one non-transferable share from birth | Edward, 9 Dec 2026 | designed (DESIGN §3) |
 | 1.2 | The player is an AI, in dialogue with the industry committees of Earth | Edward, 9 Dec 2026 | designed (§7) |
 | 1.3 | Building by clicking; in the story, every planned work put to the committees | Edward, 9 Dec 2026 | designed (§7, §8); **built** in part (step 7, 9 Dec 2026: the First Centre's pit drafted in its panel and put to the committees; `src/civic`) |
-| 1.4 | Committees aim to work together, but split into teams with their own assessments and suggestions | Edward, 9 Dec 2026 | designed (§8.2); **built** in part (step 7, 9 Dec 2026: Excavation & Geology and Materials & Recycling, and since step 8 Energy & Heat, two teams each, with doctrines, estimates by knowledge, counter-proposals and standing that follows their accuracy) |
+| 1.4 | Committees aim to work together, but split into teams with their own assessments and suggestions | Edward, 9 Dec 2026 | designed (§8.2); **built** in part (step 7, 9 Dec 2026: Excavation & Geology and Materials & Recycling, since step 8 Energy & Heat, and since step 9 Transport, Habitat, Water & Atmosphere and Ecology, two teams each, with doctrines, estimates by knowledge, counter-proposals and standing that follows their accuracy) |
 | 1.5 | The General Meeting of all shareholders; trust; dismissal of the AI | Claude, 9 Dec 2026 | designed (§3, §5, §7) |
 | 1.6 | The legacy surplus: the spoils of the capitalist era as starting stock | Edward, 9 Dec 2026 | designed (§11.3); **built** in part (step 8, 9 Dec 2026: every region's old stock of ten materials, by its population, and the legacy grid with its uranium; works draw their bills from it after the yard; `src/civic/works`, `src/sim`) |
 | 1.7 | "Treat the planet as a spaceship, not a litter bin"; a recycling centre on every street | *The OLAP Initiative*, p.2 | designed (§3, §12.1); **built** in part (step 8, 9 Dec 2026: the First Centre's recycling centre, returning the camp's metals, glass and polymers to the yard) |
@@ -48,15 +48,15 @@ the roadmap step that built it).
 
 | # | Idea | Source | Status |
 | --- | --- | --- | --- |
-| 2.1 | The First Centre: a circular pit about 5 km in radius, as the tutorial | Edward, 9 Dec 2026 | designed (§6); **built** in part (step 6, 9 Dec 2026: the pit cut from the site's column in benches, dug at a stand-in pace, drawn on the globe and in the cut-away, G to go there; the tutorial is step 9) |
-| 2.2 | The spoil as the first lesson; the city's concrete made from its own hole; benches become terraces | Claude, 9 Dec 2026 | designed (§6.2); **built** in part (step 6, 9 Dec 2026: the spoil by what each rock becomes, aggregate for concrete first, and the heap it swells into beside the pit; the terraces come with the tutorial) |
-| 2.3 | The First Centre always at a land-based intersection of the OLAP grid | Edward, 9 Dec 2026 | designed (§6.1) |
-| 2.4 | A fixed default site, with the choice to randomise it | Edward, 9 Dec 2026 | designed (§6.1); the default **built** (step 6: Kymenlaakso, fixed by its block cell) |
+| 2.1 | The First Centre: a circular pit about 5 km in radius, as the tutorial | Edward, 9 Dec 2026 | designed (§6); **built** in part (step 6, 9 Dec 2026: the pit cut from the site's column in benches, dug at a stand-in pace, drawn on the globe and in the cut-away, G to go there; since step 9 the tutorial, end to end, in its own panel on T) |
+| 2.2 | The spoil as the first lesson; the city's concrete made from its own hole; benches become terraces | Claude, 9 Dec 2026 | designed (§6.2); **built** in part (step 6, 9 Dec 2026: the spoil by what each rock becomes, aggregate for concrete first, and the heap it swells into beside the pit; since step 9 the placing of what cannot be used, and the benches fitted out as terraces, a level for every 100 m) |
+| 2.3 | The First Centre always at a land-based intersection of the OLAP grid | Edward, 9 Dec 2026 | designed (§6.1); **built** (step 9, 9 Dec 2026: the thirteen land stations, each with its figures; `src/civic/sites`) |
+| 2.4 | A fixed default site, with the choice to randomise it | Edward, 9 Dec 2026 | designed (§6.1); **built** (step 6: the default, Kymenlaakso, fixed by its block cell; step 9: any other land station, or the committees' random choice) |
 | 2.5 | Southern Finland (near Kouvola) as the default | Claude, 9 Dec 2026 | revised by 2.6 |
-| 2.6 | Start in Africa; Africa hard, Finland easy; the site decided by the committees of the world | Edward, 9 Dec 2026 | designed (§6.1): Finland easy, Bloemfontein normal, the Central African Republic hard, Mauritania (the Sahara) very hard |
+| 2.6 | Start in Africa; Africa hard, Finland easy; the site decided by the committees of the world | Edward, 9 Dec 2026 | designed (§6.1): Finland easy, Bloemfontein normal, the Central African Republic hard, Mauritania (the Sahara) very hard; **built** (step 9, 9 Dec 2026: the opening debate, the teams arguing from each site's figures) |
 | 2.7 | Difficulty measured from the site's data, not scripted | Claude, 9 Dec 2026 | revised by 2.11 |
 | 2.11 | Difficulty found by playing: work out whether each ending is possible from each site, and roughly how well the player must play; gauge it along the way | Edward and Claude, 9 Dec 2026 | designed (§6.1): scripted strategies on the headless simulation; results kept out of the game |
-| 2.8 | The difficulty picked by the player in the opening debate, during the tutorial | Edward, 9 Dec 2026 | designed (§6.1) |
+| 2.8 | The difficulty picked by the player in the opening debate, during the tutorial | Edward, 9 Dec 2026 | designed (§6.1); **built** (step 9, 9 Dec 2026: Easy, Normal, Hard and Very hard as the debate's buttons, logged before anything else) |
 | 2.9 | Easy as the default: the game is very difficult but not impossible | Edward, 9 Dec 2026 | designed (§6.1) |
 | 2.10 | Every starting point and intersection checked against the expected values | Edward, 9 Dec 2026 | finding (§8.5); a test in the roadmap (DESIGN §20) |
 
@@ -82,7 +82,7 @@ the roadmap step that built it).
 | 4.4 | Scarcity everywhere: recycling, mining, legacy stock | Edward, 9 Dec 2026 | designed (§11.3); **built** in part (step 8, 9 Dec 2026: recycling and the legacy stock, with any shortfall counted; mining to come) |
 | 4.5 | Heat dumped into the deep oceans while there are any | Edward, 9 Dec 2026 | designed (§2, §11.5); **built** in part (step 8, 9 Dec 2026: sea loops of 2 GW each to the deep ocean, and what cannot leave warming the rock round the works) |
 | 4.6 | Everything procedural: people, maglev track, tunnels, housing | Edward, 9 Dec 2026 | designed (§13) |
-| 4.7 | The compost printer: household jars of organic waste turned into compost | *OLAP Recycling Facility* | designed (§11.4); **built** in part (step 8, 9 Dec 2026: the camp's jars, each tonne mixed with a tonne of the pit's topsoil, 20,000 t a year a printer) |
+| 4.7 | The compost printer: household jars of organic waste turned into compost | *OLAP Recycling Facility* | designed (§11.4); **built** in part (step 8, 9 Dec 2026: the camp's jars, each tonne mixed with a tonne of the pit's topsoil, 20,000 t a year a printer; since step 9 the terraces' farms build their soil with it, 50 kg a person a year) |
 | 4.8 | The moodboard's 59 facilities as the build menu | *The OLAP Initiative Moodboard*, pp.1–2 | designed (§12.1) |
 | 4.9 | People lost to weather and tides; whole cities wiped away | Edward, 9 Dec 2026 | designed (§11.9) |
 | 4.10 | Head for high ground; relief cities that feed people towards work centres; everyone towards what they are best at | Edward, 9 Dec 2026 | designed (§11.10) |

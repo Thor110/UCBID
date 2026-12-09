@@ -1,4 +1,4 @@
-// civic: what the works are made of and what they take (DESIGN.md §11.2 to §11.5; roadmap step 8).
+// civic: what the works are made of and what they take (DESIGN.md §11.2 to §11.5; roadmap steps 8, 9).
 //
 // The catalogue the committees and the simulation share: the materials (§11.3: about fifteen kinds,
 // with the spoil's own), each with the legacy stock a person's share of the old cities holds; the works
@@ -28,6 +28,15 @@
 //     aluminium, 30 of glass, 40 of polymers. A recycling centre recovers 95% of the metals, 90% of the
 //     glass and 60% of the polymers; a compost printer takes 20,000 t of jars a year and mixes each
 //     tonne with a tonne of the pit's topsoil.
+//   - Since step 9, the tutorial's works (§6.2): a survey of the site and its aquifer (a year); a
+//     placing of the spoil (a year: then 3 billion t a year of waste and fill laid on the worked
+//     ground); terrace levels (two years each: the benches of 100 m of the pit's wall, with 10,000 t of
+//     compost for their farms' soil); waterworks (a year and a half, dearer where water is scarce); air
+//     plants (a year); roof stages (five years, four of them, each over a quarter of the pit's mouth and
+//     each closing a quarter of the heat the open pit lets out); and the first tunnel (three years,
+//     10 km from the pit's floor, 2.16 Mt of spoil). A sea loop's tunnel runs as far as the site is from
+//     the coast (civic/sites.hpp): its bill and spoil scale with it, and it takes a year and a year for
+//     every 10 km.
 #pragma once
 
 #include "core/time.hpp"
@@ -53,8 +62,13 @@ struct MaterialInfo {
 const MaterialInfo& material_info(Material m);
 inline usize index(Material m) { return static_cast<usize>(m); }
 
-// The works that can be put to the committees.
-enum class Work : u8 { Pit, GridTie, SeaLoop, Recycling, CompostPrinter, Count };
+// The works that can be put to the committees: the pit and what keeps it going (step 8), and the rest
+// of the tutorial's works (step 9, §6.2): the survey, the spoil's placing, the terraces, the waterworks
+// and air plants, the roof's stages and the first tunnel.
+enum class Work : u8 {
+    Pit, GridTie, SeaLoop, Recycling, CompostPrinter,
+    Survey, Placing, Terraces, Waterworks, AirPlant, Roof, Tunnel, Count
+};
 constexpr usize kWorks = static_cast<usize>(Work::Count);
 
 struct WorkInfo {
@@ -65,13 +79,25 @@ struct WorkInfo {
     GameSeconds build_time;
     i32 most;              // how many the First Centre can have
     std::array<bool, 12> committees; // by starting_committees() index: the ones it goes to
-    Tonnes bill;           // what it takes, drawn when the work begins
+    Tonnes bill;           // what it takes, drawn when the work begins (at Kymenlaakso: see work_bill)
     i64 spoil_t;           // rock it digs (a tunnel's), to the yard when it is done
 };
 const WorkInfo& work_info(Work w);
 // By id ("grid_tie"); Work::Count if there is none.
 Work work_by_id(std::string_view id);
-i64 bill_tonnes(Work w); // the bill, all of it
+i64 bill_tonnes(const Tonnes& bill); // the bill, all of it
+i64 bill_tonnes(Work w);
+
+// A work as it would be built at a site (civic/sites.hpp): the sea loop's tunnel is as long as the way
+// to the coast, its bill, spoil and time in proportion; the waterworks' bill grows as the water is
+// scarcer. The rest are the same everywhere.
+struct SiteInfo;
+struct WorkAtSite {
+    Tonnes bill{};
+    GameSeconds build_time = 0;
+    i64 spoil_t = 0;
+};
+WorkAtSite work_at(Work w, const SiteInfo& site);
 
 // The site's arithmetic (see above).
 constexpr i64 kDigWhPerTonne = 3000;
@@ -89,6 +115,23 @@ constexpr i64 kRockGJPerK = 22'000'000;
 constexpr i64 kRockLeakYears = 50;
 constexpr i64 kOceanPJPerK = 5'000'000'000;
 constexpr i64 kPrinterTonnesPerYear = 20'000;
+// The tutorial's works (step 9): each terrace level (the benches of 100 m of the pit's wall) and each
+// roofed quarter of the pit gives homes, workshops and farms for 25,000 people; each waterworks and each
+// air plant serves 100,000; an air plant takes 100 W a person served. The farms take 50 kg of compost a
+// person a year to build their soil. A placing lays 3 billion tonnes of fill and waste a year. The first
+// people move in 5,000 at a time, a month apart, while there is room for them and all that keeps them.
+constexpr i64 kHomesPerTerrace = 25'000;
+constexpr i64 kHomesPerRoof = 25'000;
+constexpr i32 kTerraceEveryM = 100;
+constexpr i64 kServedPerPlant = 100'000;
+constexpr i64 kAirWPerPerson = 100;
+constexpr i64 kCompostKgPerPerson = 50;
+constexpr i64 kPlacingTonnesPerYear = 3'000'000'000;
+constexpr i64 kArrivalParty = 5'000;
+constexpr GameSeconds kArrivalGap = 30 * kDay;
+constexpr i32 kRoofStages = 4;
+// The first population the tutorial asks the First Centre to sustain on its own loops (§6.2.9).
+constexpr i64 kFirstPopulation = 50'000;
 
 i64 dig_crew(i64 pace_tpy);  // the workers a pace takes
 i64 dig_power_w(i64 pace_tpy); // the power digging at a pace takes, its crew's included
@@ -113,6 +156,16 @@ struct SiteFigures {
     i64 uranium_t = 0;    // the legacy fuel left
     i64 yard_aggregate_t = 0;
     bool pit_open = false; // digging has begun: the pit's mouth is in rejection_w already
+    // since step 9
+    u8 site = 0;             // where the First Centre is (civic/sites.hpp)
+    bool surveyed = false;   // a survey is in service
+    i64 unplaced_t = 0;      // fill and waste in the yard
+    i32 placings = 0;        // in service, or open
+    i32 terraces = 0;        // in service
+    i32 terraces_open = 0;   // dug far enough for, and not yet fitted out
+    i32 roofs = 0;           // in service
+    i32 life = 0;            // waterworks and air plants in service or open
+    i64 residents = 0;
     bool operator==(const SiteFigures&) const = default;
 };
 

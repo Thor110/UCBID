@@ -56,6 +56,9 @@ void Interface::set_session(record::Session* session) {
     card_open_ = false;
     card_id_ = 0;
     flows_open_ = false;
+    tutorial_open_ = true;
+    site_shown_ = civic::kDefaultSite;
+    centre_tried_ = false; // the First Centre is where this game's site is
     pit_tonnes_ = -1;
     pit_shape_.reset();
 }
@@ -416,6 +419,7 @@ void Interface::game_actions(const UiInput& in, UiRequests& req) {
                 break;
             case Action::Proposals: card_open_ = !card_open_; break;
             case Action::Flows: flows_open_ = !flows_open_; break;
+            case Action::Tutorial: tutorial_open_ = !tutorial_open_; break;
             case Action::Menu:
                 if (cut_away_) {
                     cut_away_ = false;
@@ -542,8 +546,11 @@ void Interface::game_screen(const UiInput& in, float w, float h, DrawList& out, 
                          "Jumping " + format_duration(j->requested()) + "   Esc cancels", pal::kText, s);
     }
 
-    // events, newest first, on a panel down the right (where the proposal card goes, when it is open)
+    panels_.clear();
+    // the tutorial at the top right (step 9), and under it the events, newest first (where the proposal
+    // card goes, when it is open)
     float y = bar.h + g * 1.8f;
+    if (const float below = draw_tutorial(in, w, h, out); below > 0) y = below + g * 1.2f;
     if (!card_open_) {
     const float ew = g * 44;
     const float eh = g * (2.2f + 1.4f * static_cast<float>(std::max<usize>(recent_.size(), 1)));
@@ -570,8 +577,7 @@ void Interface::game_screen(const UiInput& in, float w, float h, DrawList& out, 
     }
 
     draw_centre_label(scene_.frame(w, h), out);
-    panels_.clear();
-    left_panel_ = draw_first_centre(in, w, h, out);
+    left_panel_ = debating() ? draw_site_debate(in, w, h, out) : draw_first_centre(in, w, h, out);
     if (const float right = draw_flows(in, left_panel_ > 0 ? left_panel_ + g * 0.6f : g, w, h, out); right > 0) left_panel_ = right;
     draw_globe_hud(in, w, h, out);
     draw_cut_away(in, w, h, out);
@@ -580,7 +586,7 @@ void Interface::game_screen(const UiInput& in, float w, float h, DrawList& out, 
     out.fill({0, h - g * 1.8f, w, g * 1.8f}, faded(pal::kPanel, 0.85f));
     out.text(g, h - g * 1.4f,
              "Space pause  0-9 speed  J jump  Drag turn  Wheel zoom  WASD move  Home globe  V views  "
-             "C cut-away  G First Centre  P proposals  B flows  F5 save  Esc menu",
+             "C cut-away  G First Centre  P proposals  B flows  T tutorial  F5 save  Esc menu",
              pal::kDim, s * 0.7f);
 
     if (jump_open_) {

@@ -32,6 +32,16 @@ bool Session::transfer(i32 from, i32 to, i64 people) {
     return true;
 }
 
+bool Session::choose_site(u8 site) {
+    if (!world_.choose_site(site)) return false;
+    Entry e;
+    e.time = world_.time();
+    e.verb = Verb::Site;
+    e.text = std::string(civic::site_info(site).id);
+    log_.entries.push_back(std::move(e));
+    return true;
+}
+
 u32 Session::propose(const civic::PitDraft& draft, const civic::PitFacts& facts) {
     const u32 id = world_.propose(draft, facts);
     if (!id) return 0;
@@ -147,6 +157,12 @@ std::optional<Session> Session::replay(const DecisionLog& log, std::string* erro
                 return fail("a proposal at " + std::to_string(e.time) + " cannot be read");
             if (s.propose(d, f) != static_cast<u32>(e.a))
                 return fail("a proposal at " + std::to_string(e.time) + " is not possible in this world");
+            break;
+        }
+        case Verb::Site: {
+            const u8 site = civic::site_by_id(e.text);
+            if (site >= civic::sites().size() || !s.choose_site(site))
+                return fail("the site chosen at " + std::to_string(e.time) + " is not possible in this world");
             break;
         }
         case Verb::Withdraw:

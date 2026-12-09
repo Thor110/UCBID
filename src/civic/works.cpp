@@ -1,6 +1,7 @@
 // civic: the materials, the works and the site's arithmetic (see works.hpp).
 #include "civic/works.hpp"
 
+#include "civic/sites.hpp"
 #include "core/fixed.hpp"
 
 namespace ucbid::civic {
@@ -35,38 +36,72 @@ constexpr Tonnes bill(std::initializer_list<std::pair<M, i64>> items) {
     return t;
 }
 
-// committees by starting_committees() index: 0 Excavation, 3 Energy & Heat, 6 Materials
-constexpr std::array<bool, 12> on(bool excavation, bool energy, bool materials) {
+// committees by starting_committees() index: 0 Excavation, 1 Transport, 2 Habitat, 3 Energy & Heat,
+// 4 Water & Atmosphere, 6 Materials, 9 Ecology & Surface
+constexpr std::array<bool, 12> on(std::initializer_list<int> committees) {
     std::array<bool, 12> c{};
-    c[0] = excavation;
-    c[3] = energy;
-    c[6] = materials;
+    for (int i : committees) c[static_cast<usize>(i)] = true;
     return c;
 }
 
 const std::array<WorkInfo, kWorks> kWorkList{{
-    {"pit", "the First Centre's pit", "pit", "the pit itself: its depth, its walls, its pace", 0, 1, on(true, true, true), {}, 0},
+    {"pit", "the First Centre's pit", "pit", "the pit itself: its depth, its walls, its pace", 0, 1, on({0, 3, 4, 6, 9}), {}, 0},
     {"grid_tie", "a tie into the legacy grid", "grid tie",
      "3 GW more from the old plants: a line and a substation from the legacy grid, fed by its fuel", 2 * kYear, 4,
-     on(false, true, true),
+     on({3, 6}),
      bill({{M::Steel, 30'000}, {M::Cement, 20'000}, {M::Aggregate, 150'000}, {M::RoadBase, 50'000}, {M::Copper, 2'000},
            {M::Aluminium, 10'000}, {M::Glass, 500}, {M::Polymers, 1'000}}),
      0},
     {"sea_loop", "a heat loop to the sea", "sea loop",
-     "2 GW of heat to the deep water: a 30 km tunnel to the coast, pipes and exchangers beyond the shallows", 4 * kYear, 3,
-     on(true, true, true),
+     "2 GW of heat to the deep water: a tunnel to the coast, pipes and exchangers beyond the shallows", 4 * kYear, 3,
+     on({0, 3, 6}),
      bill({{M::Steel, 60'000}, {M::Cement, 150'000}, {M::Aggregate, 900'000}, {M::Copper, 5'000}, {M::Polymers, 3'000}}),
      4'860'000},
     {"recycling", "a recycling centre", "recycling centre",
      "the street recycling centre of the OLAP Initiative: the camp's metals, glass and polymers back into stock", kYear, 1,
-     on(false, false, true),
+     on({6}),
      bill({{M::Steel, 5'000}, {M::Cement, 8'000}, {M::Aggregate, 50'000}, {M::Copper, 200}, {M::Aluminium, 300},
            {M::Glass, 200}, {M::Polymers, 500}, {M::RareEarths, 2}}),
      0},
     {"compost_printer", "a compost printer", "compost printer",
      "the jars of what is otherwise thrown away, mixed with the pit's topsoil into compost for the farms to come",
-     kYear / 2, 4, on(false, false, true),
+     kYear / 2, 4, on({6}),
      bill({{M::Steel, 200}, {M::Cement, 300}, {M::Aggregate, 2'000}, {M::Copper, 10}, {M::Polymers, 50}}), 0},
+    {"survey", "a survey of the site", "survey",
+     "boreholes, seismic lines and pumping tests across the site and its aquifer: the ground known, not guessed",
+     kYear, 1, on({0, 4}),
+     bill({{M::Steel, 500}, {M::Cement, 200}, {M::Copper, 20}, {M::Polymers, 100}}), 0},
+    {"placing", "a placing of the spoil", "placing",
+     "the fill and the waste laid as a landform on the worked-out ground, 3 billion tonnes a year, and grown over",
+     kYear, 1, on({0, 6, 9}),
+     bill({{M::Steel, 2'000}, {M::Aggregate, 20'000}, {M::RoadBase, 30'000}, {M::Polymers, 500}}), 0},
+    {"terraces", "a terrace level", "terraces",
+     "the benches of 100 m of the pit's wall made into terraces: homes, workshops and farms for 25,000, facing the open centre",
+     2 * kYear, 50, on({0, 2, 4}),
+     bill({{M::Steel, 40'000}, {M::Cement, 60'000}, {M::Aggregate, 400'000}, {M::Copper, 2'000}, {M::Aluminium, 3'000},
+           {M::Glass, 8'000}, {M::Polymers, 4'000}, {M::Compost, 10'000}}),
+     0},
+    {"waterworks", "waterworks", "waterworks",
+     "wells, treatment and the grey-water loop for 100,000 people, as the site's water allows", kYear * 3 / 2, 4,
+     on({3, 4}),
+     bill({{M::Steel, 3'000}, {M::Cement, 5'000}, {M::Aggregate, 30'000}, {M::Copper, 300}, {M::Polymers, 1'000}}), 0},
+    {"air_plant", "an air plant", "air plant",
+     "ventilation, filters and carbon dioxide scrubbing for 100,000 people below the rim", kYear, 4, on({2, 3, 4}),
+     bill({{M::Steel, 2'000}, {M::Cement, 2'000}, {M::Aggregate, 10'000}, {M::Copper, 500}, {M::Aluminium, 1'000},
+           {M::Polymers, 500}}),
+     0},
+    {"roof", "a roof stage", "roof stage",
+     "ribs and glass over a quarter of the pit's mouth: shelter and homes for 25,000 beneath, less sky and less heat let out",
+     5 * kYear, kRoofStages, on({0, 2, 3, 9}),
+     bill({{M::Steel, 400'000}, {M::Cement, 300'000}, {M::Aggregate, 2'000'000}, {M::Aluminium, 20'000}, {M::Glass, 50'000},
+           {M::Polymers, 5'000}}),
+     0},
+    {"tunnel", "the first tunnel", "first tunnel",
+     "a 10 km bore from the pit's floor to the next district, and the first maglev link along it", 3 * kYear, 1,
+     on({0, 1, 3, 4, 6}),
+     bill({{M::Steel, 30'000}, {M::Cement, 40'000}, {M::Aggregate, 250'000}, {M::Copper, 3'000}, {M::Aluminium, 5'000},
+           {M::Polymers, 1'000}, {M::RareEarths, 20}}),
+     2'160'000},
 }};
 
 } // namespace
@@ -80,10 +115,26 @@ Work work_by_id(std::string_view id) {
     return Work::Count;
 }
 
-i64 bill_tonnes(Work w) {
+i64 bill_tonnes(const Tonnes& bill) {
     i64 t = 0;
-    for (i64 n : work_info(w).bill) t += n;
+    for (i64 n : bill) t += n;
     return t;
+}
+
+i64 bill_tonnes(Work w) { return bill_tonnes(work_info(w).bill); }
+
+WorkAtSite work_at(Work w, const SiteInfo& site) {
+    const WorkInfo& info = work_info(w);
+    WorkAtSite out{info.bill, info.build_time, info.spoil_t};
+    if (w == Work::SeaLoop) {
+        // a tunnel as long as the way to the coast: a year of boring for every 10 km, and a year besides
+        for (i64& t : out.bill) t = mul_div(t, site.coast_km, 30);
+        out.spoil_t = mul_div(info.spoil_t, site.coast_km, 30);
+        out.build_time = kYear + mul_div(kYear, site.coast_km, 10);
+    } else if (w == Work::Waterworks) {
+        for (i64& t : out.bill) t *= 1 + static_cast<i64>(site.water);
+    }
+    return out;
 }
 
 i64 dig_crew(i64 pace) { return pace > 0 ? pace / kTonnesPerWorkerYear : 0; }

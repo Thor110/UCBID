@@ -7,8 +7,13 @@
 // First Centre is a site with stocks and flows (sim/site.hpp): the works beside the pit (grid ties, sea
 // loops, a recycling centre, compost printers), the legacy grid and its uranium, the heat to the air,
 // the sea and the rock, the yard, the camp's waste, and every region's share of the old cities' stock,
-// all integrated exactly between one change and the next. The people's own stocks and flows come with
-// step 10. Everything the real simulation must obey, it obeys already.
+// all integrated exactly between one change and the next. Since step 9 the world opens with a choice of
+// site (one of the thirteen land stations, logged before anything else), and the First Centre takes its
+// first residents: they move in a party at a time while it has homes, water, air, food and power for
+// them, and leave when it runs short (sim/tutorial.hpp follows them to the first 50,000). The rest of
+// the people's stocks and flows come with step 10. Everything the real simulation must obey, it obeys
+// already: every steady flow carries what falls below a whole unit to the next step, so that no total
+// depends on how finely the time is stepped.
 #pragma once
 
 #include "core/fixed.hpp"
@@ -16,6 +21,7 @@
 #include "core/seed.hpp"
 #include "core/time.hpp"
 #include "civic/proposal.hpp"
+#include "civic/sites.hpp"
 #include "sim/site.hpp"
 
 #include <string>
@@ -55,6 +61,11 @@ public:
 
     // Decisions (recorded in the decision log by the caller).
     bool transfer(i32 from, i32 to, i64 people);
+    // Where the First Centre starts (step 9, §6.1): one of civic::sites(), chosen in the opening debate,
+    // before anything is proposed. Without a choice it is Kymenlaakso, fixed by the first proposal.
+    bool choose_site(u8 site);
+    u8 site_index() const { return site_index_; }
+    bool site_chosen() const { return site_chosen_; }
     // Puts a draft of the First Centre's pit to the committees; its id, or 0 if one is already open (only
     // one at a time) or the draft makes no sense.
     u32 propose(const civic::PitDraft& draft, const civic::PitFacts& facts);
@@ -75,6 +86,9 @@ public:
     const std::vector<i32>& standing() const { return standing_; }
     i64 pit_tonnes() const { return pit_tonnes_; } // dug out of the First Centre so far
     i32 pit_floor_m() const; // the deepest floor a finished work has reached, or 0
+    // The terrace levels the pit is dug deep enough for (one for every 100 m of wall dug), and how
+    // many more of them can still be proposed.
+    i32 terrace_levels() const;
 
     // The stocks and flows (step 8): the site's stocks, the flows at this moment, and the old cities'
     // stock, region by region and in all, with what has been drawn from it.
@@ -99,6 +113,8 @@ private:
     std::vector<civic::Tonnes> legacy_; // by region: what is left
     civic::Tonnes drawn_{};
     Site site_;
+    u8 site_index_ = civic::kDefaultSite;
+    bool site_chosen_ = false;
 
     civic::Proposal new_proposal(civic::Work kind) const;
     void file(civic::Proposal p);
@@ -108,6 +124,13 @@ private:
     // Sets the pit's pace to what the power allows, starting its clock again where that changes.
     void repace(GameSeconds now, std::vector<Event>& events);
     i64 pace_power_allows(const civic::Proposal& p) const;
+    // The people (step 9): what the site can keep them with, and their moving in and out, and the
+    // tutorial's end, at `now`; and when that next needs doing by itself.
+    Keeps keeps() const;
+    void reckon(GameSeconds now, std::vector<Event>& events);
+    i64 grid_w() const;   // what the legacy grid gives, at the site, with its ties
+    i64 life_w(i64 people) const; // what that many people take: their homes, water and air
+    i32 opened(civic::Work kind) const; // in service, or open
     i64 draw_legacy(civic::Material m, i64 tonnes);
     i64 take(civic::Material m, i64 tonnes); // from the yard, then the legacy stock
 };

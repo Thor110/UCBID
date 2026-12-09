@@ -78,9 +78,16 @@ civic::PitDraft Interface::shown_pit() const {
 
 void Interface::update_pit() {
     scene_.pit.reset();
-    if (!centre_tried_ && geology_ && grid_) {
-        centre_ = gen::first_centre(*geology_, *grid_);
+    const u8 site = session_ ? session_->world().site_index() : civic::kDefaultSite;
+    if ((!centre_tried_ || centre_site_ != site) && geology_ && grid_) {
+        // where this game's site is (step 9): its column, its pit
+        centre_ = gen::first_centre(*geology_, *grid_, {}, civic::site_info(site).cell);
         centre_tried_ = true;
+        centre_site_ = site;
+        facts_for_.reset();
+        design_for_.reset();
+        pit_shape_.reset();
+        pit_tonnes_ = -1;
     }
     if (!centre_ || !session_) return;
     const gen::FirstCentre& fc = *centre_;
@@ -215,17 +222,20 @@ float Interface::draw_first_centre(const UiInput& in, float w, float h, DrawList
     const sim::World& world = session_->world();
     const civic::Proposal* open = world.open_proposal();
     Panel p;
+    p.wrap_at(76);
     p.title("The First Centre", "G closes");
 
     // the site
-    std::string place = "Kymenlaakso, Finland";
+    const civic::SiteInfo& where = civic::site_info(world.site_index());
+    std::string place(where.place);
     if (earth_) {
         const planet::Earth& e = earth_->data();
         const u32 i = fc.anchor_index;
         if (e.country[i]) place = ascii_fold(e.region[i] ? e.regions[e.region[i]].name + ", " + e.countries[e.country[i]].name
                                                          : e.countries[e.country[i]].name);
     }
-    p.text(place + ": the OLAP grid's first quad station (Easy)", pal::kDim);
+    p.text(place + ": an OLAP land station" + (where.difficulty.empty() ? std::string() : " (" + std::string(where.difficulty) + ")"),
+           pal::kDim);
     const gen::Layer* rock = nullptr;
     const gen::Layer* soil = nullptr;
     for (const gen::Layer& l : fc.column.layers) {
@@ -244,7 +254,8 @@ float Interface::draw_first_centre(const UiInput& in, float w, float h, DrawList
               open ? pal::kAmber : pal::kDim);
     if (dug <= 0) {
         p.text(open && open->stage == civic::Stage::Scheduled
-                   ? "Nothing dug yet: the first blast is on " + date_text(open->starts) + "."
+                   ? (open->starts < 0 ? "Nothing dug yet: the first blast waits for " + std::string(civic::work_info(open->waits_for).name) + "."
+                                       : "Nothing dug yet: the first blast is on " + date_text(open->starts) + ".")
                    : "Nothing dug: nothing is built until the committees approve it.",
                pal::kDim);
     } else {
@@ -301,29 +312,51 @@ float Interface::draw_first_centre(const UiInput& in, float w, float h, DrawList
         p.buttons({{card_open_ ? "Its card is open (P)" : "Open its card (P)", true, [this] { card_open_ = !card_open_; }, false}});
     }
 
-    // the other works (step 8)
+    // the other works (steps 8 and 9)
     p.gap();
-    p.heading("The works", "what keeps the dig going (B: stocks and flows)");
+    p.heading("The works", "what keeps the dig going, and the people (B, T)");
     {
-        std::string line = "In service:";
-        static constexpr civic::Work kList[] = {civic::Work::GridTie, civic::Work::SeaLoop, civic::Work::Recycling,
-                                                civic::Work::CompostPrinter};
-        static const char* const kShort[] = {"grid ties", "sea loops", "recycling centres", "compost printers"};
-        for (usize i = 0; i < std::size(kList); ++i)
-            line += std::string(i ? ", " : " ") + std::to_string(world.works_count(kList[i])) + " " + kShort[i];
-        p.text(line, pal::kDim);
-        for (civic::Work k : kList)
-            if (const civic::Proposal* o = world.open_proposal(k))
-                p.text("Proposal " + std::to_string(o->id) + ", " + std::string(civic::work_info(k).name) + ": " +
+        using civic::Work;
+        struct Kind { Work work; const char* one; const char* many; const char* button; };
+        static constexpr Kind kList[] = {
+            {Work::Survey, "survey", "surveys", "A survey"},
+            {Work::Placing, "placing", "placings", "A placing"},
+            {Work::GridTie, "grid tie", "grid ties", "A grid tie"},
+            {Work::SeaLoop, "sea loop", "sea loops", "A sea loop"},
+            {Work::Terraces, "terrace level", "terrace levels", "Terraces"},
+            {Work::Waterworks, "waterworks", "waterworks", "Waterworks"},
+            {Work::AirPlant, "air plant", "air plants", "An air plant"},
+            {Work::Recycling, "recycling centre", "recycling centres", "Recycling"},
+            {Work::CompostPrinter, "compost printer", "compost printers", "A compost printer"},
+            {Work::Roof, "roof stage", "roof stages", "A roof stage"},
+            {Work::Tunnel, "tunnel", "tunnels", "The first tunnel"},
+        };
+        std::string line;
+        for (const Kind& k : kList)
+            if (const i32 n = world.works_count(k.work); n > 0)
+                line += (line.empty() ? "" : ", ") + std::to_string(n) + " " + (n == 1 ? k.one : k.many);
+        p.para("In service: " + (line.empty() ? std::string("none yet") : line), pal::kDim);
+        for (const Kind& k : kList)
+            if (const civic::Proposal* o = world.open_proposal(k.work))
+                p.text("Proposal " + std::to_string(o->id) + ", " + std::string(civic::work_info(k.work).name) + ": " +
                            civic::stage_name(o->stage),
                        pal::kAmber, 1);
-        static const char* const kButton[] = {"A grid tie", "A sea loop", "A recycling centre", "A compost printer"};
-        std::vector<Panel::Button> row;
-        for (usize i = 0; i < std::size(kList); ++i) {
-            const civic::Work k = kList[i];
-            row.push_back({kButton[i], world.can_propose(k), [this, k] { propose_work(k); }, false});
+        // in rows: the ground, the power and heat; the people's; the later questions
+        static constexpr usize kRows[] = {4, 5, 2};
+        usize at = 0;
+        for (usize n : kRows) {
+            std::vector<Panel::Button> row;
+            for (usize i = 0; i < n; ++i, ++at) {
+                const Work k = kList[at].work;
+                row.push_back({kList[at].button, world.can_propose(k), [this, k] { propose_work(k); }, false});
+            }
+            p.buttons(std::move(row));
         }
-        p.buttons(std::move(row));
+        const i32 levels = world.terrace_levels();
+        p.para(levels > 0 ? "Dug for " + std::to_string(levels) + " terrace level" + (levels == 1 ? "" : "s") + ", " +
+                                std::to_string(world.works_count(Work::Terraces)) + " fitted out"
+                          : "Terraces once the pit is 100 m deep, the first tunnel once it is dug to its floor",
+               pal::kDim);
     }
 
     // the spoil

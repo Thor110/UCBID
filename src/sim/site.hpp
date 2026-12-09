@@ -12,11 +12,18 @@
 //           the air, through the sea loops to the deep water, and what cannot leave warms the rock
 //   spoil   the dug rock to the yard, by use (topsoil, aggregate, cement rock, road base, fill, waste)
 //   works   each work's bill of materials, from the yard first and then the old cities' stock
-//   waste   the crew's: the jars of organics to the compost printers (with the pit's topsoil), metals,
-//           glass and polymers to the recycling centre, or, without one, all of it to be placed
+//   waste   the crew's and the people's: the jars of organics to the compost printers (with the pit's
+//           topsoil), metals, glass and polymers to the recycling centre, or, without one, all of it to
+//           be placed; a placing lays the fill and the waste on the worked-out ground
+//   people  (step 9) the First Centre's own: they move in, a party a month, while there are homes on
+//           the terraces and under the roof, water, air, food from the terraces' farms (their soil the
+//           printers' compost) and power for them all; they leave when any of it fails. The site's
+//           place (civic/sites.hpp) sets the grid on its doorstep, the air's cooling and the water's cost
 #pragma once
 
 #include "civic/works.hpp"
+
+#include <array>
 
 namespace ucbid::sim {
 
@@ -35,7 +42,26 @@ struct Site {
     i32 pit_radius_m = 0;        // the pit's mouth, once the first blast has opened it
     i32 rock_warned_k = 0;       // the last whole degree of the rock's warming the world warned of
     bool fuel_spent = false;     // the legacy uranium is gone, and the grid with it
+    // since step 9
+    i64 placed_t = 0;            // fill and waste laid by the placings
+    i64 residents = 0;           // the First Centre's people
+    i64 moved_in = 0, moved_out = 0; // running totals
+    i64 farmed_t = 0;            // compost the farms have taken
+    i64 hungry_t = 0;            // and what they wanted and did not find
+    GameSeconds next_arrival = 0;   // the next party may move in no sooner
+    GameSeconds next_reckoning = -1; // when the people are next reckoned with by themselves, or -1
+    GameSeconds sustained_at = -1;  // when it first sustained its first population on its own loops
+    // what each steady flow has run up below its next whole unit, so that its totals are the same
+    // however finely the time is stepped (World::integrate's Carry names the slots)
+    std::array<i64, 20> carry{};
     bool operator==(const Site&) const = default;
+};
+
+// What the First Centre can keep its people with, each in people.
+struct Keeps {
+    i64 homes = 0, water = 0, air = 0, food = 0, power = 0;
+    i64 least() const;
+    const char* short_of() const; // what the least is: "homes", "water"...
 };
 
 // The flows at a moment, all in watts or tonnes a year.
@@ -55,6 +81,13 @@ struct Flows {
     i64 jars_tpy = 0;      // the crew's organics
     i64 printing_tpy = 0;  // what the compost printers can take
     i32 grid_ties = 0, sea_loops = 0, recycling = 0, printers = 0; // works in service
+    // since step 9
+    i64 residents = 0;
+    i64 life_w = 0;        // the people's: their homes, their water and their air
+    i64 farms_tpy = 0;     // the compost the terraces' farms take
+    i64 placing_tpy = 0;   // what the placings can lay
+    Keeps keeps;
+    i32 surveys = 0, placings = 0, terraces = 0, waterworks = 0, air_plants = 0, roofs = 0, tunnels = 0;
 };
 
 } // namespace ucbid::sim

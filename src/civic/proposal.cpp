@@ -28,6 +28,7 @@
 #include "civic/proposal.hpp"
 
 #include "civic/committees.hpp"
+#include "civic/sites.hpp"
 #include "core/random.hpp"
 #include "core/text.hpp"
 
@@ -39,15 +40,21 @@ namespace ucbid::civic {
 
 namespace {
 
-enum Team : u8 { DeepBore, ShallowFirst, EveryTonne, LegacyFirst, OldFleet, DeepSink, kTeams };
-
-constexpr std::array<TeamInfo, kTeams> kTeamList{{
+constexpr std::array<TeamInfo, kTeamCount> kTeamList{{
     {kExcavation, "deep_bore", "Deep Bore", "depth is shelter: the deeper the city, the safer it is"},
     {kExcavation, "shallow_first", "Shallow First", "cost and heat rise with depth: dig a first stage, and go deeper when the walls have stood"},
     {kMaterials, "every_tonne", "Every Tonne Used", "dig no faster than the spoil can be put to use"},
     {kMaterials, "legacy_first", "Legacy Stock First", "build first from the old cities' stock; the spoil can wait in the yard"},
     {kEnergy, "old_fleet", "Old Fleet", "run the old plants while their fuel lasts, and build only what they cannot give"},
     {kEnergy, "deep_sink", "Deep Sink", "every watt becomes heat: build where the heat can go before what makes it"},
+    {kWater, "aquifer_guard", "Aquifer Guard", "the groundwater is the city's: no boring before the survey, and none through the aquifer"},
+    {kWater, "closed_loop", "Closed Loop", "every litre and every breath goes round again: the loops first, then the people"},
+    {kHabitat, "light_space", "Light & Space", "the terraces face the open centre: keep the light well open"},
+    {kHabitat, "density", "Density", "homes under cover and close together: roof it over, and build more"},
+    {kEcology, "rewild", "Rewild", "the surface returns: place the spoil to mend the land, the topsoil kept for it"},
+    {kEcology, "work_first", "Work First", "the great work first: the surface can wait for it"},
+    {kTransport, "trunk_lines", "Trunk Lines First", "every bore the start of a line round the planet"},
+    {kTransport, "local_links", "Local Links First", "join the districts close at hand before the far ones"},
 }};
 
 i32 safe_slope(i32 strength) {
@@ -199,8 +206,8 @@ std::vector<u8> committees_for(Work w) {
 }
 
 std::vector<i32> starting_standing(Seed world) {
-    std::vector<i32> s(kTeams);
-    for (u8 t = 0; t < kTeams; ++t) {
+    std::vector<i32> s(kTeamCount);
+    for (u8 t = 0; t < kTeamCount; ++t) {
         Rng r(world.child("standing").child(kTeamList[t].id));
         s[t] = static_cast<i32>(r.between(40, 60));
     }
@@ -223,7 +230,7 @@ GameSeconds Proposal::next_time() const {
     case Stage::Deliberation: return decided;
     case Stage::Scheduled: return starts;
     case Stage::Construction:
-        if (kind != Work::Pit) return starts + work_info(kind).build_time;
+        if (kind != Work::Pit) return starts + at.build_time;
         return pace_now > 0 ? pace_from + dig_time(target_tonnes - pace_tonnes, pace_now) : -1;
     default: return -1;
     }
@@ -231,7 +238,7 @@ GameSeconds Proposal::next_time() const {
 
 GameSeconds assessment_time(const Proposal& p) {
     if (p.kind == Work::Pit) return 14 * kDay + p.facts.tonnes / 10'000'000'000 * kDay;
-    return 14 * kDay + bill_tonnes(p.kind) / 100'000 * kDay;
+    return 14 * kDay + bill_tonnes(p.at.bill) / 100'000 * kDay;
 }
 
 namespace {
@@ -242,14 +249,14 @@ std::vector<Assessment> assess_pit(const Proposal& p, Seed world) {
     const PitDraft& d = p.draft;
     const PitFacts& f = p.facts;
     static constexpr i32 kSpread[3] = {40, 100, 200}; // per mille, by how well the rock is known
-    static constexpr i32 kLean[kTeams] = {-20, 30, 10, -10, -5, 15};
+    static constexpr i32 kLean[kTeamCount] = {-20, 30, 10, -10, -5, 15, 20, 0, 10, -10, 25, -25, -10, 10};
     const SiteFigures& site = p.site;
     const i32 spread = kSpread[std::min<u8>(f.knowledge, 2)];
     const i32 slope_risk = std::max(5, 10 + (d.overall_deg - safe_slope(f.strength_mpa)) * 6) + f.knowledge * 8;
     const i64 placed_pct = f.tonnes > 0 ? f.placed_t * 100 / f.tonnes : 0;
 
     std::vector<Assessment> out;
-    for (u8 t = 0; t < kTeams; ++t) {
+    for (u8 t = 0; t < kTeamCount; ++t) {
         if (!goes_to(p.kind, t)) continue;
         Assessment a;
         a.team = t;
@@ -259,7 +266,7 @@ std::vector<Assessment> assess_pit(const Proposal& p, Seed world) {
         a.tonnes_lo = a.tonnes * (1000 - spread) / 1000;
         a.tonnes_hi = a.tonnes * (1000 + spread) / 1000;
         a.years10 = d.pace_tpy > 0 ? static_cast<i32>(std::min<i64>(a.tonnes * 10 / d.pace_tpy, 1'000'000)) : 0;
-        a.risk = std::clamp(slope_risk + (t == ShallowFirst ? 5 : t == DeepBore ? -3 : 0) + (d.depth_m > 800 ? 5 : 0), 0, 100);
+        a.risk = std::clamp(slope_risk + (t == kShallowFirst ? 5 : t == kDeepBore ? -3 : 0) + (d.depth_m > 800 ? 5 : 0), 0, 100);
         auto counter = [&](i32 depth, i64 pace) {
             PitDraft c = d;
             c.depth_m = depth;
@@ -267,7 +274,7 @@ std::vector<Assessment> assess_pit(const Proposal& p, Seed world) {
             a.counter = c;
         };
         switch (t) {
-        case DeepBore:
+        case kDeepBore:
             a.benefit = std::clamp(d.depth_m / 8, 0, 100);
             if (a.risk > 50) {
                 a.recommendation = Recommendation::Reject;
@@ -281,7 +288,7 @@ std::vector<Assessment> assess_pit(const Proposal& p, Seed world) {
                 a.reasons.push_back("Depth is shelter: " + group_thousands(d.depth_m) + " m of rock between the city and the sky.");
             }
             break;
-        case ShallowFirst:
+        case kShallowFirst:
             a.benefit = std::clamp(70 - d.depth_m / 20, 0, 100);
             if (a.risk > 50) {
                 a.recommendation = Recommendation::Reject;
@@ -300,7 +307,7 @@ std::vector<Assessment> assess_pit(const Proposal& p, Seed world) {
                 a.reasons.push_back("A sound first stage.");
             }
             break;
-        case EveryTonne:
+        case kEveryTonne:
             a.benefit = static_cast<i32>(std::clamp<i64>(100 - placed_pct * 2, 0, 100));
             if (placed_pct > 25 && d.pace_tpy > 2'000'000'000) {
                 a.recommendation = Recommendation::Amend;
@@ -316,7 +323,7 @@ std::vector<Assessment> assess_pit(const Proposal& p, Seed world) {
                 a.reasons.push_back("At " + pace_text(d.pace_tpy) + ", every tonne has a use.");
             }
             break;
-        case LegacyFirst:
+        case kLegacyFirst:
             a.benefit = 50;
             if (d.pace_tpy > 10'000'000'000) {
                 a.recommendation = Recommendation::Amend;
@@ -327,7 +334,7 @@ std::vector<Assessment> assess_pit(const Proposal& p, Seed world) {
                 a.reasons.push_back("the aggregate can wait in the yard.");
             }
             break;
-        case OldFleet: {
+        case kOldFleet: {
             const i64 spare = site.supply_w - site.demand_w;
             const i64 need = dig_power_w(d.pace_tpy);
             const i64 can = floor_to(pace_for_power(spare), 100'000'000);
@@ -351,8 +358,8 @@ std::vector<Assessment> assess_pit(const Proposal& p, Seed world) {
             }
             break;
         }
-        case DeepSink: {
-            const i64 cooling = site.rejection_w + (site.pit_open ? 0 : pit_cooling_w(d.radius_m));
+        case kDeepSink: {
+            const i64 cooling = site.rejection_w + (site.pit_open ? 0 : pit_cooling_w(site_info(site.site), d.radius_m));
             const i64 room = cooling - site.heat_w;
             const i64 heat = dig_heat_w(d.pace_tpy);
             const i64 warming = rock_warming_mk_per_year(heat - room);
@@ -374,6 +381,38 @@ std::vector<Assessment> assess_pit(const Proposal& p, Seed world) {
             }
             break;
         }
+        case kAquiferGuard:
+            a.benefit = 30;
+            if (!site.surveyed) {
+                a.recommendation = Recommendation::Amend;
+                a.first = Work::Survey;
+                a.risk = std::min(100, a.risk + 20);
+                a.reasons.push_back("No boring under the aquifer before the survey is done:");
+                a.reasons.push_back("approve it, and blast when the survey has mapped the water.");
+            } else {
+                a.reasons.push_back("The survey has mapped the water: dewater the pit, and keep the aquifer whole.");
+            }
+            break;
+        case kClosedLoop:
+            a.benefit = 50;
+            a.reasons.push_back("The pit's water is pumped, cleaned and used again: the loop starts with the first blast.");
+            break;
+        case kRewild:
+            a.benefit = 20;
+            if (p.from_depth_m > 0 && site.placings == 0 && site.unplaced_t > 1'000'000'000) {
+                a.recommendation = Recommendation::Defer;
+                a.reasons.push_back(gt(site.unplaced_t) + " of fill and waste lie in the yard, placed nowhere.");
+                a.reasons.push_back("Place what is dug before digging more.");
+            } else if (f.placed_t > 0) {
+                a.reasons.push_back(gt(f.placed_t) + " to place: a landform on the worked ground, under the pit's own topsoil.");
+            } else {
+                a.reasons.push_back("Keep the topsoil: the land the spoil makes will need it.");
+            }
+            break;
+        case kWorkFirst:
+            a.benefit = 80;
+            a.reasons.push_back("Dig: the city is in the hole.");
+            break;
         default: break;
         }
         out.push_back(std::move(a));
@@ -382,14 +421,16 @@ std::vector<Assessment> assess_pit(const Proposal& p, Seed world) {
 }
 
 std::vector<Assessment> assess_work(const Proposal& p, Seed world) {
-    static constexpr i32 kLean[kTeams] = {-30, 40, 20, -20, -10, 30};
-    const WorkInfo& w = work_info(p.kind);
+    static constexpr i32 kLean[kTeamCount] = {-30, 40, 20, -20, -10, 30, 30, 10, 20, -20, 30, -30, -20, 20};
+    const Work kind = p.kind;
     const SiteFigures& site = p.site;
-    const i64 bill = bill_tonnes(p.kind);
-    const i64 aggregate = w.bill[index(Material::Aggregate)];
+    const SiteInfo& where = site_info(site.site);
+    const i64 bill = bill_tonnes(p.at.bill);
+    const i64 aggregate = p.at.bill[index(Material::Aggregate)];
+    const i64 compost = p.at.bill[index(Material::Compost)];
     std::vector<Assessment> out;
-    for (u8 t = 0; t < kTeams; ++t) {
-        if (!goes_to(p.kind, t)) continue;
+    for (u8 t = 0; t < kTeamCount; ++t) {
+        if (!goes_to(kind, t)) continue;
         Assessment a;
         a.team = t;
         Rng r(world.child("assess").child(static_cast<u64>(p.id)).child(kTeamList[t].id));
@@ -397,38 +438,72 @@ std::vector<Assessment> assess_work(const Proposal& p, Seed world) {
         a.tonnes = bill * (1000 + off) / 1000;
         a.tonnes_lo = a.tonnes * 900 / 1000;
         a.tonnes_hi = a.tonnes * 1100 / 1000;
-        a.years10 = static_cast<i32>(w.build_time * 10 / kYear);
+        a.years10 = static_cast<i32>(p.at.build_time * 10 / kYear);
         a.risk = 10 + p.facts.knowledge * 8;
         a.benefit = 60;
         auto say = [&](std::string line) { a.reasons.push_back(std::move(line)); };
+        auto defer = [&](std::string line) {
+            a.recommendation = Recommendation::Defer;
+            say(std::move(line));
+        };
         switch (t) {
-        case DeepBore: say("Bore it deep, under the shallows, where the rock is whole."); break;
-        case ShallowFirst: say("Keep the tunnel near the surface and the shore: the cost and the heat rise with depth."); break;
-        case OldFleet:
-            if (p.kind == Work::GridTie) {
+        case kDeepBore:
+            if (kind == Work::SeaLoop || kind == Work::Tunnel) say("Bore it deep, where the rock is whole.");
+            else if (kind == Work::Survey) say("Survey to the deepest level we will dig to, not just the first.");
+            else if (kind == Work::Roof) say("A roof is shelter too; but the rock is better shelter than glass.");
+            else say("The deeper terraces will be the safer ones.");
+            break;
+        case kShallowFirst:
+            if (kind == Work::SeaLoop) say("Keep the tunnel near the surface and the shore: the cost and the heat rise with depth.");
+            else if (kind == Work::Survey) { a.benefit = 90; say("Know the rock before the first blast: survey first."); }
+            else if (kind == Work::Tunnel) say("A short bore, at the floor's level: nothing deeper yet.");
+            else if (kind == Work::Roof) say("Roof a stage at a time, and watch how the walls take its weight.");
+            else say("Fit out the upper benches first: the walls there have stood longest.");
+            break;
+        case kOldFleet:
+            if (kind == Work::GridTie) {
                 const i64 after = site.demand_w > 0 ? site.demand_w : kGridTieW;
                 say("The old plants have the fuel: " + kt(site.uranium_t) + " of uranium,");
                 say(group_thousands(site.uranium_t * 1'000'000'000 / (after * kUraniumTonnesPerGWYear)) + " years at the site's draw.");
+            } else if (kind == Work::Waterworks || kind == Work::AirPlant) {
+                const i64 w = kind == Work::AirPlant ? kAirWPerPerson : water_w_per_person(where);
+                say("It takes " + gw(w * kServedPerPlant) + " at full use; the grid has " +
+                    gw(std::max<i64>(site.supply_w - site.demand_w, 0)) + " to spare.");
+            } else if (kind == Work::Tunnel) {
+                say("The maglev link draws little: the old grid carries it.");
             } else {
                 say("Every watt that leaves as heat is a watt the grid can give.");
             }
             break;
-        case DeepSink:
-            if (p.kind == Work::GridTie && site.heat_w * 4 > site.rejection_w * 3) {
-                a.recommendation = Recommendation::Defer;
-                say("The site already makes " + gw(site.heat_w) + " of heat, and " + gw(site.rejection_w) + " can leave:");
+        case kDeepSink:
+            if (kind == Work::GridTie && site.heat_w * 4 > site.rejection_w * 3) {
+                defer("The site already makes " + gw(site.heat_w) + " of heat, and " + gw(site.rejection_w) + " can leave:");
                 say("more power is more heat. A heat loop to the sea first.");
-            } else if (p.kind == Work::GridTie) {
+            } else if (kind == Work::GridTie) {
                 say(gw(site.rejection_w - site.heat_w) + " more heat can leave: there is room for more power.");
-            } else {
+            } else if (kind == Work::Roof) {
+                const i64 lost = site.pit_open ? pit_cooling_w(where, 5000) / kRoofStages : 0;
+                if (site.heat_w > site.rejection_w - lost) {
+                    defer("A roof stage shuts in " + gw(lost) + " of the pit's cooling, and the site makes " + gw(site.heat_w) + ":");
+                    say("the rock would take the rest. More heat loops to the sea first.");
+                } else {
+                    say("It shuts in " + gw(lost) + " of the pit's cooling; " + gw(site.rejection_w - lost) + " can still leave.");
+                }
+            } else if (kind == Work::SeaLoop) {
                 a.benefit = 90;
                 say("The deep water is the sink: build it before anything that makes heat.");
+                if (where.coast_km > 100) say("Even " + group_thousands(where.coast_km) + " km away.");
+            } else {
+                say("Every watt it takes becomes heat: " + gw(site.rejection_w - site.heat_w) + " more can leave.");
             }
             break;
-        case EveryTonne:
-            if (p.kind == Work::Recycling || p.kind == Work::CompostPrinter) {
+        case kEveryTonne:
+            if (kind == Work::Recycling || kind == Work::CompostPrinter) {
                 a.benefit = 90;
-                say(p.kind == Work::Recycling ? "Nothing should be thrown away." : "The jars are the farms' soil.");
+                say(kind == Work::Recycling ? "Nothing should be thrown away." : "The jars are the farms' soil.");
+            } else if (kind == Work::Placing) {
+                a.benefit = 70;
+                say("Place only what has no use: the aggregate and the road base stay in the yard.");
             } else if (aggregate > 0 && site.yard_aggregate_t >= aggregate) {
                 say("Its " + kt(aggregate) + " of aggregate can come from the yard: the pit's own rock.");
             } else if (aggregate > 0) {
@@ -437,10 +512,86 @@ std::vector<Assessment> assess_work(const Proposal& p, Seed world) {
             } else {
                 say("Every tonne of it has a use.");
             }
+            if (compost > 0) say("Its farms need " + kt(compost) + " of compost: the printers' work.");
             break;
-        case LegacyFirst:
-            if (p.kind == Work::Recycling) say("The old cities' scrap will need sorting too.");
+        case kLegacyFirst:
+            if (kind == Work::Recycling) say("The old cities' scrap will need sorting too.");
+            else if (kind == Work::Placing) say("Keep the fill: the old cities' foundations will want it.");
             else say("The old cities hold its steel and copper: draw on them.");
+            break;
+        case kAquiferGuard:
+            if (kind == Work::Survey) {
+                a.benefit = 95;
+                say("Map the water before anything else is bored.");
+            } else if (kind == Work::Tunnel && !site.surveyed) {
+                a.recommendation = Recommendation::Amend;
+                a.first = Work::Survey;
+                say("No boring under the aquifer before the survey is done.");
+            } else if (kind == Work::Waterworks) {
+                say(std::string("The site's water: ") + water_name(where.water) + ". Draw no more than the aquifer refills.");
+            } else if (kind == Work::Terraces) {
+                say("Terraces hold rain: let it soak back into the ground.");
+            } else {
+                say("Keep it clear of the water table.");
+            }
+            break;
+        case kClosedLoop:
+            if (kind == Work::Waterworks || kind == Work::AirPlant) {
+                a.benefit = 95;
+                say(kind == Work::Waterworks ? "Every litre cleaned and used again: the first loop." : "Every breath cleaned: no one lives below the rim without it.");
+            } else if (kind == Work::Terraces && site.life < 2) {
+                say("Homes first, then the loops? No one moves in before the waterworks and the air plant.");
+            } else if (kind == Work::Tunnel) {
+                say("Air shafts along it, and its own ventilation.");
+            } else {
+                say("It adds to the loops, not just to the stock.");
+            }
+            break;
+        case kLightSpace:
+            if (kind == Work::Roof && site.terraces < 2) {
+                defer("Roof over the light well before anyone lives in it? The terraces first.");
+            } else if (kind == Work::Roof && site.roofs >= 2) {
+                a.recommendation = Recommendation::Reject;
+                say("Half of it roofed is enough: keep the light well open.");
+            } else if (kind == Work::Roof) {
+                say("A stage of roof, and the rest open to the sky: both.");
+            } else if (kind == Work::Terraces) {
+                a.benefit = 90;
+                say("Homes on the terraces, facing the open centre: the light every day.");
+            } else {
+                say("Keep its vents off the terraces.");
+            }
+            break;
+        case kDensity:
+            if (kind == Work::Roof) {
+                a.benefit = 90;
+                say("Under cover, 25,000 more homes, close together.");
+            } else if (kind == Work::Terraces) {
+                say("25,000 is too few for a terrace: build them closer.");
+            } else {
+                say("More people, closer together, need it more.");
+            }
+            break;
+        case kRewild:
+            if (kind == Work::Placing) {
+                a.benefit = 95;
+                say("A landform, not a heap: shaped, under the topsoil, and grown over.");
+            } else if (kind == Work::Roof) {
+                say("A roof keeps the dust and the noise in: the surface round it can recover.");
+            } else if (kind == Work::SeaLoop) {
+                say("Mind the shallows where the pipes go out.");
+            } else {
+                say("Leave the surface no worse than it was.");
+            }
+            break;
+        case kWorkFirst: say("It serves the great work: build it."); break;
+        case kTrunkLines:
+            a.benefit = 80;
+            say("Bore it on the line the rings will take: the first metres of the maglev round the planet.");
+            break;
+        case kLocalLinks:
+            a.benefit = 85;
+            say("The next district first: a short link people will use every day.");
             break;
         default: break;
         }
@@ -460,6 +611,7 @@ void decide(Proposal& p, const std::vector<i32>& standing) {
     p.conditions.clear();
     p.outcome = Recommendation::Approve;
     p.work = p.draft;
+    p.waits_for = Work::Count;
     for (u8 committee : committees_for(p.kind)) {
         i32 weight[4] = {0, 0, 0, 0};
         for (const Assessment& a : p.assessments)
@@ -481,7 +633,14 @@ void decide(Proposal& p, const std::vector<i32>& standing) {
         for (const Verdict& v : p.verdicts) {
             if (v.recommendation != Recommendation::Amend) continue;
             for (const Assessment& a : p.assessments) {
-                if (a.team != v.team || !a.counter) continue;
+                if (a.team != v.team) continue;
+                if (a.first != Work::Count) {
+                    p.waits_for = a.first;
+                    p.conditions.push_back("Not before " + std::string(work_info(a.first).name) + " is in service (" +
+                                           std::string(kTeamList[a.team].name) + ", " +
+                                           std::string(starting_committees()[v.committee].name) + ")");
+                }
+                if (!a.counter) continue;
                 const std::string who = " (" + std::string(kTeamList[a.team].name) + ", " +
                                         std::string(starting_committees()[v.committee].name) + ")";
                 // a counter carries only what it changes from the draft: a pace counter keeps the
@@ -511,7 +670,7 @@ void decide(Proposal& p, const std::vector<i32>& standing) {
     }
 }
 
-i64 actual_tonnes(const Proposal& p) { return p.kind == Work::Pit ? p.facts.tonnes : bill_tonnes(p.kind); }
+i64 actual_tonnes(const Proposal& p) { return p.kind == Work::Pit ? p.facts.tonnes : bill_tonnes(p.at.bill); }
 
 std::vector<u8> settle_standing(const Proposal& p, std::vector<i32>& standing) {
     std::vector<u8> gained;

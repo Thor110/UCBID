@@ -141,6 +141,13 @@ private:
     u32 propose_work(civic::Work kind);   // and another work (step 8)
     // the stocks and flows (flows_ui.cpp)
     float draw_flows(const UiInput& in, float x, float w, float h, DrawList& out); // its right edge, or 0
+    // the opening debate, where the First Centre starts (site_ui.cpp, step 9)
+    bool debating() const; // a new game whose site is not yet chosen
+    float draw_site_debate(const UiInput& in, float w, float h, DrawList& out); // its right edge, or 0
+    const std::string& site_rock(u8 site); // the rock beneath a site, from the geology, in a line
+    void choose_site(u8 site);
+    // the tutorial (tutorial_ui.cpp, step 9)
+    float draw_tutorial(const UiInput& in, float w, float h, DrawList& out); // its bottom, or 0
     // the proposal card (proposal_ui.cpp)
     void draw_proposal_card(const UiInput& in, float w, float h, DrawList& out);
     void adopt_counter(u32 id, const civic::PitDraft& counter);
@@ -218,6 +225,10 @@ private:
     bool card_open_ = false;                // the proposal card
     u32 card_id_ = 0;                       // the proposal it shows; 0: the newest
     bool flows_open_ = false;               // the stocks and flows (B)
+    bool tutorial_open_ = true;             // the tutorial (T)
+    u8 site_shown_ = 0;                     // the site under discussion in the opening debate
+    u8 centre_site_ = 0;                    // the site centre_ was worked out for
+    std::map<u8, std::string> site_rock_;
     gen::Spoil pit_spoil_;
     std::shared_ptr<view::PitShape> pit_shape_;
     std::vector<Rect> panels_; // the panels drawn last frame: a click on one is not a click on the globe

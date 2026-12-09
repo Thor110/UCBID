@@ -4,7 +4,7 @@
 the player, as Earth's planning AI, turns a unified Earth into one underground civilisation, and
 puts every planned work to the committees of Earth before it is built.*
 
-**Concept by Edward James Gordon.** Draft 21, 9 December 2026. C++20 and SDL3, the same foundation
+**Concept by Edward James Gordon.** Draft 22, 9 December 2026. C++20 and SDL3, the same foundation
 as the Potentia projects. A state space of its own, complete in itself; Sieve is an optional
 attachment, never a dependency (§16.5).
 
@@ -1403,6 +1403,7 @@ Defaults, all rebindable:
 | The pit as dug, or as designed | N |
 | Proposals and committees | P |
 | Stocks and flows | B |
+| The tutorial | T |
 | The orbit ledger and the scoreboard so far | L |
 | The decision log | O |
 | Quick save / quick load | F5 / F9 |
@@ -1656,6 +1657,37 @@ Each step finished before the next, unless said.
    other sites and their own grids, ore bodies (the anchor's), the farms the compost is for, and
    the stocks of the people (step 10).*
 9. **The tutorial**, end to end (§6).
+
+   *Built, 9 December 2026. **The site** (`civic/sites`): the game opens on the committees' debate
+   (§6.1) over the thirteen land stations, each with its figures: its rock, its distance from the
+   sea, its water (plenty, some, scarce or none: 20, 50, 150 or 400 W a person to supply), the air's
+   cooling (from 35 W a square metre of open pit in the far north to 8 in the deserts; 25 in
+   Kymenlaakso), the old grid on its doorstep (from 2 GW down to 100 MW) and its seismic risk; the teams argue for and against
+   each from those figures. Easy (Kymenlaakso, the default), Normal (Free State), Hard
+   (Haut-Mbomou) and Very hard (Hodh ech Chargui) are buttons, with any land station or the
+   committees' random choice beside them; the choice is the log's first entry, before any proposal,
+   and sets the pit's column, the grid, the cooling, the water's cost and the sea loop's length.
+   **Four more committees** sit, two teams each: Transport (Trunk Lines First, Local Links First),
+   Habitat (Light & Space, Density), Water & Atmosphere (Aquifer Guard, Closed Loop) and Ecology
+   (Rewild, Work First). Aquifer Guard asks that no boring begin until the site is surveyed: a pit
+   or tunnel it carries is approved on the condition that it waits, ready, for a survey to come into
+   service, and begins at that second. **Seven more works**: a survey (it turns a later pit's
+   generated figures into inferred ones), a placing (3 billion t a year of waste, then fill, laid on
+   the worked ground), terrace levels (one for every 100 m of the pit dug, each home, workshop and
+   farm for 25,000, its soil 10,000 t of compost), waterworks and air plants (100,000 people each;
+   the air 100 W a person), roof stages (four, each over a quarter of the pit's mouth: 25,000 more
+   homes, and a quarter less of the pit's heat let out to the air) and the first tunnel (10 km from
+   the pit's floor, with its maglev link). **The first people**: they move in 5,000 at a time, a
+   month apart, from the regions, while the First Centre has homes, water, air, food and power for
+   them (each draws 3 kW, its water and its air), and leave for the regions, with a warning, when it
+   runs short of any; the farms take 50 kg of compost a person a year. **The tutorial panel** (T, at
+   the top right) follows the nine steps of §6.2 with what to do next, and a button for it: it ends
+   when the First Centre sustains its first 50,000 with every watt of its heat leaving, its waste
+   recycled and its compost printed, and the event says the globe opens. Every steady flow now
+   carries what falls below a whole unit to the next step, so its totals are the same however
+   finely the time is stepped. The standard scenario chooses the site, surveys it first, and puts
+   every one of the new works. Still to come: the snapshot stone (§17.3), the opening of the globe
+   to building beyond the First Centre, and the people's own stocks and flows (step 10).*
 10. **People**: cohorts, the dividend, individuals by address close up.
 11. **Maglev and the rings**: track generation, the first line round the planet, the OLAP grid
     overlay. Its tests reproduce §6.1 exactly: 26 stations, the ring counts, the default orientation,

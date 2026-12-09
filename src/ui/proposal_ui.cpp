@@ -109,7 +109,10 @@ void Interface::draw_proposal_card(const UiInput& in, float w, float h, DrawList
     switch (pr.stage) {
     case civic::Stage::Assessment: when = "In assessment: the teams report by " + date_text(pr.assessed); break;
     case civic::Stage::Deliberation: when = "In deliberation: the committees decide by " + date_text(pr.decided); break;
-    case civic::Stage::Scheduled: when = "Approved on " + date_text(pr.decided) + "; the work begins " + date_text(pr.starts); break;
+    case civic::Stage::Scheduled:
+        when = "Approved on " + date_text(pr.decided) + "; the work begins " +
+               (pr.starts < 0 ? "when " + std::string(civic::work_info(pr.waits_for).name) + " is in service" : date_text(pr.starts));
+        break;
     case civic::Stage::Construction:
         when = pit ? "Under construction since " + date_text(pr.starts)
                    : "Being built since " + date_text(pr.starts) + "; done by " + date_text(pr.next_time());
@@ -131,9 +134,9 @@ void Interface::draw_proposal_card(const UiInput& in, float w, float h, DrawList
         p.para("Proposed " + date_text(pr.proposed) + ": " + std::string(info.what));
         std::string bill;
         for (usize m = 0; m < civic::kMaterialCount; ++m)
-            if (info.bill[m] > 0)
+            if (pr.at.bill[m] > 0)
                 bill += (bill.empty() ? "" : ", ") + std::string(civic::material_info(static_cast<civic::Material>(m)).name) + " " +
-                        group_thousands(info.bill[m]) + " t";
+                        group_thousands(pr.at.bill[m]) + " t";
         p.para("Its bill: " + bill, pal::kDim);
     }
     p.para("The site as shown: " + watts_text(pr.site.demand_w) + " of " + watts_text(pr.site.supply_w) + " drawn; " +
@@ -173,11 +176,11 @@ void Interface::draw_proposal_card(const UiInput& in, float w, float h, DrawList
                               static_cast<double>(a->tonnes_lo) / 1e9, static_cast<double>(a->tonnes_hi) / 1e9, a->years10 / 10.0,
                               a->risk, a->benefit);
             else
-                std::snprintf(buf, sizeof buf, "reckons its bill at %s t (%s to %s), %.1f years to build; risk %d, benefit %d",
+                std::snprintf(buf, sizeof buf, "reckons %s t (%s to %s), %.1f years; risk %d, benefit %d",
                               group_thousands(a->tonnes).c_str(), group_thousands(a->tonnes_lo).c_str(),
                               group_thousands(a->tonnes_hi).c_str(), a->years10 / 10.0, a->risk, a->benefit);
-            p.text(buf, pal::kDim, 2);
-            for (const std::string& r : a->reasons) p.text("\"" + r + "\"", pal::kText, 2);
+            p.para(buf, pal::kDim, 2, 80);
+            for (const std::string& r : a->reasons) p.para("\"" + r + "\"", pal::kText, 2, 80);
             if (a->counter && can_adopt) {
                 const civic::PitDraft counter = *a->counter;
                 const u32 id = pr.id;
@@ -205,7 +208,7 @@ void Interface::draw_proposal_card(const UiInput& in, float w, float h, DrawList
                    pal::kAlarm);
     } else if (!pit && pr.stage == civic::Stage::Construction) {
         p.gap();
-        const double f = static_cast<double>(world.time() - pr.starts) / static_cast<double>(info.build_time);
+        const double f = static_cast<double>(world.time() - pr.starts) / static_cast<double>(pr.at.build_time);
         p.bar(std::clamp(f, 0.0, 1.0), "built by " + date_text(pr.next_time()));
     }
 

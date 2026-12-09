@@ -1,4 +1,4 @@
-// civic: proposals, the teams' assessments, the committees' decisions (DESIGN.md §7, §8; roadmap step 7).
+// civic: proposals, the teams' assessments, the committees' decisions (DESIGN.md §7, §8; roadmap steps 7 to 9).
 //
 // Nothing is built unless the committees approve it (§7). The AI drafts a plan, freely; put to the
 // committees it becomes a proposal, and goes to every committee it affects. Each committee is made of
@@ -18,6 +18,22 @@
 //     heat as the AI shows them;
 //   - Materials & Recycling: Every Tonne Used (dig no faster than the spoil can be used) and Legacy
 //     Stock First (build first from the old cities' stock; the spoil can wait in the yard).
+//
+// Since step 9 (the tutorial) four more committees sit, each of two teams:
+//
+//   - Transport: Trunk Lines First (every bore the start of a line round the planet) and Local Links
+//     First (join the districts close at hand before the far ones);
+//   - Habitat: Light & Space (the terraces face the open centre: keep the light well open, the terraces
+//     before any roof and no more than half the mouth roofed) and Density (homes under cover and close
+//     together: roof it over, and build more);
+//   - Water & Atmosphere: Aquifer Guard (no boring until the aquifer is surveyed: it asks for a survey
+//     first, and a work so approved waits, ready, until one is in service) and Closed Loop (every litre
+//     and every breath goes round again: the loops first, then the people);
+//   - Ecology: Rewild (the surface returns: place the spoil to mend the land, before digging deeper)
+//     and Work First (the great work first: the surface can wait for it).
+//
+// Every assessment reads the site as it is: its place among the thirteen land stations
+// (civic/sites.hpp), its cooling, its water and its way to the sea.
 //
 // All of it is whole-number arithmetic from the proposal's figures, the world's seed and the teams'
 // standing: the same on every system, so it replays from the decision log.
@@ -81,7 +97,14 @@ struct TeamInfo {
     std::string_view name;  // "Deep Bore"
     std::string_view doctrine;
 };
-constexpr u8 kExcavation = 0, kEnergy = 3, kMaterials = 6; // in starting_committees()
+constexpr u8 kExcavation = 0, kTransport = 1, kHabitat = 2, kEnergy = 3, kWater = 4, kMaterials = 6,
+             kEcology = 9; // in starting_committees()
+// The teams, by their index in teams().
+enum TeamId : u8 {
+    kDeepBore, kShallowFirst, kEveryTonne, kLegacyFirst, kOldFleet, kDeepSink, // steps 7 and 8
+    kAquiferGuard, kClosedLoop, kLightSpace, kDensity, kRewild, kWorkFirst, kTrunkLines, kLocalLinks, // step 9
+    kTeamCount
+};
 std::span<const TeamInfo> teams();
 // The committees a work goes to, in starting_committees() order.
 std::vector<u8> committees_for(Work w);
@@ -97,6 +120,7 @@ struct Assessment {
     i32 risk = 0;     // 0 to 100: how likely, as the team sees it, the work fails badly somewhere
     i32 benefit = 0;  // 0 to 100
     std::optional<PitDraft> counter; // its own version of the plan
+    Work first = Work::Count;        // a work that must be in service before this one begins (step 9)
     std::vector<std::string> reasons;
 };
 
@@ -116,6 +140,7 @@ struct Proposal {
     PitDraft draft; // the pit's (kind Pit only)
     PitFacts facts;
     SiteFigures site; // the site as the AI showed it to the teams
+    WorkAtSite at;    // a work other than the pit, as it would be built at the site: its bill and time
     i32 from_depth_m = 0; // the pit's floor when it was put: a deepening starts there
     Stage stage = Stage::Assessment;
     // when it was put, and when each next stage is (or was) reached
@@ -125,6 +150,9 @@ struct Proposal {
     Recommendation outcome = Recommendation::Approve;
     PitDraft work;                       // as approved: the draft with the conditions applied
     std::vector<std::string> conditions;
+    // A condition that it waits for another work (§8.3: "no boring under the aquifer before the survey is
+    // done"): approved, it begins only once one of that kind is in service; until then `starts` is -1.
+    Work waits_for = Work::Count;
     i64 target_tonnes = 0;               // the pit dug to the work's floor, from the surface
     // The pit's digging, worked out from its last change of pace (the first blast, or when the power
     // it can draw changed): pit tonnes then, and the pace since. A pace of 0: stopped, for want of power.

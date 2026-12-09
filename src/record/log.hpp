@@ -8,6 +8,7 @@
 //     seed 0x00000000000005ee
 //     anchor none
 //     regions 64
+//     @0 site kymenlaakso
 //     @0 note the First Centre is proposed
 //     @86400 transfer 3 5 10000
 //     @90000 propose 1 radius=5000 depth=500 slope=45 pace=5000000000 tonnes=... stages=...
@@ -19,7 +20,8 @@
 // "@time" is the game time in seconds at which the entry was made; a jump gives the amount asked for and
 // the amount actually run (less if it stopped early or was cancelled). A proposal (step 7) carries its
 // draft and the AI's figures for it, so the log replays without the Earth anchor; what the committees
-// make of it follows from those, the seed and the time.
+// make of it follows from those, the seed and the time. "site" (step 9) is where the First Centre starts,
+// chosen in the opening debate, by its id in civic::sites().
 #pragma once
 
 #include "core/seed.hpp"
@@ -30,14 +32,14 @@
 
 namespace ucbid::record {
 
-enum class Verb { Note, Transfer, Jump, Propose, Withdraw, End };
+enum class Verb { Note, Transfer, Jump, Propose, Withdraw, Site, End };
 
 struct Entry {
     GameSeconds time = 0;
     Verb verb = Verb::Note;
     i64 a = 0, b = 0, c = 0; // transfer: from, to, people. jump: requested, ran. propose, withdraw: the id.
     std::string text;        // note: the text. propose: the pit's draft and its figures (civic::pit_to_text),
-                             // or another work's kind ("kind=grid_tie")
+                             // or another work's kind ("kind=grid_tie"). site: the site's id.
 };
 
 struct DecisionLog {

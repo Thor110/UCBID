@@ -29,16 +29,23 @@ u32 propose(Session& s, const char* text) {
 
 Session standard_scenario(JobSystem* jobs) {
     Session s(kScenarioSeed, kScenarioRegions, jobs);
+    s.choose_site(civic::kDefaultSite); // the opening debate settled on Kymenlaakso (step 9)
     s.note("the standard scenario begins");
     s.tick(600);                      // ten hours
     s.transfer(3, 5, 250000);         // people moved between regions
     s.tick(1440);                     // a day
+    s.propose_work(civic::Work::Survey);         // the survey first (step 9),
     s.propose_work(civic::Work::SeaLoop);        // a heat loop to the sea (step 8)...
     propose(s, kFirstPit);                       // ...the First Centre's pit, assessed, decided, dug in the jump...
     s.propose_work(civic::Work::CompostPrinter); // ...and a compost printer for the camp's jars
     s.start_jump(kYear * 1000);       // a thousand years, run to the end
     while (!s.continue_jump(97, sim::JumpStopsOn::Nothing)) {}
     s.transfer(10, 11, 1000000);
+    // the rest of the tutorial's works (step 9): the terraces, their water and air, the spoil's placing,
+    // the first tunnel and a roof stage
+    for (civic::Work w : {civic::Work::Terraces, civic::Work::Waterworks, civic::Work::AirPlant, civic::Work::Placing,
+                          civic::Work::Tunnel, civic::Work::Roof})
+        s.propose_work(w);
     const u32 deeper = propose(s, kDeeperPit); // deepening it to a kilometre...
     s.start_jump(kDay * 30);                   // ...assessed within the month...
     while (!s.continue_jump(7, sim::JumpStopsOn::Nothing)) {}

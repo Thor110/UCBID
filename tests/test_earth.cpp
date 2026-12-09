@@ -9,6 +9,7 @@
 #include "baker/shapes.hpp"
 #include "baker/tiff.hpp"
 #include "baker/zip.hpp"
+#include "civic/sites.hpp"
 #include "core/text.hpp"
 #include "gen/geology.hpp"
 #include "gen/pit.hpp"
@@ -890,6 +891,13 @@ TEST("pit", "the game: the draft put to the committees, the card, waiting, the p
     frame();
     in.pressed = {"G"};
     frame();
+    // the opening debate: where the First Centre starts (the easy site, shown first)
+    CHECK(shown("Where the First Centre starts") != nullptr);
+    click("Start here");
+    CHECK(session.world().site_chosen());
+    CHECK_EQ(int{session.world().site_index()}, int{civic::kDefaultSite});
+    CHECK(session.log().entries.back().verb == record::Verb::Site);
+    CHECK(shown("Where the First Centre starts") == nullptr);
     // no proposals yet: P shows an empty card
     in.pressed = {"P"};
     frame();
@@ -905,6 +913,7 @@ TEST("pit", "the game: the draft put to the committees, the card, waiting, the p
     click("Put it to the committees");
     CHECK(session.world().open_proposal() != nullptr);
     CHECK(session.log().entries.back().verb == record::Verb::Propose);
+    if (!session.world().proposal(1)) return;
     const civic::Proposal& p = *session.world().proposal(1);
     CHECK_EQ(p.draft.depth_m, 300);
     CHECK_EQ(p.draft.pace_tpy, i64{3'000'000'000});

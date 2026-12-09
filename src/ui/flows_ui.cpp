@@ -62,7 +62,11 @@ float Interface::draw_flows(const UiInput& in, float x, float w, float h, DrawLi
 
     // power
     p.heading("Power", watts(f.demand_w) + " of " + watts(f.supply_w), f.demand_w >= f.supply_w ? pal::kAlarm : pal::kTeal);
-    p.para("The legacy grid: 2 GW, and 3 GW more for each tie (" + std::to_string(f.grid_ties) + " tied in)", pal::kDim);
+    const civic::SiteInfo& where = civic::site_info(world.site_index());
+    p.para("The legacy grid: " + watts(where.grid_w) + " here, and 3 GW more for each tie (" + std::to_string(f.grid_ties) +
+               " tied in)",
+           pal::kDim);
+    if (f.residents > 0) p.para("The people: " + watts(f.life_w) + " for their homes, water and air, before the dig");
     p.para("The works camp: " + watts(f.camp_w) + "; the dig: " + watts(f.dig_w) +
            (f.pace > 0 ? " at " + pace_text(f.pace) : std::string()) + "; crew " + group_thousands(f.crew));
     if (f.pace_asked > 0 && f.pace < f.pace_asked)
@@ -82,7 +86,8 @@ float Interface::draw_flows(const UiInput& in, float x, float w, float h, DrawLi
     p.gap();
     p.heading("Heat", watts(f.heat_w) + " made", f.to_rock_w > 0 ? pal::kAmber : pal::kTeal);
     p.para("To the air: " + watts(f.to_air_w) + " of " + watts(f.air_w) + " (the camp's cooling" +
-           (site.pit_radius_m > 0 ? " and the open pit)" : ")"));
+           (site.pit_radius_m > 0 ? std::string(f.roofs > 0 ? " and the pit's open part)" : " and the open pit)") : ")") +
+           ", at " + std::to_string(where.cooling_w_m2) + " W a square metre here");
     p.para("To the sea: " + watts(f.to_sea_w) + " of " + watts(f.sea_w) + " (" + std::to_string(f.sea_loops) + (f.sea_loops == 1 ? " loop)" : " loops)"));
     const i64 mk = civic::rock_warming_mk(site.rock_heat_gj);
     p.para("Into the rock: " + watts(f.to_rock_w) + "; spreading beyond: " + watts(f.rock_leak_w), f.to_rock_w > 0 ? pal::kAmber : pal::kText);
@@ -107,10 +112,38 @@ float Interface::draw_flows(const UiInput& in, float x, float w, float h, DrawLi
         p.para(std::string(civic::material_info(static_cast<Material>(m)).name) + "  " + t_text(t), pal::kText, 1);
     }
     if (!any) p.para("Empty.", pal::kDim, 1);
+    if (f.placings > 0 || site.placed_t > 0)
+        p.para("Placed on the worked ground: " + t_text(site.placed_t) + "; up to " + t_text(f.placing_tpy) + " a year", pal::kDim);
+
+    // the people (step 9)
+    p.gap();
+    {
+        const sim::Keeps& k = f.keeps;
+        const i64 can = k.least();
+        p.heading("The people", group_thousands(f.residents) + " of " + group_thousands(can) + " it can keep",
+                  f.residents > 0 && f.residents >= can && can < k.homes ? pal::kAmber : pal::kTeal);
+        p.para("Homes " + group_thousands(k.homes) + " (" + std::to_string(f.terraces) + " terrace level" +
+               (f.terraces == 1 ? "" : "s") + ", " + std::to_string(f.roofs) + " roof stage" + (f.roofs == 1 ? "" : "s") +
+               "); water " + group_thousands(k.water) + "; air " + group_thousands(k.air) + "; food " +
+               group_thousands(k.food) + "; power " + group_thousands(k.power));
+        if (can == 0 && f.residents == 0)
+            p.para("No one can live here yet: it is short of " + std::string(k.short_of()) + ".", pal::kDim);
+        else if (f.residents < can)
+            p.para("Moving in: a party of " + group_thousands(civic::kArrivalParty) + " a month while there is room", pal::kDim);
+        else
+            p.para("Full: it is short of " + std::string(k.short_of()) + " for more", pal::kDim);
+        if (f.residents > 0 || site.farmed_t > 0)
+            p.para("The farms: " + t_text(f.farms_tpy) + " of compost a year; " + t_text(site.farmed_t) + " so far" +
+                       (site.hungry_t > 0 ? "; " + t_text(site.hungry_t) + " wanted and not found" : std::string()),
+                   site.hungry_t > 0 ? pal::kAmber : pal::kDim);
+        if (site.moved_out > 0) p.para(group_thousands(site.moved_out) + " have left, for want of what keeps them", pal::kAmber);
+        if (site.sustained_at >= 0)
+            p.para("Self-sustaining since " + format_game_time(site.sustained_at), pal::kTeal);
+    }
 
     // the crew's waste
     p.gap();
-    p.heading("The camp's waste", f.recycling > 0 ? "recycled" : "no recycling centre", f.recycling > 0 ? pal::kTeal : pal::kAmber);
+    p.heading(f.residents > 0 ? "The waste" : "The camp's waste", f.recycling > 0 ? "recycled" : "no recycling centre", f.recycling > 0 ? pal::kTeal : pal::kAmber);
     p.para("The jars: " + t_text(f.jars_tpy) + " of organics a year; " + t_text(yard(Material::Organics)) + " waiting");
     p.para(f.printers > 0 ? std::to_string(f.printers) + " compost printer" + (f.printers > 1 ? "s" : "") + " taking up to " +
                                 t_text(f.printing_tpy) + " a year: " + t_text(site.compost_t) + " of compost so far"
@@ -123,11 +156,15 @@ float Interface::draw_flows(const UiInput& in, float x, float w, float h, DrawLi
     // the old cities' stock
     p.gap();
     p.heading("The old cities' stock", "drawn so far");
-    for (Material m : {Material::Steel, Material::Aggregate, Material::Cement, Material::Copper, Material::Aluminium,
-                       Material::Polymers, Material::Uranium}) {
-        const i64 drawn = world.legacy_drawn()[civic::index(m)];
-        p.para(std::string(civic::material_info(m).name) + "  " + t_text(world.legacy_total(m)) + "  (" + t_text(drawn) + ")",
-               pal::kText, 1);
+    {
+        std::string line;
+        for (Material m : {Material::Steel, Material::Aggregate, Material::Cement, Material::Copper, Material::Aluminium,
+                           Material::Polymers, Material::Uranium}) {
+            const i64 drawn = world.legacy_drawn()[civic::index(m)];
+            line += (line.empty() ? "" : "; ") + std::string(civic::material_info(m).name) + " " + t_text(world.legacy_total(m)) +
+                    " (" + t_text(drawn) + ")";
+        }
+        p.para(line, pal::kText, 1);
     }
     if (site.shortfall_t > 0) p.para("Found nowhere: " + t_text(site.shortfall_t), pal::kAlarm, 1);
 

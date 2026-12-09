@@ -90,6 +90,13 @@ void World::step(GameSeconds dt, std::vector<Event>& events, JobSystem* jobs) {
     ++steps_;
 }
 
+bool World::choose_site(u8 site) {
+    if (site >= civic::sites().size() || site_chosen_ || !proposals_.empty()) return false;
+    site_index_ = site;
+    site_chosen_ = true;
+    return true;
+}
+
 bool World::transfer(i32 from, i32 to, i64 people) {
     const auto n = static_cast<i32>(regions_.size());
     if (from < 0 || to < 0 || from >= n || to >= n || from == to || people < 0) return false;
@@ -127,6 +134,15 @@ civic::SiteFigures World::site_figures() const {
     s.uranium_t = legacy_total(Material::Uranium);
     s.yard_aggregate_t = site_.yard[civic::index(Material::Aggregate)];
     s.pit_open = site_.pit_radius_m > 0;
+    s.site = site_index_;
+    s.surveyed = works_count(Work::Survey) > 0;
+    s.unplaced_t = site_.yard[civic::index(Material::Fill)] + site_.yard[civic::index(Material::Waste)];
+    s.placings = opened(Work::Placing);
+    s.terraces = works_count(Work::Terraces);
+    s.terraces_open = terrace_levels() - opened(Work::Terraces);
+    s.roofs = works_count(Work::Roof);
+    s.life = opened(Work::Waterworks) + opened(Work::AirPlant);
+    s.residents = site_.residents;
     return s;
 }
 
@@ -136,6 +152,7 @@ civic::Proposal World::new_proposal(Work kind) const {
     p.kind = kind;
     p.site = site_figures();
     p.proposed = time_;
+    if (kind != Work::Pit) p.at = civic::work_at(kind, civic::site_info(site_index_));
     return p;
 }
 
@@ -157,6 +174,9 @@ u32 World::propose(const civic::PitDraft& d, const civic::PitFacts& f) {
     p.from_depth_m = floor;
     p.draft = d;
     p.facts = f;
+    // the survey (step 9) turns what was only generated into what is inferred (§10.3)
+    if (p.site.surveyed) p.facts.knowledge = std::min<u8>(p.facts.knowledge, 1);
+    site_chosen_ = true;
     p.work = d;
     file(std::move(p));
     return proposals_.back().id;
@@ -169,13 +189,39 @@ i32 World::works_count(Work kind) const {
     return n;
 }
 
+i32 World::opened(Work kind) const {
+    i32 n = 0;
+    for (const civic::Proposal& p : proposals_)
+        if (p.kind == kind && (p.stage == Stage::InService || civic::stage_open(p.stage))) ++n;
+    return n;
+}
+
+i32 World::terrace_levels() const {
+    // by the newest pit begun: its tonnes at every 100 m down, against what has been dug
+    const civic::Proposal* pit = nullptr;
+    for (const civic::Proposal& p : proposals_)
+        if (p.kind == Work::Pit && (p.stage == Stage::Construction || p.stage == Stage::InService)) pit = &p;
+    if (!pit) return 0;
+    i32 levels = 0;
+    for (i64 t : pit->facts.tonnes_by_100m)
+        if (t <= pit_tonnes_) ++levels;
+    return std::min(levels, civic::work_info(Work::Terraces).most);
+}
+
 bool World::can_propose(Work kind) const {
     if (kind == Work::Pit || kind >= Work::Count || open_proposal(kind)) return false;
-    return works_count(kind) < civic::work_info(kind).most;
+    if (works_count(kind) >= civic::work_info(kind).most) return false;
+    switch (kind) {
+    case Work::Terraces: return opened(Work::Terraces) < terrace_levels(); // the benches must be dug first
+    case Work::Roof: return site_.pit_radius_m > 0;                       // a pit to roof
+    case Work::Tunnel: return pit_floor_m() > 0;                          // a floor to bore from
+    default: return true;
+    }
 }
 
 u32 World::propose_work(Work kind) {
     if (!can_propose(kind)) return 0;
+    site_chosen_ = true;
     file(new_proposal(kind));
     return proposals_.back().id;
 }
@@ -264,8 +310,17 @@ Flows World::flows() const {
     f.sea_loops = works_count(Work::SeaLoop);
     f.recycling = works_count(Work::Recycling);
     f.printers = works_count(Work::CompostPrinter);
-    f.supply_w = site_.fuel_spent ? 0 : civic::kGridStartW + f.grid_ties * civic::kGridTieW;
+    f.surveys = works_count(Work::Survey);
+    f.placings = works_count(Work::Placing);
+    f.terraces = works_count(Work::Terraces);
+    f.waterworks = works_count(Work::Waterworks);
+    f.air_plants = works_count(Work::AirPlant);
+    f.roofs = works_count(Work::Roof);
+    f.tunnels = works_count(Work::Tunnel);
+    f.supply_w = grid_w();
     f.camp_w = civic::kCampCrew * civic::kWattsPerPerson;
+    f.residents = site_.residents;
+    f.life_w = life_w(site_.residents);
     for (const civic::Proposal& p : proposals_)
         if (pit_in_construction(p)) {
             f.pace_asked = p.work.pace_tpy;
@@ -273,24 +328,74 @@ Flows World::flows() const {
         }
     f.dig_w = civic::dig_power_w(f.pace);
     f.crew = civic::kCampCrew + civic::dig_crew(f.pace);
-    f.demand_w = std::min(f.camp_w, f.supply_w) + f.dig_w;
-    f.heat_w = f.demand_w + f.crew * civic::kHeatPerPerson;
-    f.air_w = civic::kCampCoolingW + civic::pit_cooling_w(site_.pit_radius_m);
+    f.demand_w = std::min(f.camp_w + f.life_w, f.supply_w) + f.dig_w;
+    f.heat_w = f.demand_w + (f.crew + f.residents) * civic::kHeatPerPerson;
+    const civic::SiteInfo& where = civic::site_info(site_index_);
+    f.air_w = civic::camp_cooling_w(where) +
+              civic::pit_cooling_w(where, site_.pit_radius_m) * (civic::kRoofStages - f.roofs) / civic::kRoofStages;
     f.sea_w = f.sea_loops * civic::kSeaLoopW;
     f.to_air_w = std::min(f.heat_w, f.air_w);
     f.to_sea_w = std::min(f.heat_w - f.to_air_w, f.sea_w);
     f.to_rock_w = f.heat_w - f.to_air_w - f.to_sea_w;
     f.rock_leak_w = mul_div(site_.rock_heat_gj, 1'000'000'000, civic::kRockLeakYears * kYear);
     f.fuel_tpy = mul_div(f.demand_w, civic::kUraniumTonnesPerGWYear, 1'000'000'000);
-    f.jars_tpy = f.crew * 120 / 1000;
+    f.jars_tpy = (f.crew + f.residents) * 120 / 1000;
     f.printing_tpy = f.printers * civic::kPrinterTonnesPerYear;
+    f.farms_tpy = f.residents * civic::kCompostKgPerPerson / 1000;
+    f.placing_tpy = f.placings * civic::kPlacingTonnesPerYear;
+    f.keeps = keeps();
     return f;
+}
+
+i64 World::grid_w() const {
+    if (site_.fuel_spent) return 0;
+    return civic::site_info(site_index_).grid_w + works_count(Work::GridTie) * civic::kGridTieW;
+}
+
+i64 World::life_w(i64 people) const {
+    return people * (civic::kWattsPerPerson + civic::water_w_per_person(civic::site_info(site_index_)) + civic::kAirWPerPerson);
+}
+
+i64 Keeps::least() const { return std::min({homes, water, air, food, power}); }
+
+const char* Keeps::short_of() const {
+    const i64 l = least();
+    if (homes == l) return "homes";
+    if (water == l) return "water";
+    if (air == l) return "air";
+    if (food == l) return "food";
+    return "power";
+}
+
+Keeps World::keeps() const {
+    Keeps k;
+    const i64 terraces = works_count(Work::Terraces);
+    k.homes = terraces * civic::kHomesPerTerrace + works_count(Work::Roof) * civic::kHomesPerRoof;
+    k.water = works_count(Work::Waterworks) * civic::kServedPerPlant;
+    k.air = works_count(Work::AirPlant) * civic::kServedPerPlant;
+    // the terraces' farms, their soil the compost: while there is compost in the yard, or printers making it
+    const i64 farms = terraces * civic::kHomesPerTerrace;
+    const i32 printers = works_count(Work::CompostPrinter);
+    if (printers > 0) {
+        const bool topsoil = site_.yard[civic::index(Material::Topsoil)] > 0;
+        const i64 made_tpy = printers * civic::kPrinterTonnesPerYear * (topsoil ? 2 : 1);
+        k.food = std::min(farms, made_tpy * 1000 / civic::kCompostKgPerPerson);
+    } else {
+        k.food = site_.yard[civic::index(Material::Compost)] > 0 ? farms : 0;
+    }
+    const i64 per = life_w(1);
+    k.power = std::max<i64>(grid_w() - civic::kCampCrew * civic::kWattsPerPerson, 0) / per;
+    return k;
 }
 
 i64 World::pace_power_allows(const civic::Proposal& p) const {
     if (site_.fuel_spent) return 0;
-    const i64 supply = civic::kGridStartW + works_count(Work::GridTie) * civic::kGridTieW;
-    const i64 spare = supply - civic::kCampCrew * civic::kWattsPerPerson;
+    // the people's homes, water and air first, the dig after
+    const i64 spare = grid_w() - civic::kCampCrew * civic::kWattsPerPerson - life_w(site_.residents);
+    // the approved pace, if the power carries it to the next million tonnes (as the search below would
+    // find, and much sooner: this is asked at every step)
+    const i64 whole = (p.work.pace_tpy + 999'999) / 1'000'000 * 1'000'000;
+    if (civic::dig_power_w(whole) <= spare) return p.work.pace_tpy;
     const i64 can = civic::pace_for_power(spare) / 1'000'000 * 1'000'000; // to the million tonnes
     return std::min(p.work.pace_tpy, can);
 }
@@ -301,6 +406,9 @@ void World::repace(GameSeconds now, std::vector<Event>& events) {
         const i64 pace = pace_power_allows(p);
         if (pace == p.pace_now) continue;
         const bool first = p.pace_from == 0 && p.pace_now == 0 && pit_tonnes_ == p.pace_tonnes && now == p.starts;
+        // told only when it stops, is held, or is back to its pace; not at every change while held
+        auto state = [&](i64 v) { return v == 0 ? 0 : v < p.work.pace_tpy ? 1 : 2; };
+        const bool tell = first ? state(pace) < 2 : state(pace) != state(p.pace_now);
         p.pace_from = now;
         p.pace_tonnes = pit_tonnes_;
         p.pace_now = pace;
@@ -311,7 +419,7 @@ void World::repace(GameSeconds now, std::vector<Event>& events) {
         if (pace == 0) e.text = "The First Centre's dig has stopped: the grid has no power to give it";
         else if (pace < p.work.pace_tpy) e.text = "The First Centre's dig is held to " + tonnes_text(pace) + " a year by the power";
         else if (!first) e.text = "The First Centre's dig is back to its approved " + tonnes_text(pace) + " a year";
-        if (!e.text.empty()) events.push_back(std::move(e));
+        if (tell && !e.text.empty()) events.push_back(std::move(e));
     }
 }
 
@@ -319,8 +427,22 @@ void World::integrate(GameSeconds from, GameSeconds to, std::vector<Event>& even
     const GameSeconds dt = to - from;
     if (dt <= 0) return;
     const Flows f = flows();
-    auto per = [&](i64 per_year) { return mul_div(per_year, dt, kYear); }; // tonnes a year over dt
-    auto gj = [&](i64 watts) { return mul_div(watts, dt, 1'000'000'000); };
+    // a steady flow over dt, rate * dt / unit, with what falls below a whole unit carried to the next
+    // step: the totals are then the same however finely the time is stepped
+    enum Carry : usize { kEnergy, kFuel, kHeatAir, kHeatSea, kHeatRock, kJars, kBack, kLost = kBack + 4,
+                         kPrinting = kLost + 4, kFarms, kPlacing };
+    static_assert(kPlacing < std::tuple_size_v<decltype(site_.carry)>);
+    auto carried = [&](i64 rate, i64 unit, usize slot) {
+        if (rate <= 0) return i64{0};
+        U128 n = mul_u64(static_cast<u64>(rate), static_cast<u64>(dt));
+        i64& rem = site_.carry[slot];
+        n.lo += static_cast<u64>(rem);
+        if (n.lo < static_cast<u64>(rem)) ++n.hi;
+        u64 r = 0;
+        const u64 q = div_u128(n, static_cast<u64>(unit), &r);
+        rem = static_cast<i64>(r);
+        return static_cast<i64>(q);
+    };
     civic::Tonnes& yard = site_.yard;
 
     // the dig: the pit's tonnes from the last change of pace, and its spoil to the yard by use
@@ -347,21 +469,24 @@ void World::integrate(GameSeconds from, GameSeconds to, std::vector<Event>& even
     }
 
     // power, and its fuel
-    site_.energy_mwh += mul_div(f.demand_w, dt, 3'600'000'000);
+    site_.energy_mwh += carried(f.demand_w, 3'600'000'000, kEnergy);
     if (f.demand_w > 0 && !site_.fuel_spent) {
-        const i64 fuel = mul_div(f.demand_w, dt * civic::kUraniumTonnesPerGWYear, 1'000'000'000 * kYear);
+        const i64 fuel = carried(f.demand_w * civic::kUraniumTonnesPerGWYear, 1'000'000'000 * kYear, kFuel);
         site_.fuel_t += draw_legacy(Material::Uranium, fuel);
         if (legacy_total(Material::Uranium) == 0) {
             site_.fuel_spent = true;
+            site_.next_reckoning = to; // the people must be reckoned with: their power is gone
             events.push_back({to, EventKind::Warning, -1, "The legacy uranium is spent: the old grid can give the First Centre nothing more"});
         }
     }
 
     // heat: to the air, the sea, the rock, and the rock's spreading to the rock beyond
-    site_.heat_air_gj += gj(f.to_air_w);
-    site_.heat_sea_gj += gj(f.to_sea_w);
-    site_.ocean_heat_gj += gj(f.to_sea_w);
-    const i64 into_rock = gj(f.to_rock_w);
+    const i64 to_air = carried(f.to_air_w, 1'000'000'000, kHeatAir);
+    const i64 to_sea = carried(f.to_sea_w, 1'000'000'000, kHeatSea);
+    site_.heat_air_gj += to_air;
+    site_.heat_sea_gj += to_sea;
+    site_.ocean_heat_gj += to_sea;
+    const i64 into_rock = carried(f.to_rock_w, 1'000'000'000, kHeatRock);
     site_.heat_rock_gj += into_rock;
     const i64 leak = std::min(site_.rock_heat_gj, mul_div(site_.rock_heat_gj, dt, civic::kRockLeakYears * kYear));
     site_.rock_heat_gj += into_rock - leak;
@@ -374,29 +499,99 @@ void World::integrate(GameSeconds from, GameSeconds to, std::vector<Event>& even
         site_.rock_warned_k = static_cast<i32>(k);
     }
 
-    // the crew's waste: the jars, and what the recycling centre recovers (or all of it, to be placed)
-    const i64 jars = per(f.crew * 120) / 1000;
+    // the crew's waste and the people's: the jars, and what the recycling centre recovers (or all of it,
+    // to be placed)
+    const i64 people = f.crew + f.residents;
+    const i64 jars = carried(people * 120, 1000 * kYear, kJars);
     yard[civic::index(Material::Organics)] += jars;
     site_.jars_t += jars;
     struct Stream { Material m; i64 kg; i64 recovered_pct; };
     static constexpr Stream kStreams[] = {{Material::Steel, 25, 95}, {Material::Aluminium, 5, 95},
                                           {Material::Glass, 30, 90}, {Material::Polymers, 40, 60}};
-    for (const Stream& st : kStreams) {
-        const i64 t = per(f.crew * st.kg) / 1000;
-        const i64 back = f.recycling > 0 ? t * st.recovered_pct / 100 : 0;
+    for (usize i = 0; i < 4; ++i) {
+        const Stream& st = kStreams[i];
+        const i64 pct = f.recycling > 0 ? st.recovered_pct : 0;
+        const i64 back = carried(people * st.kg * pct, 100'000 * kYear, kBack + i);
+        const i64 lost = carried(people * st.kg * (100 - pct), 100'000 * kYear, kLost + i);
         yard[civic::index(st.m)] += back;
-        yard[civic::index(Material::Waste)] += t - back;
+        yard[civic::index(Material::Waste)] += lost;
         site_.recovered_t += back;
     }
     // the compost printers: the jars, each tonne mixed with a tonne of topsoil while there is any
     i64& organics = yard[civic::index(Material::Organics)];
-    const i64 used = std::min(organics, per(f.printing_tpy));
+    const i64 used = std::min(organics, carried(f.printing_tpy, kYear, kPrinting));
     i64& topsoil = yard[civic::index(Material::Topsoil)];
     const i64 soil = std::min(topsoil, used);
     organics -= used;
     topsoil -= soil;
     yard[civic::index(Material::Compost)] += used + soil;
     site_.compost_t += used + soil;
+    // the terraces' farms: their soil built with the compost
+    i64& compost = yard[civic::index(Material::Compost)];
+    const i64 want = carried(f.farms_tpy, kYear, kFarms);
+    const i64 farmed = std::min(compost, want);
+    compost -= farmed;
+    site_.farmed_t += farmed;
+    site_.hungry_t += want - farmed;
+    if (want > farmed && site_.next_reckoning < 0) site_.next_reckoning = to; // the farms ran short
+    // the placings: the waste first, then the fill
+    i64 room = carried(f.placing_tpy, kYear, kPlacing);
+    for (Material m : {Material::Waste, Material::Fill}) {
+        i64& heap = yard[civic::index(m)];
+        const i64 t = std::min(heap, room);
+        heap -= t;
+        room -= t;
+        site_.placed_t += t;
+    }
+}
+
+void World::reckon(GameSeconds now, std::vector<Event>& events) {
+    const Keeps k = keeps();
+    const i64 can = k.least();
+    Region& home = regions_[0]; // the First Centre's people come from its own region, and go back to it
+    if (site_.residents > can) {
+        const i64 leave = site_.residents - can;
+        site_.residents = can;
+        site_.moved_out += leave;
+        home.population += leave;
+        events.push_back({now, EventKind::Warning, -1,
+                          group_thousands(leave) + " people leave the First Centre: it is short of " + k.short_of()});
+    } else if (site_.residents < can && now >= site_.next_arrival) {
+        const i64 come = std::min({can - site_.residents, civic::kArrivalParty, home.population});
+        if (come > 0) {
+            if (site_.moved_in == 0)
+                events.push_back({now, EventKind::Notice, -1, "The first people move into the First Centre's terraces"});
+            site_.residents += come;
+            site_.moved_in += come;
+            home.population -= come;
+            site_.next_arrival = now + civic::kArrivalGap;
+        }
+    }
+    // the tutorial's end (§6.2.9): its first population, kept on its own loops
+    if (site_.sustained_at < 0 && site_.residents >= civic::kFirstPopulation) {
+        const Flows f = flows();
+        if (f.to_rock_w == 0 && f.recycling > 0 && f.printers > 0 && f.demand_w <= f.supply_w) {
+            site_.sustained_at = now;
+            events.push_back({now, EventKind::Notice, -1,
+                              "The First Centre sustains its first " + group_thousands(site_.residents) +
+                                  " people on its own loops: the tutorial is done, and the globe opens"});
+        }
+    }
+    // when next by itself: the next party while there is room; or when the farms' compost runs out, with
+    // no printer to make more
+    site_.next_reckoning = -1;
+    const i64 room = keeps().least() - site_.residents;
+    if (room > 0 && home.population > 0) site_.next_reckoning = std::max(site_.next_arrival, now + 1);
+    if (site_.residents > 0 && works_count(Work::CompostPrinter) == 0) {
+        const i64 need = site_.residents * civic::kCompostKgPerPerson / 1000;
+        const i64 stock = site_.yard[civic::index(Material::Compost)];
+        if (need > 0 && stock > 0) {
+            const GameSeconds out = now + std::max<GameSeconds>(1, mul_div(stock, kYear, need));
+            if (site_.next_reckoning < 0 || out < site_.next_reckoning) site_.next_reckoning = out;
+        }
+    }
+    // (what the people need changes only when a work comes into service, or the people move: both
+    // reckoned with as they happen)
 }
 
 void World::advance_works(GameSeconds end, std::vector<Event>& events) {
@@ -411,6 +606,8 @@ void World::advance_works(GameSeconds end, std::vector<Event>& events) {
             const GameSeconds t = p.next_time();
             if (t >= 0 && (next < 0 || t < next)) next = std::max(t, now);
         }
+        // and the people, when they next move by themselves
+        if (site_.next_reckoning >= 0 && (next < 0 || site_.next_reckoning < next)) next = std::max(site_.next_reckoning, now);
         if (next < 0 || next > end) break;
         integrate(now, next, events);
         now = next;
@@ -434,6 +631,13 @@ void World::advance_works(GameSeconds end, std::vector<Event>& events) {
                 break;
             }
             case Stage::Scheduled:
+                if (p.waits_for != Work::Count && works_count(p.waits_for) == 0) {
+                    // a condition: it begins once the work it waits for is in service
+                    p.starts = -1;
+                    say(now, EventKind::Notice,
+                        name + ": ready, and waiting for " + std::string(civic::work_info(p.waits_for).name) + ", as approved");
+                    break;
+                }
                 p.stage = Stage::Construction;
                 if (p.kind == Work::Pit) {
                     site_.pit_radius_m = std::max(site_.pit_radius_m, p.work.radius_m);
@@ -442,13 +646,13 @@ void World::advance_works(GameSeconds end, std::vector<Event>& events) {
                     p.pace_now = 0;
                     say(now, EventKind::Notice, "The First Centre: the first blast");
                 } else {
-                    for (usize m = 0; m < civic::kMaterialCount; ++m) take(static_cast<Material>(m), info.bill[m]);
+                    for (usize m = 0; m < civic::kMaterialCount; ++m) take(static_cast<Material>(m), p.at.bill[m]);
                     say(now, EventKind::Notice, name + ": the work begins");
                 }
                 break;
             case Stage::Construction: {
                 if (p.kind == Work::Pit) pit_tonnes_ = std::max(pit_tonnes_, p.target_tonnes);
-                else site_.yard[civic::index(Material::Aggregate)] += info.spoil_t;
+                else site_.yard[civic::index(Material::Aggregate)] += p.at.spoil_t;
                 p.finished = now;
                 p.stage = Stage::InService;
                 const std::vector<u8> gained = civic::settle_standing(p, standing_);
@@ -456,11 +660,15 @@ void World::advance_works(GameSeconds end, std::vector<Event>& events) {
                                                        : name + ": in service";
                 for (u8 t : gained) text += "; " + std::string(civic::teams()[t].name) + "'s estimate was closest";
                 say(now, EventKind::Notice, text);
+                // what was waiting for it begins now
+                for (civic::Proposal& q : proposals_)
+                    if (q.stage == Stage::Scheduled && q.starts < 0 && q.waits_for == p.kind) q.starts = now;
                 break;
             }
             default: break;
             }
         }
+        reckon(now, events);
         repace(now, events);
     }
     integrate(now, end, events);
@@ -483,6 +691,11 @@ u64 World::state_hash() const {
         h.add(p.pace_from).add(p.pace_tonnes).add(p.pace_now);
         h.add(p.site.supply_w).add(p.site.demand_w).add(p.site.rejection_w).add(p.site.heat_w).add(p.site.rock_mk);
         h.add(p.site.uranium_t).add(p.site.yard_aggregate_t).add(u64{p.site.pit_open});
+        h.add(u64{p.site.site}).add(u64{p.site.surveyed}).add(p.site.unplaced_t).add(static_cast<i64>(p.site.placings));
+        h.add(static_cast<i64>(p.site.terraces)).add(static_cast<i64>(p.site.terraces_open)).add(static_cast<i64>(p.site.roofs));
+        h.add(static_cast<i64>(p.site.life)).add(p.site.residents).add(u64{p.facts.knowledge});
+        for (i64 t : p.at.bill) h.add(t);
+        h.add(p.at.build_time).add(p.at.spoil_t).add(u64{static_cast<u8>(p.waits_for)});
         for (const civic::Assessment& a : p.assessments)
             h.add(u64{a.team}).add(u64{static_cast<u8>(a.recommendation)}).add(a.tonnes).add(static_cast<i64>(a.risk));
     }
@@ -495,6 +708,11 @@ u64 World::state_hash() const {
     h.add(site_.heat_air_gj).add(site_.heat_sea_gj).add(site_.heat_rock_gj).add(site_.jars_t).add(site_.compost_t);
     h.add(site_.recovered_t).add(site_.shortfall_t).add(static_cast<i64>(site_.pit_radius_m));
     h.add(static_cast<i64>(site_.rock_warned_k)).add(u64{site_.fuel_spent});
+    // the people, and where (step 9)
+    h.add(u64{site_index_}).add(u64{site_chosen_}).add(site_.placed_t).add(site_.residents).add(site_.moved_in);
+    h.add(site_.moved_out).add(site_.farmed_t).add(site_.hungry_t).add(site_.next_arrival).add(site_.next_reckoning);
+    h.add(site_.sustained_at);
+    for (i64 c : site_.carry) h.add(c);
     return h.digest();
 }
 
