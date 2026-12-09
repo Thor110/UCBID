@@ -56,6 +56,7 @@ std::vector<SettingDef> build_defs() {
 
     d.push_back(text("interface", "language", "Language", "auto"));
     d.push_back(number("interface", "ui_scale", "Interface scale", 50, 300, 10, 100, "%"));
+    d.push_back(toggle("interface", "ui_fit", "Fit the interface to the window", true));
     d.push_back(number("interface", "text_size", "Text size", 75, 200, 5, 100, "%"));
     d.push_back(choice("interface", "colour_blind", "Colour-blind palette", {"off", "protanopia", "deuteranopia", "tritanopia"}, "off"));
     d.push_back(toggle("interface", "tooltips", "Tooltips", true));

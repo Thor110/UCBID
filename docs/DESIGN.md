@@ -4,7 +4,7 @@
 the player, as Earth's planning AI, turns a unified Earth into one underground civilisation, and
 puts every planned work to the committees of Earth before it is built.*
 
-**Concept by Edward James Gordon.** Draft 22, 9 December 2026. C++20 and SDL3, the same foundation
+**Concept by Edward James Gordon.** Draft 23, 9 December 2026. C++20 and SDL3, the same foundation
 as the Potentia projects. A state space of its own, complete in itself; Sieve is an optional
 attachment, never a dependency (§16.5).
 
@@ -1373,7 +1373,7 @@ On the first start the game sets itself up, and every choice can be changed late
 | --- | --- |
 | **Display** | screen; window mode (windowed, borderless, full screen); resolution; refresh rate; vertical sync; frame limit (in the game, and a lower one in the menus); render scale; brightness |
 | **Graphics** | a preset (low, medium, high, ultra, custom), and each part of it: texture detail, level of detail and draw distance, shadows, ambient occlusion, anti-aliasing, the atmosphere and clouds, the number of people shown close up, the night lights and glow |
-| **Interface** | interface scale; text size; colour-blind palettes (§14); tooltips; units (metric, with imperial as an option); date format; the proposal card's level of detail (§8.3) |
+| **Interface** | interface scale; fit the interface to the window (on by default: as made for 1920 × 1080, larger on a larger window, smaller on a smaller, never below the font's own size); text size; colour-blind palettes (§14); tooltips; units (metric, with imperial as an option); date format; the proposal card's level of detail (§8.3) |
 | **Audio** | master, music, ambience, effects and voices; output device; mute when the window is not in front |
 | **Controls** | every key and mouse button rebindable; camera speed, zoom speed, edge scrolling, inverted axes; a reset to defaults |
 | **Gameplay** | autosave interval and how many to keep; what pauses the game (§17.1) and what stops a jump (§17.2); tutorial hints; the confirmation of costly orders |
@@ -1409,6 +1409,8 @@ Defaults, all rebindable:
 | Quick save / quick load | F5 / F9 |
 | Screenshot | F12 |
 | The menu | Esc |
+| Move a panel; put it back | drag its title; double-click its title |
+| Scroll a panel taller than the screen | the wheel over it, or drag its bar |
 
 **The mouse** (Edward, 9 December 2026), also rebindable:
 
@@ -1688,6 +1690,12 @@ Each step finished before the next, unless said.
    finely the time is stepped. The standard scenario chooses the site, surveys it first, and puts
    every one of the new works. Still to come: the snapshot stone (§17.3), the opening of the globe
    to building beyond the First Centre, and the people's own stocks and flows (step 10).*
+
+   *Since then (9 December 2026, after play): the interface fits the window, every panel fits the
+   room between the top bars and the readout along the bottom: lines and rows of buttons too wide
+   for it are broken, a panel taller than its room keeps its title and scrolls the rest (the wheel
+   over it, or its bar), and any panel can be moved by its title and put back by a double click.
+   The key hints along the bottom show as many as fit, the most needed first.*
 10. **People**: cohorts, the dividend, individuals by address close up.
 11. **Maglev and the rings**: track generation, the first line round the planet, the OLAP grid
     overlay. Its tests reproduce §6.1 exactly: 26 stations, the ring counts, the default orientation,

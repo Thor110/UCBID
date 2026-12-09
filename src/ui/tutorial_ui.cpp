@@ -52,6 +52,7 @@ float Interface::draw_tutorial(const UiInput& in, float w, float h, DrawList& ou
         }
         if (!row.empty()) p.buttons(std::move(row));
     }
+    p.place(&panel_states_["tutorial"], panel_room(w, h));
     const Rect r = p.draw(in, out, w - g, g * 4.4f, g * 24, w * 0.3f, s, pal::kTeal, true);
     panels_.push_back(r);
     return r.y + r.h;

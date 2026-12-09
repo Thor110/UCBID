@@ -120,7 +120,7 @@ std::vector<std::string> Interface::geology_lines(u32 i) {
     return lines;
 }
 
-void Interface::draw_view_bar(const UiInput& in, float x, float y, DrawList& out) {
+float Interface::draw_view_bar(const UiInput& in, float x, float y, DrawList& out) {
     const float s = text_scale();
     const float g = DrawList::kGlyph * s;
     const float ts = s * 0.75f;
@@ -158,6 +158,7 @@ void Interface::draw_view_bar(const UiInput& in, float x, float y, DrawList& out
         }
         cx += r.w + g * 0.4f;
     }
+    return cx;
 }
 
 void Interface::draw_legend(float w, float h, DrawList& out) {

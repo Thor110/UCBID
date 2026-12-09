@@ -393,7 +393,7 @@ void Interface::globe_controls(const UiInput& in, float w, float h) {
     }
     if (in.wheel != 0 && in.mouse_y > top && !jump_open_ && !on_panel)
         cam.zoom_at(std::pow(0.82, static_cast<double>(in.wheel) * zoom_speed), in.mouse_x, in.mouse_y, w, h);
-    if (in.double_click && cursor_on_globe_ && !jump_open_)
+    if (in.double_click && cursor_on_globe_ && !jump_open_ && !on_panel)
         cam.fly_to(view::lat_of(*cursor_on_globe_), view::lng_of(*cursor_on_globe_), cam.height_km / 3);
     if (pressed(in, bindings_, Action::ContextMenu)) selected_ = planet::kNoCell; // (the menu itself comes later)
     last_x_ = in.mouse_x;

@@ -168,6 +168,7 @@ float Interface::draw_flows(const UiInput& in, float x, float w, float h, DrawLi
     }
     if (site.shortfall_t > 0) p.para("Found nowhere: " + t_text(site.shortfall_t), pal::kAlarm, 1);
 
+    p.place(&panel_states_["flows"], panel_room(w, h));
     const Rect r = p.draw(in, out, x, g * 4.4f, g * 30, w * 0.4f, s, pal::kTeal);
     panels_.push_back(r);
     return r.x + r.w;

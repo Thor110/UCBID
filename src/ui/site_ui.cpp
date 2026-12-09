@@ -117,6 +117,7 @@ float Interface::draw_site_debate(const UiInput& in, float w, float h, DrawList&
                {"Let the committees choose (random)", true,
                 [this] { choose_site(civic::random_site(session_->world().seed())); }, false}});
 
+    p.place(&panel_states_["debate"], panel_room(w, h));
     const Rect r = p.draw(in, out, g, g * 4.4f, g * 30, w * 0.5f, s, pal::kAmber);
     panels_.push_back(r);
     return r.x + r.w;

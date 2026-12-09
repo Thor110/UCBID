@@ -78,12 +78,23 @@ void Interface::status(const std::string& text) {
 float Interface::text_scale() const {
     float s = 2.0f * static_cast<float>(settings_.get_int("interface.ui_scale")) / 100.0f *
               static_cast<float>(settings_.get_int("interface.text_size")) / 100.0f;
+    // fitted to the window: as made for 1920 x 1080, larger on a larger window and smaller on a smaller
+    if (settings_.get_bool("interface.ui_fit") && view_w_ > 0 && view_h_ > 0)
+        s *= std::min(view_w_ / 1920.0f, view_h_ / 1080.0f);
     if (settings_.get_bool("accessibility.large_text")) s *= 1.25f;
+    s = std::floor(s * 8) / 8; // in eighths, so the 8-pixel font's pixels stay even
     return std::max(1.0f, s);
+}
+
+Rect Interface::panel_room(float w, float h) const {
+    const float g = DrawList::kGlyph * text_scale();
+    return {g * 0.5f, g * 4.4f, w - g, h - g * 3.6f - g * 4.4f};
 }
 
 void Interface::frame(const UiInput& in, const UiContext& ctx, float w, float h, DrawList& out, UiRequests& req) {
     out.clear();
+    view_w_ = w;
+    view_h_ = h;
     if (status_ms_ > 0) status_ms_ -= in.real_ms;
     if (screen_ == Screen::Game && session_) globe_controls(in, w, h);
     update_scene(in, w, h);
@@ -530,12 +541,12 @@ void Interface::game_screen(const UiInput& in, float w, float h, DrawList& out, 
     out.text_right(w - g, g * 0.8f, "people: " + group_thousands(world.total_population()), pal::kTeal, s);
 
     // the views (§9.6), under the top bar
-    draw_view_bar(in, g, bar.h + g * 0.3f, out);
+    const float views_end = draw_view_bar(in, g, bar.h + g * 0.3f, out);
 
-    // the world's seed and state, small, under the top bar (for checking replays by eye)
-    out.text_right(w - g, bar.h + g * 0.4f,
-                   "seed " + hex_u64(world.seed().value) + "   state " + hex_u64(world.state_hash()),
-                   faded(pal::kDim, 0.8f), s * 0.6f);
+    // the world's seed and state, small, under the top bar (for checking replays by eye), where there is room
+    const std::string seed_line = "seed " + hex_u64(world.seed().value) + "   state " + hex_u64(world.state_hash());
+    if (w - g - DrawList::text_width(seed_line, s * 0.6f) > views_end + g)
+        out.text_right(w - g, bar.h + g * 0.4f, seed_line, faded(pal::kDim, 0.8f), s * 0.6f);
 
     if (const sim::Jump* j = session_->jump()) {
         const Rect track{w * 0.25f, h * 0.55f, w * 0.5f, g * 1.2f};
@@ -552,12 +563,18 @@ void Interface::game_screen(const UiInput& in, float w, float h, DrawList& out, 
     float y = bar.h + g * 1.8f;
     if (const float below = draw_tutorial(in, w, h, out); below > 0) y = below + g * 1.2f;
     if (!card_open_) {
-    const float ew = g * 44;
-    const float eh = g * (2.2f + 1.4f * static_cast<float>(std::max<usize>(recent_.size(), 1)));
+    const float ew = std::min(g * 44, w * 0.45f);
+    // as many as fit above the readout, newest first
+    const Rect room = panel_room(w, h);
+    const float fit = std::floor((room.y + room.h - y - g * 1.2f) / (g * 1.4f));
+    const usize shown = std::min(recent_.size(), static_cast<usize>(std::max(0.0f, fit)));
+    const float eh = g * (2.2f + 1.4f * static_cast<float>(std::max<usize>(shown, 1)));
+    if (fit >= 1) {
     out.fill({w - ew - g, y - g * 0.5f, ew, eh}, faded(pal::kPanel, 0.75f));
     out.text(w - ew, y, "Events", pal::kTeal, s);
     if (recent_.empty()) out.text(w - ew, y + g * 1.4f, "Nothing yet.", pal::kDim, s * 0.75f);
-    for (const sim::Event& e : recent_) {
+    for (usize k = 0; k < shown; ++k) {
+        const sim::Event& e = recent_[k];
         y += g * 1.4f;
         const Colour c = e.kind == sim::EventKind::Critical ? pal::kAlarm
                          : e.kind == sim::EventKind::Warning ? pal::kAmber
@@ -575,6 +592,7 @@ void Interface::game_screen(const UiInput& in, float w, float h, DrawList& out, 
         out.text(w - ew, y, line, c, s * 0.75f);
     }
     }
+    }
 
     draw_centre_label(scene_.frame(w, h), out);
     left_panel_ = debating() ? draw_site_debate(in, w, h, out) : draw_first_centre(in, w, h, out);
@@ -584,10 +602,19 @@ void Interface::game_screen(const UiInput& in, float w, float h, DrawList& out, 
     draw_legend(w, h, out);
     draw_proposal_card(panel_was_open ? UiInput{} : in, w, h, out);
     out.fill({0, h - g * 1.8f, w, g * 1.8f}, faded(pal::kPanel, 0.85f));
-    out.text(g, h - g * 1.4f,
-             "Space pause  0-9 speed  J jump  Drag turn  Wheel zoom  WASD move  Home globe  V views  "
-             "C cut-away  G First Centre  P proposals  B flows  T tutorial  F5 save  Esc menu",
-             pal::kDim, s * 0.7f);
+    {
+        // the keys, as many as fit, the most needed first
+        static const char* kHints[] = {"Space pause", "0-9 speed",  "J jump",        "G First Centre", "P proposals",
+                                       "B flows",     "T tutorial", "Esc menu",      "Drag turn",      "Wheel zoom",
+                                       "WASD move",   "Home globe", "V views",       "C cut-away",     "F5 save"};
+        std::string line;
+        for (const char* k : kHints) {
+            const std::string next = line.empty() ? std::string(k) : line + "  " + k;
+            if (DrawList::text_width(next, s * 0.7f) > w - g * 2) break;
+            line = next;
+        }
+        out.text(g, h - g * 1.4f, line, pal::kDim, s * 0.7f);
+    }
 
     if (jump_open_) {
         UiInput quiet;

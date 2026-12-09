@@ -76,8 +76,11 @@ public:
 
     // True while the settings screen waits for a key to bind: send every input, even ones bound.
     bool capturing() const { return rebinding_; }
-    // Pixels per font pixel, from the interface scale and text size.
+    // Pixels per font pixel, from the interface scale and text size, fitted to the window unless the
+    // settings say not (as made for 1920 x 1080), in eighths, and never below 1.
     float text_scale() const;
+    // Where the panels may go: the screen between the top bars and the readout along the bottom.
+    Rect panel_room(float w, float h) const;
 
     // The globe (roadmap step 3). The grid is the game's, for picking cells under the cursor; the scene
     // is what the renderer draws behind this frame's panels.
@@ -124,7 +127,7 @@ private:
     void draw_opening(float w, float h, DrawList& out);
     void draw_globe_hud(const UiInput& in, float w, float h, DrawList& out);
     // the views beneath the surface (geology_ui.cpp)
-    void draw_view_bar(const UiInput& in, float x, float y, DrawList& out);
+    float draw_view_bar(const UiInput& in, float x, float y, DrawList& out); // its right edge
     void draw_legend(float w, float h, DrawList& out);
     void draw_cut_away(const UiInput& in, float w, float h, DrawList& out);
     std::vector<std::string> geology_lines(u32 anchor_index);
@@ -232,6 +235,8 @@ private:
     gen::Spoil pit_spoil_;
     std::shared_ptr<view::PitShape> pit_shape_;
     std::vector<Rect> panels_; // the panels drawn last frame: a click on one is not a click on the globe
+    std::map<std::string, PanelState> panel_states_; // each panel's place and scroll, by name
+    float view_w_ = 0, view_h_ = 0;                  // the window, as of this frame
     float left_panel_ = 0; // the right edge of the panels down the left, so the next one goes beside
 
     std::deque<sim::Event> recent_;

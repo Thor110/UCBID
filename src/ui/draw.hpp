@@ -41,6 +41,17 @@ struct Rect {
     bool contains(float px, float py) const { return px >= x && py >= y && px < x + w && py < y + h; }
 };
 
+// What a panel keeps between frames (its owner holds it): where it has been moved to, and how far it
+// is scrolled when it is taller than its room.
+struct PanelState {
+    float dx = 0, dy = 0;     // moved from its own place, by its title
+    bool moving = false;      // its title is held
+    float move_x = 0, move_y = 0, move_w = 0; // where on the panel it was taken, and its width then
+    float offset = 0;         // pixels of the content scrolled past the top
+    bool dragging = false;    // the scroll bar's thumb is held
+    float grab = 0;           // where on the thumb it was taken
+};
+
 // A corner of a triangle, for shapes the rectangles can't make (the emblem's gear, §18.4).
 struct Vtx {
     float x = 0, y = 0;

@@ -80,6 +80,7 @@ void Interface::draw_proposal_card(const UiInput& in, float w, float h, DrawList
         p.title("Proposals", "P closes");
         p.text("No proposals yet.");
         p.text("Draft the First Centre's pit in its panel (G), then put it to the committees.", pal::kDim);
+        p.place(&panel_states_["card"], panel_room(w, h));
         panels_.push_back(p.draw(in, out, w - g, g * 4.6f, g * 30, w * 0.5f, s, pal::kTeal, true));
         return;
     }
@@ -242,6 +243,7 @@ void Interface::draw_proposal_card(const UiInput& in, float w, float h, DrawList
         p.gap();
         p.buttons(std::move(row));
     }
+    p.place(&panel_states_["card"], panel_room(w, h));
     panels_.push_back(p.draw(in, out, w - g, g * 4.6f, g * 40, w * 0.52f, s, pal::kTeal, true));
 }
 

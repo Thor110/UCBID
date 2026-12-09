@@ -2,6 +2,7 @@
 #include "test.hpp"
 
 #include "planet/grid.hpp"
+#include "ui/panel.hpp"
 #include "ui/screens.hpp"
 #include "view/camera.hpp"
 #include "view/globe.hpp"
@@ -355,4 +356,120 @@ TEST("view", "flying the camera to a place eases its tilt there too") {
     for (int i = 0; i < 100; ++i) c.update(20);
     CHECK(std::fabs(c.height_km - 9) < 1e-9);
     CHECK(std::fabs(c.tilt - 1.05) < 1e-9);
+}
+
+TEST("view", "a panel fits its room: long lines wrap, a tall one scrolls, its title moves it") {
+    using ui::DrawList;
+    using ui::Panel;
+    const float s = 2, g = DrawList::kGlyph * s;
+    const ui::Rect room{g * 0.5f, g * 4, 1000, 400};
+    ui::PanelState st;
+    auto texts = [](const DrawList& dl) {
+        std::vector<std::string> out;
+        for (const ui::DrawCmd& c : dl.commands())
+            if (c.kind == ui::DrawCmd::Kind::Text) out.push_back(c.text);
+        return out;
+    };
+    auto has = [&](const DrawList& dl, const std::string& t) {
+        const auto v = texts(dl);
+        return std::find(v.begin(), v.end(), t) != v.end();
+    };
+    auto make = [&](Panel& p) {
+        p.title("A panel", "X closes");
+        p.text("one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen");
+        for (int i = 0; i < 40; ++i) p.text("line " + std::to_string(i));
+        p.buttons({{"First button", true, {}}, {"Second button", true, {}}, {"Third button", true, {}}});
+        p.place(&st, room);
+    };
+    ui::UiInput in;
+    DrawList dl;
+    Panel p;
+    make(p);
+    const ui::Rect r = p.draw(in, dl, g, g * 4, g * 10, 300, s, ui::palette::kTeal);
+    // no wider than allowed, no lower than the room, and nothing drawn outside it
+    CHECK(r.w <= 300.5f);
+    CHECK(r.y + r.h <= room.y + room.h + 0.5f);
+    for (const ui::DrawCmd& c : dl.commands()) {
+        CHECK(c.rect.y >= r.y - 0.5f);
+        CHECK(c.rect.y + c.rect.h <= r.y + r.h + 0.5f);
+        if (c.kind == ui::DrawCmd::Kind::Text) CHECK(c.rect.x + c.rect.w <= r.x + r.w + 0.5f);
+    }
+    CHECK(has(dl, "A panel"));  // the title stays
+    CHECK(has(dl, "line 0"));
+    CHECK(!has(dl, "line 39")); // past the bottom: not drawn
+    // the wheel over it scrolls it, to the end and no further
+    in.mouse_x = r.x + r.w / 2;
+    in.mouse_y = r.y + r.h / 2;
+    in.wheel = -100;
+    dl.clear();
+    Panel p2;
+    make(p2);
+    p2.draw(in, dl, g, g * 4, g * 10, 300, s, ui::palette::kTeal);
+    CHECK(has(dl, "A panel"));
+    CHECK(!has(dl, "line 0"));
+    CHECK(has(dl, "line 39"));
+    CHECK(st.offset > 0);
+    const float most = st.offset;
+    dl.clear();
+    Panel p3;
+    make(p3);
+    p3.draw(in, dl, g, g * 4, g * 10, 300, s, ui::palette::kTeal);
+    CHECK_EQ(st.offset, most);
+    // taken by its title and moved; kept in its room; a double click puts it back
+    in.wheel = 0;
+    in.mouse_x = r.x + g;
+    in.mouse_y = r.y + g * 0.8f;
+    in.left_click = true;
+    in.held = {"Mouse Left"};
+    dl.clear();
+    Panel p4;
+    make(p4);
+    p4.draw(in, dl, g, g * 4, g * 10, 300, s, ui::palette::kTeal);
+    CHECK(st.moving);
+    in.left_click = false;
+    in.mouse_x += 200;
+    in.mouse_y += 30;
+    dl.clear();
+    Panel p5;
+    make(p5);
+    const ui::Rect moved = p5.draw(in, dl, g, g * 4, g * 10, 300, s, ui::palette::kTeal);
+    CHECK(std::fabs(moved.x - (r.x + 200)) < 0.5f);
+    CHECK(std::fabs(moved.y - (r.y + 30)) < 0.5f);
+    CHECK(moved.y + moved.h <= room.y + room.h + 0.5f);
+    in.mouse_x += 5000;
+    dl.clear();
+    Panel p6;
+    make(p6);
+    const ui::Rect far = p6.draw(in, dl, g, g * 4, g * 10, 300, s, ui::palette::kTeal);
+    CHECK(far.x + far.w <= room.x + room.w + 0.5f);
+    in.held.clear();
+    in.mouse_x = far.x + g;
+    in.mouse_y = far.y + g * 0.8f;
+    in.left_click = in.double_click = true;
+    dl.clear();
+    Panel p7;
+    make(p7);
+    p7.draw(in, dl, g, g * 4, g * 10, 300, s, ui::palette::kTeal);
+    CHECK_EQ(st.dx, 0.0f);
+    CHECK_EQ(st.dy, 0.0f);
+}
+
+TEST("view", "the interface fits the window: as made at 1080p, larger at 4K, smaller at 720p") {
+    ui::Settings settings;
+    ui::Bindings bindings;
+    ui::Interface ui(settings, bindings);
+    ui::UiContext ctx;
+    ui::DrawList dl;
+    ui::UiRequests req;
+    ui::UiInput in;
+    auto glyph = [&](float w, float h) {
+        ui.frame(in, ctx, w, h, dl, req);
+        return ui.text_scale();
+    };
+    CHECK_EQ(glyph(1920, 1080), 2.0f);
+    CHECK_EQ(glyph(3840, 2160), 4.0f);
+    CHECK_EQ(glyph(1280, 720), 1.25f);
+    CHECK_EQ(glyph(800, 600), 1.0f); // never below the font's own size
+    CHECK(settings.set("interface.ui_fit", "off"));
+    CHECK_EQ(glyph(3840, 2160), 2.0f);
 }

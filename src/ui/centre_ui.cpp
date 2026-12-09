@@ -380,6 +380,7 @@ float Interface::draw_first_centre(const UiInput& in, float w, float h, DrawList
     }
     p.buttons({{pit_plan_ ? "Show: as dug (N)" : "Show: the draft, as designed (N)", true, [this] { pit_plan_ = !pit_plan_; }, false}});
 
+    p.place(&panel_states_["centre"], panel_room(w, h));
     const Rect r = p.draw(in, out, DrawList::kGlyph * text_scale(), DrawList::kGlyph * text_scale() * 4.4f,
                           DrawList::kGlyph * text_scale() * 30, w * 0.46f, text_scale(), pal::kAmber);
     panels_.push_back(r);
