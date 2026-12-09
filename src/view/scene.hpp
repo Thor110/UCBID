@@ -31,7 +31,7 @@ struct Scene {
     bool stars = true;
     GlobeDetail detail;
     planet::CellId highlight = planet::kNoCell; // the cell under the cursor, outlined
-    u64 planet_seed = 0; // which planet: until the baker brings the Earth (step 4), a stand-in from this seed
+    u64 planet_seed = 0; // which planet: the Earth when its anchor is loaded, otherwise a stand-in from this seed
 
     Frame frame(double width, double height) const { return free ? look_at(*free, width, height) : camera.frame(width, height); }
 };

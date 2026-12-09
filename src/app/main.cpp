@@ -6,6 +6,7 @@
 
 #include "app/platform.hpp"
 #include "core/text.hpp"
+#include "planet/earth.hpp"
 #include "render/globe_renderer.hpp"
 #include "render/renderer2d.hpp"
 #include "ui/screens.hpp"
@@ -31,6 +32,8 @@ struct App {
     JobSystem jobs{0};
     std::unique_ptr<record::Session> session;
     std::unique_ptr<planet::Grid> grid = planet::make_h3_grid();
+    std::unique_ptr<planet::EarthMap> earth;        // the Earth anchor (data/earth.anchor), if found
+    std::shared_ptr<const view::PlanetLook> earth_look;
     std::unique_ptr<render::GlobeRenderer> globe; // remade when the planet changes
     u64 globe_seed = 0;
     i64 frames_drawn = 0;
@@ -102,6 +105,32 @@ void screenshot(App& a) {
     SDL_DestroySurface(shot);
 }
 
+// The Earth anchor: beside the game (the build copies it there), or in the source tree's data folder.
+void load_earth(App& a) {
+    std::vector<std::string> places;
+    if (const char* base = SDL_GetBasePath()) places.push_back(std::string(base) + "data/earth.anchor");
+    places.push_back("data/earth.anchor");
+#ifdef UCBID_SOURCE_DIR
+    places.push_back(std::string(UCBID_SOURCE_DIR) + "/data/earth.anchor");
+#endif
+    std::string why;
+    for (const std::string& path : places) {
+        if (!std::filesystem::exists(path)) continue;
+        const Uint64 t0 = SDL_GetTicksNS();
+        planet::EarthLoad l = planet::load_earth(path, *a.grid);
+        if (!l.earth) {
+            why = l.error;
+            continue;
+        }
+        a.earth = std::make_unique<planet::EarthMap>(*a.grid, std::move(*l.earth));
+        a.earth_look = std::make_shared<view::EarthLook>(*a.earth);
+        SDL_Log("the Earth: %s, %zu cells, %zu sectors, loaded in %.0f ms", path.c_str(), a.earth->size(),
+                a.earth->sectors().size(), static_cast<double>(SDL_GetTicksNS() - t0) / 1e6);
+        return;
+    }
+    SDL_Log("the Earth anchor was not found (%s); showing a stand-in planet", why.empty() ? "data/earth.anchor" : why.c_str());
+}
+
 } // namespace
 
 SDL_AppResult SDL_AppInit(void** appstate, int argc, char** argv) {
@@ -157,8 +186,10 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char** argv) {
         save_settings(*a);
     }
 
+    load_earth(*a);
     a->ui = std::make_unique<ui::Interface>(a->settings, a->bindings);
     a->ui->set_grid(a->grid.get());
+    a->ui->set_earth(a->earth.get());
     if (!a->start_new_game) a->ui->start_opening();
     a->ctx.version = kVersion;
     if (const char* name = SDL_GetRendererName(a->renderer)) a->ctx.renderer = name;
@@ -261,8 +292,11 @@ SDL_AppResult SDL_AppIterate(void* appstate) {
     SDL_RenderClear(a->renderer);
     const view::Scene& scene = a->ui->scene();
     if (scene.globe) {
-        if (!a->globe || a->globe_seed != scene.planet_seed) {
-            a->globe = std::make_unique<render::GlobeRenderer>(*a->grid, scene.planet_seed);
+        // The Earth when its anchor is loaded, drawn once; otherwise the stand-in for this seed.
+        if (!a->globe || (!a->earth_look && a->globe_seed != scene.planet_seed)) {
+            std::shared_ptr<const view::PlanetLook> look = a->earth_look;
+            if (!look) look = std::make_shared<view::StandInPlanet>(scene.planet_seed);
+            a->globe = std::make_unique<render::GlobeRenderer>(*a->grid, look, scene.planet_seed);
             a->globe_seed = scene.planet_seed;
         }
         const float brightness = static_cast<float>(a->settings.get_int("display.brightness")) / 100.0f;

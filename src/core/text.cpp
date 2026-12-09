@@ -134,4 +134,37 @@ bool write_text_file(const std::string& path, std::string_view text) {
     return !ec;
 }
 
+std::string ascii_fold(std::string_view s) {
+    // U+00C0 to U+00FF, then U+0100 to U+017F; the digits 1 to 5 stand for the letters written as two.
+    static constexpr char kLatin1[] = "AAAAAA1CEEEEIIIIDNOOOOOxOUUUUY23aaaaaa4ceeeeiiiidnooooo/ouuuuy5y";
+    static constexpr char kExtendedA[] = "AaAaAaCcCcCcCcDdDdEeEeEeEeEeGgGgGgGgHhHhIiIiIiIiIiIiJjKkkLlLlLlLlLlNnNnNnnNnOoOoOoOoRrRrRrSsSsSsSsTtTtTtUuUuUuUuUuUuWwYyYZzZzZzs";
+    static constexpr const char* kPairs[] = {"", "AE", "Th", "ss", "ae", "th"};
+    std::string out;
+    out.reserve(s.size());
+    usize i = 0;
+    while (i < s.size()) {
+        const unsigned char c = static_cast<unsigned char>(s[i]);
+        u32 cp = c;
+        usize len = 1;
+        if (c >= 0xF0) len = 4, cp = c & 0x07;
+        else if (c >= 0xE0) len = 3, cp = c & 0x0F;
+        else if (c >= 0xC0) len = 2, cp = c & 0x1F;
+        if (i + len > s.size()) break;
+        for (usize k = 1; k < len; ++k) cp = (cp << 6) | (static_cast<unsigned char>(s[i + k]) & 0x3F);
+        i += len;
+        char f = '?';
+        if (cp < 0x80) f = static_cast<char>(cp);
+        else if (cp >= 0xC0 && cp <= 0xFF) f = kLatin1[cp - 0xC0];
+        else if (cp >= 0x100 && cp <= 0x17F) f = kExtendedA[cp - 0x100];
+        else if (cp >= 0x218 && cp <= 0x21B) f = "SsTt"[cp - 0x218]; // the comma-below letters of Romanian
+        else if (cp == 0x2018 || cp == 0x2019 || cp == 0x02BB || cp == 0x02BC) f = '\'';
+        else if (cp == 0x201C || cp == 0x201D) f = '"';
+        else if (cp == 0x2013 || cp == 0x2014) f = '-';
+        else if (cp == 0xA0) f = ' ';
+        if (f >= '1' && f <= '5' && cp >= 0x80) out += kPairs[f - '0'];
+        else out += f;
+    }
+    return out;
+}
+
 } // namespace ucbid

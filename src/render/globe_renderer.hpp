@@ -19,7 +19,8 @@ namespace ucbid::render {
 
 class GlobeRenderer {
 public:
-    GlobeRenderer(const planet::Grid& grid, u64 planet_seed);
+    // The stars are placed from sky_seed.
+    GlobeRenderer(const planet::Grid& grid, std::shared_ptr<const view::PlanetLook> look, u64 sky_seed);
     ~GlobeRenderer();
 
     void draw(SDL_Renderer* r, const view::Scene& scene, float width, float height, float brightness);

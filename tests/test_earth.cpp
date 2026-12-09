@@ -1,0 +1,369 @@
+// The baker's readers (baker) and the Earth anchor (earth): roadmap step 4.
+#include "test.hpp"
+
+#include "baker/bake.hpp"
+#include "baker/inflate.hpp"
+#include "baker/sha256.hpp"
+#include "baker/shapes.hpp"
+#include "baker/tiff.hpp"
+#include "baker/zip.hpp"
+#include "core/text.hpp"
+#include "planet/earth.hpp"
+
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <set>
+#include <string>
+
+using namespace ucbid;
+
+namespace {
+
+const planet::Grid& grid() {
+    static const auto g = planet::make_h3_grid();
+    return *g;
+}
+
+std::vector<u8> bytes_of(const std::string& s) { return {s.begin(), s.end()}; }
+std::string text_of(const std::vector<u8>& b) { return {b.begin(), b.end()}; }
+
+const std::string kText = [] {
+    std::string s;
+    for (int i = 0; i < 6; ++i) s += "Underground, the cities keep the warmth of the rock. ";
+    return s + "The surface is given back to nature.";
+}();
+
+// Made with Python's zlib and zipfile (level 9: a dynamic block, a fixed block; level 0: stored), and a
+// GeoTIFF of 4 x 2 floats with Deflate and the floating-point predictor, written by hand to TIFF 6.0.
+const std::vector<u8> kDynamic = {
+    0x78, 0xda, 0xed, 0xcb, 0xdb, 0x0d, 0x80, 0x20, 0x0c, 0x46, 0xe1, 0x55, 0xfe, 0x01, 0x8c, 0xd3, 0xc8,
+    0x00, 0x15, 0xca, 0x25, 0x44, 0x6a, 0x4a, 0xd1, 0xf5, 0x35, 0xb8, 0x86, 0x6f, 0xe7, 0x7b, 0x38, 0xae,
+    0x05, 0xd6, 0xa4, 0x32, 0x5a, 0x58, 0x60, 0x99, 0xe1, 0x8b, 0x15, 0xee, 0xa8, 0xcc, 0xe7, 0xf4, 0x4d,
+    0x7a, 0x58, 0x86, 0xc4, 0x29, 0x15, 0x5f, 0x57, 0xb8, 0x7f, 0xfa, 0xa6, 0xed, 0xad, 0x3e, 0x34, 0x92,
+    0x67, 0x94, 0x8e, 0x54, 0x2e, 0x6e, 0xd8, 0xc9, 0x57, 0x98, 0xa0, 0x91, 0x0d, 0xe5, 0xf5, 0x01, 0x87,
+    0xcf, 0x7f, 0x1b};
+const std::vector<u8> kFixed = {
+    0x78, 0xda, 0xcb, 0x48, 0xcd, 0xc9, 0xc9, 0xd7, 0x51, 0xc8, 0x40, 0xa2, 0x14, 0xca, 0xf3, 0x8b, 0x72,
+    0x52, 0x00, 0x74, 0x87, 0x09, 0x1d};
+const std::vector<u8> kStored = {
+    0x78, 0x01, 0x01, 0x0c, 0x00, 0xf3, 0xff, 0x73, 0x74, 0x6f, 0x72, 0x65, 0x64, 0x20, 0x62, 0x79, 0x74,
+    0x65, 0x73, 0x1f, 0xcf, 0x04, 0xd9};
+const std::vector<u8> kZip = {
+    0x50, 0x4b, 0x03, 0x04, 0x14, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x21, 0x00, 0xf5, 0x7a, 0x28,
+    0xd7, 0x12, 0x00, 0x00, 0x00, 0x12, 0x00, 0x00, 0x00, 0x07, 0x00, 0x00, 0x00, 0x61, 0x2f, 0x62, 0x2e,
+    0x74, 0x78, 0x74, 0x70, 0x6c, 0x61, 0x69, 0x6e, 0x20, 0x74, 0x65, 0x78, 0x74, 0x2c, 0x20, 0x73, 0x74,
+    0x6f, 0x72, 0x65, 0x64, 0x50, 0x4b, 0x03, 0x04, 0x14, 0x00, 0x00, 0x00, 0x08, 0x00, 0x00, 0x00, 0x21,
+    0x00, 0xac, 0xdd, 0xb0, 0x8e, 0x52, 0x00, 0x00, 0x00, 0x62, 0x01, 0x00, 0x00, 0x07, 0x00, 0x00, 0x00,
+    0x61, 0x2f, 0x63, 0x2e, 0x64, 0x62, 0x66, 0xed, 0xcb, 0xdb, 0x0d, 0x80, 0x20, 0x0c, 0x46, 0xe1, 0x55,
+    0xfe, 0x01, 0x8c, 0xd3, 0xc8, 0x00, 0x15, 0xca, 0x25, 0x44, 0x6a, 0x4a, 0xd1, 0xf5, 0x35, 0xb8, 0x86,
+    0x6f, 0xe7, 0x7b, 0x38, 0xae, 0x05, 0xd6, 0xa4, 0x32, 0x5a, 0x58, 0x60, 0x99, 0xe1, 0x8b, 0x15, 0xee,
+    0xa8, 0xcc, 0xe7, 0xf4, 0x4d, 0x7a, 0x58, 0x86, 0xc4, 0x29, 0x15, 0x5f, 0x57, 0xb8, 0x7f, 0xfa, 0xa6,
+    0xed, 0xad, 0x3e, 0x34, 0x92, 0x67, 0x94, 0x8e, 0x54, 0x2e, 0x6e, 0xd8, 0xc9, 0x57, 0x98, 0xa0, 0x91,
+    0x0d, 0xe5, 0xf5, 0x01, 0x50, 0x4b, 0x01, 0x02, 0x14, 0x03, 0x14, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x21, 0x00, 0xf5, 0x7a, 0x28, 0xd7, 0x12, 0x00, 0x00, 0x00, 0x12, 0x00, 0x00, 0x00, 0x07, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80, 0x01, 0x00, 0x00, 0x00, 0x00, 0x61,
+    0x2f, 0x62, 0x2e, 0x74, 0x78, 0x74, 0x50, 0x4b, 0x01, 0x02, 0x14, 0x03, 0x14, 0x00, 0x00, 0x00, 0x08,
+    0x00, 0x00, 0x00, 0x21, 0x00, 0xac, 0xdd, 0xb0, 0x8e, 0x52, 0x00, 0x00, 0x00, 0x62, 0x01, 0x00, 0x00,
+    0x07, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80, 0x01, 0x37, 0x00, 0x00,
+    0x00, 0x61, 0x2f, 0x63, 0x2e, 0x64, 0x62, 0x66, 0x50, 0x4b, 0x05, 0x06, 0x00, 0x00, 0x00, 0x00, 0x02,
+    0x00, 0x02, 0x00, 0x6a, 0x00, 0x00, 0x00, 0xae, 0x00, 0x00, 0x00, 0x00, 0x00};
+const std::vector<u8> kTiff = {
+    0x49, 0x49, 0x2a, 0x00, 0x08, 0x00, 0x00, 0x00, 0x0f, 0x00, 0x00, 0x01, 0x03, 0x00, 0x01, 0x00, 0x00,
+    0x00, 0x04, 0x00, 0x00, 0x00, 0x01, 0x01, 0x03, 0x00, 0x01, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00,
+    0x02, 0x01, 0x03, 0x00, 0x01, 0x00, 0x00, 0x00, 0x20, 0x00, 0x00, 0x00, 0x03, 0x01, 0x03, 0x00, 0x01,
+    0x00, 0x00, 0x00, 0x08, 0x00, 0x00, 0x00, 0x06, 0x01, 0x03, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x00,
+    0x00, 0x00, 0x11, 0x01, 0x04, 0x00, 0x01, 0x00, 0x00, 0x00, 0x21, 0x01, 0x00, 0x00, 0x15, 0x01, 0x03,
+    0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x16, 0x01, 0x03, 0x00, 0x01, 0x00, 0x00, 0x00,
+    0x02, 0x00, 0x00, 0x00, 0x17, 0x01, 0x04, 0x00, 0x01, 0x00, 0x00, 0x00, 0x25, 0x00, 0x00, 0x00, 0x3d,
+    0x01, 0x03, 0x00, 0x01, 0x00, 0x00, 0x00, 0x03, 0x00, 0x00, 0x00, 0x53, 0x01, 0x03, 0x00, 0x01, 0x00,
+    0x00, 0x00, 0x03, 0x00, 0x00, 0x00, 0x0e, 0x83, 0x0c, 0x00, 0x03, 0x00, 0x00, 0x00, 0xc2, 0x00, 0x00,
+    0x00, 0x82, 0x84, 0x0c, 0x00, 0x06, 0x00, 0x00, 0x00, 0xda, 0x00, 0x00, 0x00, 0xaf, 0x87, 0x03, 0x00,
+    0x08, 0x00, 0x00, 0x00, 0x0a, 0x01, 0x00, 0x00, 0x81, 0xa4, 0x02, 0x00, 0x07, 0x00, 0x00, 0x00, 0x1a,
+    0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xe0, 0x3f, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0xe0, 0x3f, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x24, 0xc0, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x34, 0x40, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00,
+    0x01, 0x00, 0x01, 0x04, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x2d, 0x39, 0x39, 0x39, 0x39, 0x39, 0x00,
+    0x78, 0xda, 0xb3, 0x6f, 0x6c, 0x69, 0xfa, 0x15, 0x90, 0xb5, 0xe1, 0x1a, 0x03, 0xc3, 0x3d, 0x25, 0x06,
+    0x20, 0x70, 0xab, 0x6c, 0x3c, 0xc0, 0xf5, 0xcd, 0xe1, 0x80, 0xf3, 0x5e, 0x10, 0x8f, 0x01, 0x00, 0xd1,
+    0x4d, 0x0b, 0x01};
+
+} // namespace
+
+TEST("baker", "checksums: CRC-32, Adler-32 and SHA-256 against their published values") {
+    CHECK_EQ(baker::crc32(bytes_of("123456789")), u32{0xCBF43926});
+    CHECK_EQ(baker::adler32(bytes_of("Wikipedia")), u32{0x11E60398});
+    CHECK_EQ(baker::sha256_hex({}), std::string("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"));
+    CHECK_EQ(baker::sha256_hex(bytes_of("abc")),
+             std::string("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"));
+    CHECK_EQ(baker::sha256_hex(bytes_of("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq")),
+             std::string("248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1"));
+    // fed in pieces that straddle the 64-byte blocks
+    baker::Sha256 h;
+    const std::vector<u8> a(1000, 'a');
+    for (int i = 0; i < 1000; ++i) h.add(a);
+    CHECK_EQ(h.hex(), std::string("cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0"));
+}
+
+TEST("baker", "Deflate: stored, fixed and dynamic blocks; damage refused") {
+    const baker::Inflated d = baker::zlib_inflate(kDynamic);
+    CHECK(d.ok());
+    CHECK_EQ(text_of(d.bytes), kText);
+    const baker::Inflated f = baker::zlib_inflate(kFixed);
+    CHECK(f.ok());
+    CHECK_EQ(text_of(f.bytes), std::string("hello, hello, hello world"));
+    const baker::Inflated s = baker::zlib_inflate(kStored);
+    CHECK(s.ok());
+    CHECK_EQ(text_of(s.bytes), std::string("stored bytes"));
+    // a flipped bit fails the checksum or the decoding; a cut stream fails
+    std::vector<u8> bad = kDynamic;
+    bad[bad.size() / 2] ^= 0x10;
+    CHECK(!baker::zlib_inflate(bad).ok());
+    std::vector<u8> cut(kDynamic.begin(), kDynamic.end() - 9);
+    CHECK(!baker::zlib_inflate(cut).ok());
+}
+
+TEST("baker", "zip: stored and Deflate entries, CRCs checked") {
+    const baker::Zip zip(kZip);
+    CHECK(zip.error().empty());
+    CHECK_EQ(zip.entries().size(), usize{2});
+    const auto b = zip.extract("b.txt");
+    CHECK(b.has_value());
+    if (b) CHECK_EQ(text_of(*b), std::string("plain text, stored"));
+    const auto c = zip.extract(".dbf");
+    CHECK(c.has_value());
+    if (c) CHECK_EQ(text_of(*c), kText);
+    std::string why;
+    CHECK(!zip.extract(".shp", &why).has_value());
+    CHECK(!why.empty());
+    std::vector<u8> bad = kZip;
+    bad[40] ^= 0xFF; // inside the first entry's data
+    CHECK(!baker::Zip(bad).extract("b.txt").has_value());
+}
+
+TEST("baker", "GeoTIFF: Deflate, the floating-point predictor, and the georeferencing") {
+    const baker::GeoTiff t(kTiff);
+    CHECK(t.error().empty());
+    CHECK_EQ(t.width(), u32{4});
+    CHECK_EQ(t.height(), u32{2});
+    std::string why;
+    const std::vector<float> v = t.block(0, &why);
+    CHECK(why.empty());
+    const std::vector<float> want{1.5f, -2.25f, 1000.0f, -10935.5f, 0.0f, 8848.75f, -0.5f, 3.0f};
+    CHECK(v == want);
+    // pixels are areas: the first pixel's centre is half a pixel in from the tie point (-10, 20)
+    CHECK(std::fabs(t.lng_of(0) - -9.75) < 1e-12);
+    CHECK(std::fabs(t.lat_of(0) - 19.75) < 1e-12);
+    CHECK(t.has_nodata());
+    CHECK_EQ(t.nodata(), -99999.0);
+}
+
+TEST("baker", "shapes: a polygon with a hole, an island, and a table") {
+    // a square with a square hole, and a separate island: the even-odd rule over all rings
+    baker::Shape s;
+    s.rings = {{{0, 0}, {10, 0}, {10, 10}, {0, 10}, {0, 0}},
+               {{4, 4}, {6, 4}, {6, 6}, {4, 6}, {4, 4}},
+               {{20, 20}, {21, 20}, {21, 21}, {20, 21}, {20, 20}}};
+    s.min_x = 0, s.min_y = 0, s.max_x = 21, s.max_y = 21;
+    baker::Shape far;
+    far.rings = {{{-170, -50}, {-160, -50}, {-160, -40}, {-170, -40}, {-170, -50}}};
+    far.min_x = -170, far.min_y = -50, far.max_x = -160, far.max_y = -40;
+    const baker::PolygonIndex idx({s, far});
+    CHECK_EQ(idx.find(2, 2), 0);
+    CHECK_EQ(idx.find(5, 5), -1); // in the hole
+    CHECK_EQ(idx.find(20.5, 20.5), 0);
+    CHECK_EQ(idx.find(15, 15), -1);
+    CHECK_EQ(idx.find(-165, -45), 1);
+    CHECK_EQ(idx.find(9.999, 9.5), 0);
+
+    // a dBASE table of two text fields, padded as Natural Earth pads them
+    std::vector<u8> dbf(32, 0);
+    dbf[0] = 3;
+    dbf[4] = 2;                                   // two records
+    auto field = [&](const char* name, u8 len) {
+        std::vector<u8> f(32, 0);
+        for (int i = 0; name[i]; ++i) f[static_cast<usize>(i)] = static_cast<u8>(name[i]);
+        f[11] = 'C';
+        f[16] = len;
+        dbf.insert(dbf.end(), f.begin(), f.end());
+    };
+    field("CODE", 4);
+    field("NAME", 12);
+    dbf.push_back(0x0D);
+    dbf[8] = static_cast<u8>(dbf.size());         // header length
+    dbf[10] = 1 + 4 + 12;                          // record length
+    for (const char* rec : {" FRA France      ", " ISL Ísland     "}) {
+        const std::string r(rec);
+        dbf.insert(dbf.end(), r.begin(), r.begin() + 17);
+    }
+    // "Ísland" is seven bytes in UTF-8: pad the record to its length
+    dbf.resize(dbf[8] + 2 * 17, ' ');
+    const baker::Table t(dbf);
+    CHECK(t.error().empty());
+    CHECK_EQ(t.rows(), usize{2});
+    CHECK_EQ(t.get(0, "CODE"), std::string("FRA"));
+    CHECK_EQ(t.get(0, "NAME"), std::string("France"));
+    CHECK_EQ(t.get(1, "CODE"), std::string("ISL"));
+    CHECK(!t.has("POP"));
+}
+
+TEST("baker", "licences: only sources marked cleared are used") {
+    const std::string md = "| Dataset | Layer | Licence | Status | Notes |\n"
+                           "| --- | --- | --- | --- | --- |\n"
+                           "| NOAA ETOPO 2022 (15″) | elevation | CC0 | **cleared** | ok |\n"
+                           "| CRUST1.0 | crust | none stated | **to verify** | mentions **cleared** later |\n";
+    CHECK(baker::licence_cleared(md, "NOAA ETOPO 2022"));
+    CHECK(!baker::licence_cleared(md, "CRUST1.0"));
+    CHECK(!baker::licence_cleared(md, "Natural Earth"));
+}
+
+TEST("core", "text: accents folded for the built-in font") {
+    CHECK_EQ(ascii_fold("Île-de-France"), std::string("Ile-de-France"));
+    CHECK_EQ(ascii_fold("Łódzkie"), std::string("Lodzkie"));
+    CHECK_EQ(ascii_fold("Entre Ríos"), std::string("Entre Rios"));
+    CHECK_EQ(ascii_fold("Baden-Württemberg"), std::string("Baden-Wurttemberg"));
+    CHECK_EQ(ascii_fold("Constanța"), std::string("Constanta"));
+    CHECK_EQ(ascii_fold("Æbeltoft, Straße"), std::string("AEbeltoft, Strasse"));
+    CHECK_EQ(ascii_fold("Hawaiʻi"), std::string("Hawai'i"));
+    CHECK_EQ(ascii_fold("東京"), std::string("??"));
+}
+
+TEST("earth", "the anchor's format: a round trip, and damage refused") {
+    // a small Earth at resolution 1 (842 cells)
+    planet::Earth e;
+    e.resolution = 1;
+    e.notice = "test";
+    e.sources = {{"s", "Source", "1", "s.zip", std::string(64, 'a'), "CC0", "credit"}};
+    e.continents = {"", "Middle"};
+    e.countries = {{"", "", 0}, {"AAA", "Aland", 1}, {"BBB", "Béland", 1}};
+    e.regions = {{"", "", "", 0}, {"AAA-1", "North", "Province", 1}};
+    const usize n = static_cast<usize>(grid().cell_count(1));
+    for (usize i = 0; i < n; ++i) {
+        const i16 h = static_cast<i16>(static_cast<int>(i * 37 % 9000) - 6000);
+        e.elevation.push_back(h);
+        e.lowest.push_back(static_cast<i16>(h - static_cast<int>(i % 300)));
+        e.highest.push_back(static_cast<i16>(h + static_cast<int>(i % 700)));
+        e.land.push_back(h > 0 ? 1 : 0);
+        e.country.push_back(h > 0 ? static_cast<u16>(1 + i % 2) : u16{0});
+        e.region.push_back(h > 0 && i % 2 == 0 ? u16{1} : u16{0});
+    }
+    const std::vector<u8> bytes = planet::encode_earth(e);
+    const planet::EarthLoad l = planet::decode_earth(bytes, grid());
+    CHECK(l.error.empty());
+    CHECK(l.earth.has_value());
+    if (l.earth) {
+        CHECK_EQ(l.earth->digest(), e.digest());
+        CHECK(l.earth->elevation == e.elevation);
+        CHECK(l.earth->lowest == e.lowest);
+        CHECK(l.earth->highest == e.highest);
+        CHECK(l.earth->country == e.country);
+        CHECK(l.earth->region == e.region);
+        CHECK_EQ(l.earth->countries[2].name, std::string("Béland"));
+    }
+    CHECK(planet::encode_earth(*l.earth) == bytes); // the same bytes again
+    for (usize at : {usize{3}, usize{40}, bytes.size() / 2, bytes.size() - 3}) {
+        std::vector<u8> bad = bytes;
+        bad[at] ^= 0x01;
+        CHECK(!planet::decode_earth(bad, grid()).earth.has_value());
+    }
+    std::vector<u8> cut(bytes.begin(), bytes.end() - 1);
+    CHECK(!planet::decode_earth(cut, grid()).earth.has_value());
+}
+
+namespace {
+
+const planet::EarthMap& earth() {
+    static const planet::EarthMap m = [] {
+        planet::EarthLoad l = planet::load_earth(std::string(UCBID_SOURCE_DIR) + "/data/earth.anchor", grid());
+        if (!l.earth) {
+            std::fprintf(stderr, "%s\n", l.error.c_str());
+            std::abort();
+        }
+        return planet::EarthMap(grid(), std::move(*l.earth));
+    }();
+    return m;
+}
+
+double rad(double d) { return d * 3.14159265358979323846 / 180; }
+
+// The anchor cell at a latitude and longitude, in degrees.
+u32 at(double lat, double lng) {
+    const auto i = earth().index_of(grid().cell_at({rad(lat), rad(lng)}, 9));
+    CHECK(i.has_value());
+    return i.value_or(0);
+}
+
+std::string country_at(double lat, double lng) {
+    const planet::Earth& e = earth().data();
+    return e.countries[e.country[at(lat, lng)]].code;
+}
+
+} // namespace
+
+TEST("earth", "the anchor: its sources, tables and digest") {
+    const planet::Earth& e = earth().data();
+    CHECK_EQ(e.resolution, 5);
+    CHECK_EQ(e.size(), usize{2016842});
+    CHECK_EQ(e.sources.size(), usize{4});
+    for (const planet::EarthSource& s : e.sources) {
+        CHECK_EQ(s.sha256.size(), usize{64});
+        CHECK(!s.licence.empty() && !s.credit.empty());
+    }
+    CHECK_EQ(e.continents.size(), usize{9});   // none, and Natural Earth's eight
+    CHECK_EQ(e.countries.size(), usize{259});  // none, and 258
+    CHECK_EQ(e.regions.size(), usize{4597});   // none, and 4,596
+    // The anchor in data/ is the one DESIGN.md records; a new bake changes this on purpose.
+    CHECK_EQ(e.digest(), u64{0x5a8cf4c2d9b59ebbull});
+}
+
+TEST("earth", "the anchor: the real Earth's places and extremes") {
+    const planet::Earth& e = earth().data();
+    CHECK_EQ(country_at(48.8566, 2.3522), std::string("FRA"));    // Paris
+    CHECK_EQ(country_at(51.5074, -0.1278), std::string("GBR"));   // London
+    CHECK_EQ(country_at(35.6762, 139.6503), std::string("JPN"));  // Tokyo
+    CHECK_EQ(country_at(-15.7939, -47.8828), std::string("BRA")); // Brasília
+    CHECK_EQ(country_at(-35.2809, 149.13), std::string("AUS"));   // Canberra
+    CHECK_EQ(country_at(-1.2921, 36.8219), std::string("KEN"));   // Nairobi
+    CHECK_EQ(country_at(-82.0, 60.0), std::string("ATA"));        // the Antarctic ice
+    CHECK_EQ(e.country[at(0.0, -150.0)], u16{0});                 // the middle of the Pacific
+    CHECK_EQ(e.land[at(0.0, -150.0)], u8{0});
+    CHECK(e.elevation[at(0.0, -150.0)] < -3000);
+
+    // a region and its country agree
+    const u32 paris = at(48.8566, 2.3522);
+    CHECK(e.region[paris] != 0);
+    CHECK_EQ(e.regions[e.region[paris]].country, e.country[paris]);
+
+    CHECK(e.highest[at(27.9881, 86.9250)] > 8000);  // Everest
+    CHECK(e.lowest[at(11.35, 142.20)] < -10000);    // the Challenger Deep
+    CHECK(e.lowest[at(31.50, 35.50)] < -400);       // the Dead Sea
+    CHECK(e.elevation[at(-80.0, 0.0)] > 2000);      // the East Antarctic ice sheet
+
+    usize land = 0;
+    for (u8 l : e.land) land += l;
+    const double share = static_cast<double>(land) / static_cast<double>(e.size());
+    CHECK(share > 0.27 && share < 0.31); // a little under a third of the Earth's surface
+}
+
+TEST("earth", "sectors: one region within one resolution-3 cell each") {
+    const planet::EarthMap& m = earth();
+    const planet::Earth& e = m.data();
+    std::set<std::pair<planet::CellId, u16>> seen;
+    std::vector<u32> count(m.sectors().size(), 0);
+    for (u32 i = 0; i < m.size(); ++i) {
+        const planet::EarthMap::Sector& s = m.sectors()[m.sector_of(i)];
+        CHECK_EQ(s.region, e.region[i]);
+        CHECK_EQ(s.block, grid().parent(m.cell(i), 3));
+        seen.insert({s.block, s.region});
+        ++count[m.sector_of(i)];
+    }
+    CHECK_EQ(seen.size(), m.sectors().size()); // no pair split into two sectors
+    for (usize k = 0; k < count.size(); ++k) CHECK_EQ(count[k], m.sectors()[k].cells);
+    // from any resolution to the anchor cell
+    const planet::CellId fine = grid().cell_at({rad(48.8566), rad(2.3522)}, 9);
+    CHECK_EQ(m.cell(*m.index_of(fine)), grid().parent(fine, 5));
+    const planet::CellId coarse = grid().parent(fine, 2);
+    CHECK_EQ(m.cell(*m.index_of(coarse)), grid().centre_child(coarse, 5));
+}

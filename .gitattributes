@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# The Earth anchor and other baked data: bytes, never text
+data/*.anchor binary

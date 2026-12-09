@@ -158,7 +158,7 @@ TEST("view", "the Sun: the seasons and the time of day") {
 }
 
 TEST("view", "the globe: detail follows the camera") {
-    GlobeView globe(grid(), 1);
+    GlobeView globe(grid(), std::make_shared<StandInPlanet>(1));
     std::vector<const CellShape*> under, cells;
     GlobeDetail detail;
 

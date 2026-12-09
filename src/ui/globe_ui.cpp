@@ -338,12 +338,27 @@ void Interface::draw_globe_hud(const UiInput& in, float w, float h, DrawList& ou
     const float s = text_scale();
     const float g = DrawList::kGlyph * s;
     const view::StandInPlanet look(session_ ? session_->world().seed().value : kShowcaseSeed);
+    const planet::Earth* earth = earth_ ? &earth_->data() : nullptr;
+    // A place's name from the anchor: the region and country, or the open sea.
+    auto place = [&](u32 i) -> std::string {
+        const planet::EarthRegion& r = earth->regions[earth->region[i]];
+        const planet::EarthCountry& c = earth->countries[earth->country[i]];
+        if (earth->country[i] == 0) return earth->land[i] ? "land" : "the open sea";
+        std::string name = earth->region[i] ? r.name + ", " + c.name : c.name;
+        if (!earth->land[i]) name += " (coastal waters)";
+        return ascii_fold(name);
+    };
+    auto metres = [](i64 m) { return group_thousands(m) + " m"; };
 
-    // the readout above the key hints: where the cursor is, and the camera's height
+    // the readout above the key hints: where the cursor is, what is there, and the camera's height
     std::string where = "height " + group_thousands(static_cast<i64>(game_camera_.height_km)) + " km";
     if (cursor_on_globe_ && grid_) {
         const V3 u = *cursor_on_globe_;
-        where = degrees(view::lat_of(u), 'N', 'S') + " " + degrees(view::lng_of(u), 'E', 'W') + "   " +
+        std::string what;
+        if (earth)
+            if (const auto i = earth_->index_of(hover_))
+                what = place(*i) + ", " + metres(earth->elevation[*i]) + "   ";
+        where = degrees(view::lat_of(u), 'N', 'S') + " " + degrees(view::lng_of(u), 'E', 'W') + "   " + what +
                 "cell " + grid_->to_string(hover_) + " (res " + std::to_string(pick_resolution()) + ")   " + where;
     }
     const Rect bar{0, h - g * 3.4f, w, g * 1.6f};
@@ -360,9 +375,28 @@ void Interface::draw_globe_hud(const UiInput& in, float w, float h, DrawList& ou
             "Cell " + grid_->to_string(selected_),
             "Resolution " + std::to_string(res) + ": " + name + (grid_->is_pentagon(selected_) ? ", a pentagon" : ""),
             "Centre " + degrees(c.lat, 'N', 'S') + " " + degrees(c.lng, 'E', 'W'),
-            "Ground " + group_thousands(static_cast<i64>(look.height_m(u))) + " m (stand-in planet)",
-            "Neighbours " + std::to_string(grid_->neighbours(selected_).size()),
         };
+        const auto at = earth ? earth_->index_of(selected_) : std::nullopt;
+        if (at) {
+            const u32 i = *at;
+            // The anchor's values: its cell's, for this cell and finer; its centre cell's, for coarser.
+            const planet::EarthRegion& r = earth->regions[earth->region[i]];
+            const planet::EarthCountry& k = earth->countries[earth->country[i]];
+            const i64 mean = earth->elevation[i];
+            lines.push_back((mean >= 0 ? "Ground " : "Sea floor ") + metres(mean) + " (" + metres(earth->lowest[i]) +
+                            " to " + metres(earth->highest[i]) + ")");
+            lines.push_back(earth->country[i] ? "Country " + ascii_fold(k.name) + " (" +
+                                                     ascii_fold(earth->continents[k.continent]) + ")"
+                                               : std::string(earth->land[i] ? "Country none" : "The open sea"));
+            if (earth->region[i]) lines.push_back(ascii_fold(r.kind.empty() ? "Region" : r.kind) + " " + ascii_fold(r.name));
+            const u32 sector = earth_->sector_of(i);
+            lines.push_back("Sector " + std::to_string(sector) + " (" +
+                            group_thousands(earth_->sectors()[sector].cells) + " cells of ~252 km2)");
+            if (res < earth->resolution) lines.push_back("(values at the cell's centre)");
+        } else {
+            lines.push_back("Ground " + group_thousands(static_cast<i64>(look.height_m(u))) + " m (stand-in planet)");
+        }
+        lines.push_back("Neighbours " + std::to_string(grid_->neighbours(selected_).size()));
         const float pw = g * 34, ph = g * (1.6f * static_cast<float>(lines.size()) + 2.4f);
         const Rect panel{g, g * 3.6f, pw, ph};
         out.fill(panel, faded(pal::kPanel, 0.92f));

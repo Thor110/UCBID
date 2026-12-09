@@ -4,7 +4,8 @@
 
 namespace ucbid::view {
 
-GlobeView::GlobeView(const planet::Grid& grid, u64 planet_seed) : grid_(grid), planet_(planet_seed) {
+GlobeView::GlobeView(const planet::Grid& grid, std::shared_ptr<const PlanetLook> look)
+    : grid_(grid), look_(std::move(look)) {
     for (int r = 0; r <= grid_.max_resolution(); ++r)
         // H3's cells vary in size by about two across the sphere, and children reach a little outside
         // their parents: two and a half average edges is safely round any cell and its children.
@@ -20,9 +21,9 @@ const CellShape& GlobeView::shape(planet::CellId id) {
     const planet::LatLng c = grid_.centre_latlng(id);
     s.centre = unit_from(c.lat, c.lng);
     for (const planet::LatLng& p : grid_.corners(id)) s.corners.push_back(unit_from(p.lat, p.lng));
-    s.colour = planet_.colour(s.centre);
+    s.colour = look_->colour(s.centre, s.resolution);
     for (const V3& corner : s.corners) {
-        const Rgb k = planet_.colour(corner);
+        const Rgb k = look_->colour(corner, s.resolution);
         s.corner_colours.push_back({0.4f * s.colour.r + 0.6f * k.r, 0.4f * s.colour.g + 0.6f * k.g,
                                     0.4f * s.colour.b + 0.6f * k.b});
     }

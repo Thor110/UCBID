@@ -55,6 +55,11 @@ public:
         return out;
     }
 
+    CellId centre_child(CellId cell, int res) const override {
+        H3Index c = 0;
+        return cellToCenterChild(cell, res, &c) == E_SUCCESS ? c : kNoCell;
+    }
+
     std::vector<CellId> neighbours(CellId cell) const override {
         H3Index ring[7] = {};
         if (gridDisk(cell, 1, ring) != E_SUCCESS) return {};

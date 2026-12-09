@@ -2,6 +2,9 @@
 
 #include "core/hash.hpp"
 
+#include <algorithm>
+#include <cmath>
+
 namespace ucbid::view {
 
 namespace {
@@ -53,7 +56,7 @@ double StandInPlanet::height_m(V3 u) const {
     return h > 0 ? h * 6500 : h * 11000;
 }
 
-Rgb StandInPlanet::colour(V3 u) const {
+Rgb StandInPlanet::colour(V3 u, int) const {
     const double h = height_m(u);
     const double lat = std::fabs(lat_of(u));
     const double polar = smoothstep(1.10, 1.30, lat + noise(u * 9, 7) * 0.05);
@@ -70,6 +73,100 @@ Rgb StandInPlanet::colour(V3 u) const {
     ground = mix(ground, Rgb{0.42f, 0.38f, 0.34f}, smoothstep(2200, 3800, h)); // rock
     ground = mix(ground, Rgb{0.93f, 0.94f, 0.96f}, smoothstep(4300, 5600, h) * (0.4 + 0.6 * smoothstep(0.3, 0.9, lat))); // snow, more of it towards the poles
     return mix(ground, Rgb{0.92f, 0.94f, 0.97f}, polar);                       // ice caps
+}
+
+EarthLook::EarthLook(const planet::EarthMap& earth) : earth_(earth) {
+    const planet::Earth& e = earth.data();
+    ice_country_.assign(e.countries.size(), 0);
+    for (usize c = 0; c < e.countries.size(); ++c) ice_country_[c] = e.countries[c].code == "ATA" ? u8{1} : u8{0};
+
+    // The averages for every coarser cell, from the anchor's cells up.
+    struct Sum {
+        double elevation = 0, highest = 0, land = 0, ice = 0, n = 0;
+    };
+    std::unordered_map<planet::CellId, Sum> sums;
+    sums.reserve(400000);
+    const planet::Grid& grid = earth.grid();
+    for (u32 i = 0; i < earth.size(); ++i) {
+        const planet::CellId cell = earth.cell(i);
+        for (int r = 0; r < e.resolution; ++r) {
+            Sum& s = sums[grid.parent(cell, r)];
+            s.elevation += e.elevation[i];
+            s.highest += e.highest[i];
+            s.land += e.land[i];
+            s.ice += ice_country_[e.country[i]];
+            s.n += 1;
+        }
+    }
+    coarse_.reserve(sums.size());
+    for (const auto& [cell, s] : sums)
+        coarse_[cell] = {static_cast<float>(s.elevation / s.n), static_cast<float>(s.highest / s.n),
+                         static_cast<float>(s.land / s.n), s.ice * 2 > s.n};
+}
+
+EarthLook::Ground EarthLook::ground(planet::CellId cell) const {
+    const planet::Grid& grid = earth_.grid();
+    if (grid.valid(cell) && grid.resolution(cell) < earth_.data().resolution) {
+        const auto it = coarse_.find(cell);
+        return it == coarse_.end() ? Ground{} : it->second;
+    }
+    const auto i = earth_.index_of(cell);
+    if (!i) return {};
+    const planet::Earth& e = earth_.data();
+    return {static_cast<float>(e.elevation[*i]), static_cast<float>(e.highest[*i]), static_cast<float>(e.land[*i]),
+            ice_country_[e.country[*i]] != 0};
+}
+
+double EarthLook::height_m(V3 u) const {
+    const planet::CellId c = earth_.grid().cell_at({lat_of(u), lng_of(u)}, earth_.data().resolution);
+    return ground(c).elevation;
+}
+
+Rgb EarthLook::colour(V3 u, int resolution) const {
+    // The ground here: the cell the point is in and its neighbours, each weighted by how near its
+    // centre is, so the colours run smoothly from cell to cell rather than in steps.
+    const planet::Grid& grid = earth_.grid();
+    const int r = std::min(resolution, earth_.data().resolution);
+    const planet::CellId at = grid.cell_at({lat_of(u), lng_of(u)}, r);
+    if (at == planet::kNoCell) return {};
+    std::vector<planet::CellId> near = grid.neighbours(at);
+    near.push_back(at);
+    const double spacing = std::sqrt(3.0) * grid.typical_edge_km(r) / planet::kEarthRadiusKm; // centre to centre
+    double w_sum = 0, elevation = 0, highest = 0, land = 0, ice = 0;
+    for (planet::CellId c : near) {
+        const planet::LatLng ll = grid.centre_latlng(c);
+        const double d = length(unit_from(ll.lat, ll.lng) - u) / spacing;
+        const double w = std::pow(std::max(0.0, 1.0 - d / 1.25), 2.0) + (c == at ? 1e-3 : 0.0);
+        if (w <= 0) continue;
+        const Ground g = ground(c);
+        w_sum += w;
+        elevation += w * g.elevation;
+        highest += w * g.highest;
+        land += w * g.land;
+        ice += w * (g.ice ? 1.0 : 0.0);
+    }
+    elevation /= w_sum;
+    highest /= w_sum;
+    land /= w_sum;
+    ice /= w_sum;
+
+    // the sea: turquoise over the shelves, darkening to the deep ocean's blue
+    const double depth = std::max(0.0, -elevation);
+    Rgb water = mix(Rgb{0.16f, 0.42f, 0.52f}, Rgb{0.06f, 0.20f, 0.38f}, smoothstep(0, 400, depth));
+    water = mix(water, Rgb{0.02f, 0.07f, 0.20f}, smoothstep(1500, 6000, depth));
+
+    // the land: a physical map's colours by height, rock above, snow by the snow line's height,
+    // which falls towards the poles
+    const double h = std::max(0.0, elevation);
+    Rgb ground = mix(Rgb{0.16f, 0.36f, 0.14f}, Rgb{0.40f, 0.46f, 0.22f}, smoothstep(0, 600, h));
+    ground = mix(ground, Rgb{0.56f, 0.48f, 0.32f}, smoothstep(500, 1600, h));
+    ground = mix(ground, Rgb{0.46f, 0.40f, 0.35f}, smoothstep(1800, 3600, h));
+    const double lat = std::fabs(lat_of(u)) * 180 / kPi;
+    const double snowline = 5200 * (1 - smoothstep(28, 75, lat));
+    const double snow = std::max(smoothstep(snowline, snowline + 900, h),
+                                 0.45 * smoothstep(snowline, snowline + 1800, highest));
+    ground = mix(ground, Rgb{0.93f, 0.94f, 0.96f}, std::max(snow, ice));
+    return mix(water, ground, smoothstep(0.25, 0.75, land));
 }
 
 } // namespace ucbid::view

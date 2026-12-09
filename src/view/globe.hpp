@@ -12,6 +12,7 @@
 #include "view/camera.hpp"
 #include "view/look.hpp"
 
+#include <memory>
 #include <unordered_map>
 #include <vector>
 
@@ -36,7 +37,7 @@ struct GlobeDetail {
 
 class GlobeView {
 public:
-    GlobeView(const planet::Grid& grid, u64 planet_seed);
+    GlobeView(const planet::Grid& grid, std::shared_ptr<const PlanetLook> look);
 
     // The cells to draw this frame: `under` first (split cells, beneath their children), then `cells`.
     void collect(const Frame& frame, const GlobeDetail& detail, std::vector<const CellShape*>& under,
@@ -44,12 +45,12 @@ public:
 
     const CellShape& shape(planet::CellId id);
     const planet::Grid& grid() const { return grid_; }
-    const StandInPlanet& planet() const { return planet_; }
+    const PlanetLook& look() const { return *look_; }
     usize cached() const { return cache_.size(); }
 
 private:
     const planet::Grid& grid_;
-    StandInPlanet planet_;
+    std::shared_ptr<const PlanetLook> look_;
     std::unordered_map<planet::CellId, CellShape> cache_;
     std::vector<double> radius_; // a generous angular radius of a cell, by resolution
 

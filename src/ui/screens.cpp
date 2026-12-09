@@ -160,6 +160,10 @@ void Interface::main_menu(const UiInput& in, float w, float h, DrawList& out, Ui
         }
     }
     out.text(g, h - g * 2, "Concept by Edward James Gordon", faded(pal::kDim, menu_a), s * 0.75f);
+    // the Earth's sources, credited as they ask (docs/DATA-LICENCES.md)
+    if (earth_)
+        out.text_right(w - g, h - g * 2, "The Earth: NOAA ETOPO 2022 (not for navigation). Made with Natural Earth.",
+                       faded(pal::kDim, menu_a), s * 0.75f);
 }
 
 // ---------------------------------------------------------------- settings

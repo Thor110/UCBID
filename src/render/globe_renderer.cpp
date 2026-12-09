@@ -59,10 +59,10 @@ void glow(std::vector<SDL_Vertex>& out, std::vector<int>& idx, float cx, float c
 
 } // namespace
 
-GlobeRenderer::GlobeRenderer(const planet::Grid& grid, u64 planet_seed)
-    : globe_(grid, planet_seed), verts_(new std::vector<SDL_Vertex>) {
+GlobeRenderer::GlobeRenderer(const planet::Grid& grid, std::shared_ptr<const view::PlanetLook> look, u64 sky_seed)
+    : globe_(grid, std::move(look)), verts_(new std::vector<SDL_Vertex>) {
     // the stars: fixed directions from the seed, brighter ones rarer
-    const Seed sky{planet_seed ^ 0x57A25ull};
+    const Seed sky{sky_seed ^ 0x57A25ull};
     auto unit = [&](u64 n) { return static_cast<double>(Rng::at(sky, n) >> 11) / 9007199254740992.0; };
     for (u64 i = 0; i < 2400; ++i) {
         const double z = unit(i * 3) * 2 - 1;

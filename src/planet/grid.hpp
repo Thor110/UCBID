@@ -49,6 +49,7 @@ public:
     virtual std::vector<CellId> base_cells() const = 0; // the coarsest cells, which cover the planet
     virtual CellId parent(CellId cell, int resolution) const = 0;
     virtual std::vector<CellId> children(CellId cell, int resolution) const = 0;
+    virtual CellId centre_child(CellId cell, int resolution) const = 0; // the child at the cell's middle
     virtual std::vector<CellId> neighbours(CellId cell) const = 0; // 6, or 5 round a pentagon
     virtual std::string to_string(CellId cell) const = 0;         // H3's form: "85283473fffffff"
     virtual std::optional<CellId> parse(const std::string& text) const = 0;

@@ -81,25 +81,26 @@ Options: `-DUCBID_BUILD_GAME=OFF` (no SDL, no game), `-DUCBID_BUILD_TESTS=OFF`, 
 |---|---|
 | `ucbid` | The game. `--new-game` starts a game at once; `--frames N` quits after N frames (for the build's checks). |
 | `ucbid-headless` | The simulation without a window. `scenario` runs the standard scenario and prints its end state; `replay <file.ucbidlog>` replays a saved game. Both take `--threads N`. |
-| `ucbid-baker` | Turns the real-world datasets into the game's anchor (roadmap step 4; a placeholder for now). |
-| `tests/ucbid_tests` | Every test; `ctest` runs it by area (core, planet, sim, record, ui, view, determinism). |
+| `ucbid-baker` | Turns the real-world datasets into the Earth anchor, `data/earth.anchor` (see "Baking the Earth" below). |
+| `tests/ucbid_tests` | Every test; `ctest` runs it by area (core, planet, sim, record, ui, view, baker, earth, determinism). |
 
 ## The layout
 
 | Folder | Module (DESIGN.md §16.2) |
 |---|---|
 | `src/core` | Integers, fixed-point numbers, hashing, seeds, random numbers, game time, the job system, text and files. No SDL. |
-| `src/planet` | The grid (H3, behind `planet::Grid`) and integer addresses. |
+| `src/planet` | The grid (H3, behind `planet::Grid`), integer addresses, and the Earth anchor's format and sectors. |
 | `src/gen` | Generation from seeds (names so far). |
 | `src/sim` | The world, the clock and its speeds, the long jump. |
 | `src/civic` | The committees. |
 | `src/olap` | The OLAP grid's facts. |
 | `src/record` | The decision log, saves, replay, the standard scenario. |
-| `src/view` | The drawing side's arithmetic: the globe's camera, the Sun, which cells are in sight, the stand-in planet. Floating point, never the simulation's state; no SDL. |
+| `src/view` | The drawing side's arithmetic: the globe's camera, the Sun, which cells are in sight, how the Earth (or a stand-in planet) looks. Floating point, never the simulation's state; no SDL. |
 | `src/ui` | Settings, controls, the screens, the opening. Draws into a list of shapes and text and asks for a scene (the globe); no SDL. |
 | `src/render` | Draws the globe and that list with SDL. |
 | `src/app` | The game's window, events and files; the headless tool. |
-| `src/baker` | The baker. |
+| `src/baker` | The baker, and its readers: Deflate, zip, shapefiles, GeoTIFF, SHA-256. |
+| `data` | The baked data the game ships: `earth.anchor`. The build copies it beside the game. |
 | `tests` | The tests. |
 | `ci/steps` | The build's checks, one script each, the same on every system and runnable by hand. |
 | `third_party_licenses` | The licences of the libraries built in. |
@@ -108,6 +109,31 @@ Everything up to `record` has no SDL and no floating point in the simulation's s
 geometry, where H3 uses floating point, is for drawing and the baker only): the same seed
 and the same decisions give the same world, bit for bit, on every system, compiler and number of
 threads. `ci/steps/02-same-world.sh` checks it against `tests/golden.hpp`.
+
+## Baking the Earth
+
+The game reads the Earth from `data/earth.anchor`, which is kept in the repository: there is no need
+to bake it to build or play. To bake it again (to check it, or after changing the baker), download
+these four files into one folder, unchanged:
+
+| File | From | SHA-256 of the file baked |
+|---|---|---|
+| `ETOPO_2022_v1_60s_N90W180_surface.tif` (466 MB) | NOAA NCEI, `https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO2022/data/60s/60s_surface_elev_gtif/` | `9d27d4b8ea8e76977e2988bca667d7c8fa68b927355feffcddd6b4875a7fd08e` |
+| `ne_10m_admin_0_countries.zip` | Natural Earth 5.1.1, `https://naciscdn.org/naturalearth/10m/cultural/` | `ce1ac7036499a0edd641fbc093cd209a98f96a49d2eca8480aaacad35138a7f6` |
+| `ne_10m_admin_1_states_provinces.zip` | the same folder | `efc59726337323058f9446210adc96673179cd344e053666ee3d28cb58ba2b05` |
+| `ne_10m_land.zip` | Natural Earth 5.1.1, `https://naciscdn.org/naturalearth/10m/physical/` | `e547d749445eaa0964aba76738090ec88f5e63c4585122170f98c67a7ea922dc` |
+
+Then, from the repository's folder:
+
+```
+ucbid-baker --sources <that folder> --out data/earth.anchor
+```
+
+It checks that every source is marked cleared in `docs/DATA-LICENCES.md`, prints each file's
+SHA-256, and takes about half a minute on four cores. The same files always bake the same anchor, byte
+for byte, whatever the number of threads (`--threads N`); with the files above, its digest is
+`5a8cf4c2d9b59ebb`, which the `earth` tests check. A new bake that changes the anchor changes that
+digest: update it in `tests/test_earth.cpp` and in DESIGN.md's roadmap, with the reason.
 
 ## Where the game keeps its files
 

@@ -6,6 +6,7 @@
 // (view::Scene): the globe, its camera and the Sun, which the game's renderer draws first.
 #pragma once
 
+#include "planet/earth.hpp"
 #include "planet/grid.hpp"
 #include "record/replay.hpp"
 #include "ui/bindings.hpp"
@@ -69,13 +70,15 @@ public:
     // The globe (roadmap step 3). The grid is the game's, for picking cells under the cursor; the scene
     // is what the renderer draws behind this frame's panels.
     void set_grid(const planet::Grid* grid) { grid_ = grid; }
+    // The Earth anchor (step 4), for the names and heights of the places under the cursor; may be null.
+    void set_earth(const planet::EarthMap* earth) { earth_ = earth; }
     const view::Scene& scene() const { return scene_; }
     view::GlobeCamera& camera() { return game_camera_; }
     // The opening (§18.4): the Earth turning out of the dark into the emblem's gear. Any input skips it.
     void start_opening();
     bool opening() const { return intro_ms_ >= 0; }
     planet::CellId selected() const { return selected_; }
-    // The planet seed the menu's Earth is made from until the baker brings the real one (step 4).
+    // The seed of the stand-in planet shown on the menu when the Earth anchor is missing.
     static constexpr u64 kShowcaseSeed = 0x0E4A7F2126ull;
 
     void frame(const UiInput& in, const UiContext& ctx, float width, float height, DrawList& out,
@@ -123,6 +126,7 @@ private:
 
     // the globe
     const planet::Grid* grid_ = nullptr;
+    const planet::EarthMap* earth_ = nullptr;
     view::Scene scene_;
     view::GlobeCamera game_camera_;
     view::GlobeCamera menu_camera_;

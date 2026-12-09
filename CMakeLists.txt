@@ -34,6 +34,7 @@ target_link_libraries(ucbid_core PUBLIC Threads::Threads)
 include(cmake/h3.cmake)
 ucbid_module(planet
     src/planet/address.cpp
+    src/planet/earth.cpp
     src/planet/h3grid.cpp)
 target_link_libraries(ucbid_planet PUBLIC ucbid_core PRIVATE ${UCBID_H3})
 
@@ -81,8 +82,19 @@ add_executable(ucbid-headless src/app/headless.cpp)
 target_link_libraries(ucbid-headless PRIVATE ucbid_record ucbid_planet)
 ucbid_warnings(ucbid-headless)
 
+# The baker's readers (Deflate, zip, shapefiles, GeoTIFF, SHA-256) and the bake itself: a module, so the
+# tests can check them.
+ucbid_module(baker
+    src/baker/bake.cpp
+    src/baker/inflate.cpp
+    src/baker/sha256.cpp
+    src/baker/shapes.cpp
+    src/baker/tiff.cpp
+    src/baker/zip.cpp)
+target_link_libraries(ucbid_baker PUBLIC ucbid_planet)
+
 add_executable(ucbid-baker src/baker/main.cpp)
-target_link_libraries(ucbid-baker PRIVATE ucbid_core)
+target_link_libraries(ucbid-baker PRIVATE ucbid_baker)
 ucbid_warnings(ucbid-baker)
 
 # ---------------------------------------------------------------- the game (SDL3)
@@ -98,7 +110,14 @@ if(UCBID_BUILD_GAME)
         src/app/main.cpp
         src/app/platform.cpp)
     target_link_libraries(ucbid PRIVATE ucbid_render ucbid_gen ucbid_civic ucbid_olap)
+    target_compile_definitions(ucbid PRIVATE UCBID_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
     ucbid_warnings(ucbid)
+    # The Earth anchor goes beside the game, where it looks first.
+    add_custom_command(TARGET ucbid POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:ucbid>/data"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different "${PROJECT_SOURCE_DIR}/data/earth.anchor"
+                "$<TARGET_FILE_DIR:ucbid>/data/earth.anchor"
+        VERBATIM)
 endif()
 
 if(NOT UCBID_BUILD_GAME)

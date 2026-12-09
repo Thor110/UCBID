@@ -4,7 +4,7 @@
 the player, as Earth's planning AI, turns a unified Earth into one underground civilisation, and
 puts every planned work to the committees of Earth before it is built.*
 
-**Concept by Edward James Gordon.** Draft 16, 9 December 2026. C++20 and SDL3, the same foundation
+**Concept by Edward James Gordon.** Draft 17, 9 December 2026. C++20 and SDL3, the same foundation
 as the Potentia projects. A state space of its own, complete in itself; Sieve is an optional
 attachment, never a dependency (§16.5).
 
@@ -1478,7 +1478,7 @@ the built works), so they match the game's own Earth. NASA's Blue Marble and Bla
 
 Each step finished before the next, unless said.
 
-1. **This document**, discussed and settled. *Done (draft 15; draft 16 records steps 2 and 3).*
+1. **This document**, discussed and settled. *Done (draft 15; drafts 16 and 17 record steps 2 to 4).*
 2. **Skeleton**: CMake, SDL3 window, the module layout, CI on three platforms, the determinism test;
    the settings file, the first-start detection, rebindable controls and the settings screens (§18).
    *Built, 9 December 2026 (docs/BUILDING.md): every module of §16.2 with its first code; the
@@ -1505,6 +1505,20 @@ Each step finished before the next, unless said.
    comes with the close-up world, which needs depth (step 6).*
 4. **The baker, first data**: elevation, sea-floor depth, and the borders (continents, countries,
    first-level regions), into the first anchor; sectors grouped inside regions.
+   *Built, 9 December 2026 (docs/BUILDING.md, "Baking the Earth"): `ucbid-baker` reads the sources
+   as downloaded (ETOPO 2022's 60-arc-second surface GeoTIFF, and Natural Earth 5.1.1's 1:10m
+   countries, first-level regions and land), refuses any not marked cleared in DATA-LICENCES.md, and
+   records each one's SHA-256. Its own readers (Deflate, zip, shapefiles, GeoTIFF, SHA-256) keep it
+   free of further dependencies. Every one of ETOPO's 233 million pixels goes to the
+   resolution-5 cell it falls in, which keeps the mean, lowest and highest height; each cell takes
+   the land, country and region at its centre. The anchor, `data/earth.anchor`, holds 2,016,842
+   cells, 8 continents, 258 countries and 4,596 regions in 9.5 MB, with a digest checked at load
+   (5a8cf4c2d9b59ebb); it bakes in about 30 seconds, byte for byte the same on any number of threads.
+   Sectors are worked out at load: one region inside one resolution-3 cell, 56,772 of them. The
+   globe now shows the real Earth, coloured by height and depth as a physical map is, and the
+   cursor and the selected cell name their country and region with the ground's heights. Still to
+   come for the anchor: the 15-arc-second grid for the close-up, GEBCO beside ETOPO, the seas
+   (Marine Regions), and the layers of step 5.*
 5. **Geological columns**: crust, rock types, heat flow; generated detail from seeds; the cut-away;
    provenance colouring.
 6. **The First Centre**: the pit, benches, spoil, as a volume in the rock (§6).
