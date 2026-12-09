@@ -40,7 +40,8 @@ target_link_libraries(ucbid_planet PUBLIC ucbid_core PRIVATE ${UCBID_H3})
 
 ucbid_module(gen
     src/gen/names.cpp
-    src/gen/geology.cpp)
+    src/gen/geology.cpp
+    src/gen/pit.cpp)
 target_link_libraries(ucbid_gen PUBLIC ucbid_core ucbid_planet)
 
 ucbid_module(sim
@@ -67,6 +68,7 @@ ucbid_module(view
     src/view/camera.cpp
     src/view/globe.cpp
     src/view/look.cpp
+    src/view/pit.cpp
     src/view/sun.cpp)
 target_link_libraries(ucbid_view PUBLIC ucbid_planet ucbid_gen)
 
@@ -75,6 +77,7 @@ ucbid_module(ui
     src/ui/settings.cpp
     src/ui/bindings.cpp
     src/ui/draw.cpp
+    src/ui/centre_ui.cpp
     src/ui/geology_ui.cpp
     src/ui/globe_ui.cpp
     src/ui/screens.cpp)
@@ -108,6 +111,7 @@ if(UCBID_BUILD_GAME)
 
     ucbid_module(render
         src/render/globe_renderer.cpp
+        src/render/pit_renderer.cpp
         src/render/renderer2d.cpp)
     target_link_libraries(ucbid_render PUBLIC ucbid_ui SDL3::SDL3)
 

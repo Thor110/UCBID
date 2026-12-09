@@ -3,8 +3,10 @@
 // The cells in sight (view::GlobeView) are drawn as fans of triangles, lit corner by corner from the
 // Sun so the line between day and night is soft; then the thin blue of the atmosphere round the edge,
 // the stars behind, and the Sun when it is in view. SDL's renderer draws on every system and every
-// graphics card, the software one included; the close-up world, which needs depth, moves to SDL_GPU
-// when it comes (roadmap step 6).
+// graphics card, the software one included. The First Centre's pit and its spoil heap (roadmap step 6)
+// are drawn over the ground far to near, the pit clipped to its rim where the ground round it hides it,
+// so they need no depth buffer either; the close-up world of halls and tunnels moves to SDL_GPU when it
+// comes.
 #pragma once
 
 #include "view/globe.hpp"
@@ -28,7 +30,7 @@ public:
 
     // What the last frame drew (for the settings screen and the checks).
     struct Stats {
-        usize cells = 0, under = 0, triangles = 0;
+        usize cells = 0, under = 0, triangles = 0, pit_triangles = 0;
         int finest = 0;
     };
     const Stats& stats() const { return stats_; }
@@ -47,6 +49,13 @@ private:
     std::vector<int> index_;
     std::vector<const view::CellShape*> under_, cells_;
     Stats stats_;
+
+    // the First Centre (pit_renderer.cpp)
+    void draw_pit(SDL_Renderer* r, const view::Frame& f, const view::Scene& scene, float fade);
+    u64 pit_key_ = 0;
+    int pit_segments_ = 0;
+    std::vector<view::PitTri> pit_tris_;
+    std::vector<std::pair<double, u32>> pit_order_;
 };
 
 } // namespace ucbid::render

@@ -163,10 +163,12 @@ void GlobeCamera::set_height(double km) {
 
 void GlobeCamera::home() { fly_to(lat, lng, kHomeHeightKm); }
 
-void GlobeCamera::fly_to(double tlat, double tlng, double th, double seconds) {
+void GlobeCamera::fly_to(double tlat, double tlng, double th, double seconds, double ttilt) {
     fly_from_[0] = lat;
     fly_from_[1] = lng;
     fly_from_[2] = height_km;
+    fly_from_[3] = tilt;
+    fly_to_[3] = ttilt;
     // the short way round in longitude
     double d = tlng - lng;
     while (d > kPi) d -= 2 * kPi;
@@ -185,7 +187,8 @@ void GlobeCamera::update(double ms) {
     lng = fly_from_[1] + (fly_to_[1] - fly_from_[1]) * t;
     // height eases in log space, so a long zoom feels even
     height_km = std::exp(std::log(fly_from_[2]) + (std::log(fly_to_[2]) - std::log(fly_from_[2])) * t);
-    if (fly_to_[2] >= kHomeHeightKm) tilt *= 0.85;
+    if (fly_to_[3] >= 0) tilt = fly_from_[3] + (fly_to_[3] - fly_from_[3]) * t;
+    else if (fly_to_[2] >= kHomeHeightKm) tilt *= 0.85;
     clamp();
 }
 

@@ -7,7 +7,9 @@
 #include "core/types.hpp"
 #include "view/camera.hpp"
 #include "view/globe.hpp"
+#include "view/pit.hpp"
 
+#include <memory>
 #include <optional>
 
 namespace ucbid::view {
@@ -37,6 +39,7 @@ struct Scene {
     planet::CellId highlight = planet::kNoCell; // the cell under the cursor, outlined
     Layer layer = Layer::Surface;
     u64 planet_seed = 0; // which planet: the Earth when its anchor is loaded, otherwise a stand-in from this seed
+    std::shared_ptr<const PitShape> pit; // the First Centre (roadmap step 6), when there is one to draw
 
     Frame frame(double width, double height) const { return free ? look_at(*free, width, height) : camera.frame(width, height); }
 };

@@ -11,7 +11,11 @@
 #include "baker/zip.hpp"
 #include "core/text.hpp"
 #include "gen/geology.hpp"
+#include "gen/pit.hpp"
+#include "core/time.hpp"
 #include "planet/earth.hpp"
+#include "record/replay.hpp"
+#include "ui/screens.hpp"
 #include "view/look.hpp"
 
 #include <cmath>
@@ -598,4 +602,223 @@ TEST("determinism", "geology: the same seed draws the same columns; another seed
     // changes this on purpose.
     CHECK_EQ(hex_u64(h.digest()), std::string(kGeologyGolden));
     CHECK(differ > 0);
+}
+
+// ---------------------------------------------------------------- the First Centre's pit (step 6)
+
+namespace {
+
+// A column of one rock, as deep as asked: for checking the pit's arithmetic against §6's figures.
+gen::Column solid_column(gen::Rock rock, i32 depth_m) {
+    gen::Column c;
+    c.layers.push_back({0, depth_m, rock, gen::Provenance::Generated});
+    return c;
+}
+
+} // namespace
+
+TEST("pit", "a 5 km pit with a 45 degree wall holds what section 6 says") {
+    // §6: about 15 km³ at 200 m deep, 36 at 500 m, 64 at 1 km; at 2.7 t/m³, 41, 96 and 170 billion tonnes
+    struct Case {
+        i32 depth;
+        double km3, gt;
+    };
+    for (const Case& k : {Case{200, 15.1, 40.7}, Case{500, 35.5, 95.8}, Case{1000, 63.9, 172.5}}) {
+        const gen::Column rock = solid_column(gen::Rock::Diorite, 5000); // 2,800 kg/m³
+        gen::PitSettings s;
+        s.depth_m = k.depth;
+        const gen::PitDesign pit = gen::design_pit(rock, s);
+        CHECK_EQ(pit.depth_dm, k.depth * 10);
+        const double km3 = static_cast<double>(pit.volume_m3) / 1e9;
+        // the benches' crests lie on the 45° line, and their steeper faces cut a little behind it, so the
+        // stepped wall holds a little more than the straight cone; within 2%
+        CHECK(km3 > k.km3 * 0.98 && km3 < k.km3 * 1.02);
+        const double gt = static_cast<double>(pit.tonnes) / 1e9;
+        CHECK(gt > k.gt * 2.8 / 2.7 * 0.98 && gt < k.gt * 2.8 / 2.7 * 1.02);
+    }
+}
+
+TEST("pit", "benches follow the rock: steep and high in strong rock, low and plain in soft ground") {
+    gen::Column c;
+    c.layers.push_back({0, 3, gen::Rock::Soil, gen::Provenance::Generated});
+    c.layers.push_back({3, 103, gen::Rock::Sandstone, gen::Provenance::Generated});
+    c.layers.push_back({103, 3000, gen::Rock::Granite, gen::Provenance::Measured});
+    const gen::PitDesign pit = gen::design_pit(c);
+    CHECK_EQ(pit.depth_dm, 5000);
+    CHECK(pit.benches.front().rock == gen::Rock::Soil);
+    CHECK_EQ(pit.benches.front().face_deg, 35);
+    CHECK_EQ(pit.benches.front().berm_dm, 0); // soft ground: no berm
+    i32 z = 0, r = 50000;
+    for (usize i = 0; i < pit.benches.size(); ++i) {
+        const gen::Bench& b = pit.benches[i];
+        CHECK_EQ(b.top_dm, z); // touching, from the rim down
+        CHECK_EQ(b.crest_dm, r);
+        CHECK(b.bottom_dm > b.top_dm && b.toe_dm < b.crest_dm && b.berm_dm >= 0);
+        if (b.rock == gen::Rock::Granite) {
+            CHECK_EQ(b.face_deg, 75);
+            CHECK(b.bottom_dm - b.top_dm <= 150);
+            if (b.bottom_dm - b.top_dm == 150 && i + 1 < pit.benches.size()) {
+                CHECK(b.crest_dm - b.toe_dm == 40); // 4.0 m run: 15 / tan 75°
+                CHECK(b.berm_dm == 109 || b.berm_dm == 110); // and the berm makes it 45° overall
+            }
+        }
+        if (b.rock == gen::Rock::Sandstone) CHECK_EQ(b.face_deg, 55);
+        z = b.bottom_dm;
+        r = b.toe_dm - b.berm_dm;
+    }
+    CHECK_EQ(pit.benches.back().berm_dm, 0); // none at the floor's edge
+    CHECK_EQ(pit.floor_radius_dm, r);
+    // overall about 45°: 500 m down, about 500 m in (a little more for the soil's gentler slope)
+    CHECK(50000 - pit.floor_radius_dm > 4950 && 50000 - pit.floor_radius_dm < 5150);
+}
+
+TEST("pit", "the volume, the tonnes and the depth agree, dug down bench by bench") {
+    const gen::Column rock = solid_column(gen::Rock::Granite, 3000);
+    const gen::PitDesign pit = gen::design_pit(rock);
+    i64 last = -1;
+    for (i32 d = 0; d <= pit.depth_dm; d += 37) {
+        const i64 t = gen::tonnes_to(pit, rock, d);
+        CHECK(t >= last);
+        last = t;
+        const i32 back = gen::depth_for_tonnes(pit, rock, t);
+        CHECK(back >= d - 1 && back <= d); // the deepest decimetre with no more than these tonnes
+        CHECK(gen::depth_for_tonnes(pit, rock, t) <= pit.depth_dm);
+    }
+    CHECK_EQ(gen::tonnes_to(pit, rock, pit.depth_dm), pit.tonnes);
+    CHECK_EQ(gen::depth_for_tonnes(pit, rock, pit.tonnes + 1), pit.depth_dm);
+    // the volume between two depths adds up
+    const i64 whole = gen::volume_between_m3(pit, 0, pit.depth_dm);
+    const i64 parts = gen::volume_between_m3(pit, 0, 1234) + gen::volume_between_m3(pit, 1234, pit.depth_dm);
+    CHECK(std::llabs(whole - parts) <= whole / 1'000'000); // the split face's radius, to the decimetre
+    // the stand-in pace: ten billion tonnes a year
+    CHECK_EQ(gen::tonnes_dug_after(pit, 0), 0);
+    CHECK_EQ(gen::tonnes_dug_after(pit, kYear), gen::kStandInTonnesPerYear);
+    CHECK_EQ(gen::tonnes_dug_after(pit, kYear * 900), pit.tonnes);
+}
+
+TEST("pit", "the dug ground: the profile and the depth across the pit") {
+    const gen::Column rock = solid_column(gen::Rock::Granite, 3000);
+    const gen::PitDesign pit = gen::design_pit(rock);
+    CHECK(gen::pit_profile(pit, 0).empty());
+    const i32 dug = 1234; // part way down a face
+    const auto prof = gen::pit_profile(pit, dug);
+    CHECK(prof.size() > 2);
+    CHECK_EQ(prof.front().radius_dm, 50000);
+    CHECK_EQ(prof.front().depth_dm, 0);
+    CHECK_EQ(prof.back().depth_dm, dug);
+    for (usize i = 1; i < prof.size(); ++i) {
+        CHECK(prof[i].radius_dm <= prof[i - 1].radius_dm);
+        CHECK(prof[i].depth_dm >= prof[i - 1].depth_dm);
+    }
+    CHECK_EQ(gen::dug_depth_at_dm(pit, dug, 50001), 0);
+    CHECK_EQ(gen::dug_depth_at_dm(pit, dug, 0), dug);
+    CHECK_EQ(gen::dug_depth_at_dm(pit, dug, prof.back().radius_dm - 1), dug);
+    for (const gen::ProfilePoint& p : prof) {
+        const i32 d = gen::dug_depth_at_dm(pit, dug, p.radius_dm);
+        CHECK(std::abs(d - p.depth_dm) <= 150); // at a berm's edge: its level or the face's
+    }
+    i32 prev = -1;
+    for (i64 r = 50000; r >= 0; r -= 97) {
+        const i32 d = gen::dug_depth_at_dm(pit, dug, r);
+        CHECK(d >= prev && d <= dug);
+        prev = d;
+    }
+}
+
+TEST("pit", "the spoil: every tonne has a use or a place, and it swells") {
+    gen::Column c;
+    c.layers.push_back({0, 2, gen::Rock::Soil, gen::Provenance::Generated});
+    c.layers.push_back({2, 60, gen::Rock::Limestone, gen::Provenance::Generated});
+    c.layers.push_back({60, 3000, gen::Rock::Granite, gen::Provenance::Measured});
+    const gen::PitDesign pit = gen::design_pit(c);
+    const gen::Spoil s = gen::pit_spoil(pit, c, pit.depth_dm);
+    CHECK(std::llabs(s.total_tonnes() - pit.tonnes) <= 3); // one rounding per layer
+    CHECK(s.tonnes[static_cast<usize>(gen::SpoilUse::Topsoil)] > 0);
+    CHECK(s.tonnes[static_cast<usize>(gen::SpoilUse::CementRock)] > 0);
+    CHECK(s.tonnes[static_cast<usize>(gen::SpoilUse::Aggregate)] > s.total_tonnes() / 2);
+    CHECK(std::llabs(s.bank_m3 - pit.volume_m3) <= 3);
+    CHECK(s.loose_m3 > s.bank_m3 * 3 / 2 && s.loose_m3 < s.bank_m3 * 17 / 10);
+    const gen::Spoil half = gen::pit_spoil(pit, c, pit.depth_dm / 2);
+    CHECK(half.total_tonnes() > s.total_tonnes() / 2); // the upper half of the pit is the wider
+    CHECK(half.total_tonnes() < s.total_tonnes() * 6 / 10);
+}
+
+TEST("pit", "the First Centre: Kymenlaakso, Finland, in the Fennoscandian Shield's granite") {
+    const auto fc = gen::first_centre(geology(), grid());
+    CHECK(fc.has_value());
+    if (!fc) return;
+    // the block cell pinned in pit.hpp is the one at §6.1's 60.876° N, 26.416° E
+    CHECK_EQ(fc->cell, grid().cell_at({rad(60.876), rad(26.416)}, 9));
+    CHECK_EQ(country_at(60.876, 26.416), std::string("FIN"));
+    const planet::Earth& e = earth().data();
+    CHECK_EQ(e.regions[e.region[fc->anchor_index]].name, std::string("Kymenlaakso"));
+    // hard crystalline rock at the surface, cool enough to build kilometres down
+    const gen::Layer* first = nullptr;
+    for (const gen::Layer& l : fc->column.layers)
+        if (l.rock != gen::Rock::Soil) {
+            first = &l;
+            break;
+        }
+    CHECK(first != nullptr);
+    if (first) CHECK(gen::rock_info(first->rock).strength >= 150);
+    CHECK(fc->column.buildable_m > 2000);
+    CHECK_EQ(fc->design.depth_dm, 5000);
+    const double gt = static_cast<double>(fc->design.tonnes) / 1e9;
+    CHECK(gt > 85 && gt < 105); // §6: about 96 billion tonnes at 500 m
+}
+
+TEST("pit", "the game: G flies to the First Centre, N shows the plan, the cut-away goes through it") {
+    ui::Settings settings;
+    ui::Bindings bindings;
+    ui::Interface ui(settings, bindings);
+    ui.set_grid(&grid());
+    ui.set_earth(&earth());
+    ui.set_geology(&geology());
+    record::Session session(Seed{0x5EED}, 16);
+    ui.set_session(&session);
+    ui.show(ui::Interface::Screen::Game);
+    ui::UiContext ctx;
+    ui::DrawList dl;
+    ui::UiRequests req;
+    ui::UiInput in;
+    in.real_ms = 16;
+    auto frame = [&] {
+        dl.clear();
+        ui.frame(in, ctx, 1920, 1080, dl, req);
+        in.pressed.clear();
+    };
+    frame();
+    CHECK(ui.first_centre() != nullptr);
+    CHECK(ui.scene().pit != nullptr);
+    CHECK(ui.scene().pit->rings.empty()); // nothing dug at the start
+    in.pressed = {"G"};
+    frame();
+    for (int i = 0; i < 150; ++i) frame();
+    const planet::LatLng site = grid().centre_latlng(ui.first_centre()->cell);
+    CHECK(std::fabs(ui.camera().lat - site.lat) < 1e-6);
+    CHECK(ui.camera().height_km < 20);
+    // the plan: the pit as designed, dug to the floor
+    in.pressed = {"N"};
+    frame();
+    frame();
+    CHECK(!ui.scene().pit->rings.empty());
+    CHECK_EQ(ui.pit_dug_dm(), ui.first_centre()->design.depth_dm);
+    // the cut-away, with nothing selected, goes through the First Centre while its panel is open
+    in.pressed = {"C"};
+    frame();
+    CHECK(ui.cut_away());
+    bool through = false;
+    for (const ui::DrawCmd& c : dl.commands())
+        if (c.kind == ui::DrawCmd::Kind::Text && c.text.find("the First Centre's pit") != std::string::npos) through = true;
+    CHECK(through);
+    // Esc: the cut-away first, then the panel, then the menu
+    in.pressed = {"Escape"};
+    frame();
+    CHECK(!ui.cut_away());
+    in.pressed = {"Escape"};
+    frame();
+    CHECK(ui.screen() == ui::Interface::Screen::Game);
+    in.pressed = {"Escape"};
+    frame();
+    CHECK(ui.screen() == ui::Interface::Screen::MainMenu);
 }

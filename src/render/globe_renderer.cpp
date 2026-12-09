@@ -205,6 +205,7 @@ void GlobeRenderer::draw(SDL_Renderer* r, const view::Scene& scene, float width,
         SDL_SetRenderDrawColorFloat(r, 0.75f, 0.95f, 1.0f, 0.16f * fade);
         for (const view::CellShape* s : cells_) outline(*s);
     }
+    if (scene.pit) draw_pit(r, f, scene, fade);
     if (scene.highlight != planet::kNoCell) {
         SDL_SetRenderDrawColorFloat(r, 0.91f, 0.66f, 0.28f, fade);
         outline(globe.shape(scene.highlight));

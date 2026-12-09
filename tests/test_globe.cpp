@@ -305,3 +305,54 @@ TEST("view", "the opening waits at the emblem for a key, then fades into the men
     CHECK(!ui.opening());
     CHECK(!req.new_game);
 }
+
+// ---------------------------------------------------------------- the First Centre, drawn (step 6)
+
+TEST("view", "the spoil heap holds the spoil, at its angle of rest and no higher than allowed") {
+    for (double v : {1e6, 1e9, 5e10}) {
+        const view::HeapSize h = view::heap_for(v, 120, 37);
+        const double big = h.base_km * 1000, small = h.top_km * 1000, hh = h.height_km * 1000;
+        const double vol = view::kPi * hh * (big * big + big * small + small * small) / 3;
+        CHECK(std::fabs(vol - v) / v < 1e-6);
+        CHECK(hh <= 120 + 1e-9);
+        CHECK(std::fabs((big - small) * std::tan(37 * view::kPi / 180) - hh) < 1e-3);
+    }
+    CHECK(view::heap_for(0).height_km == 0);
+}
+
+TEST("view", "the pit's mesh: closed rings, faces turned to the air, the heap beside") {
+    view::PitShape s;
+    s.centre = view::unit_from(1.06, 0.46);
+    s.east = view::normalise(view::cross(view::V3{0, 0, 1}, s.centre));
+    s.north = view::cross(s.centre, s.east);
+    s.rings = {{5.0, 0, {}}, {4.99, 0.015, {}}, {4.98, 0.015, {}}, {4.97, 0.03, {}}};
+    const view::HeapSize h = view::heap_for(1e9);
+    s.heap_base_km = h.base_km, s.heap_top_km = h.top_km, s.heap_height_km = h.height_km;
+    s.heap_offset_km = 6 + h.base_km;
+    std::vector<view::PitTri> tris;
+    view::pit_mesh(s, 64, tris);
+    usize pit = 0, heap = 0;
+    for (const view::PitTri& t : tris) {
+        CHECK(std::fabs(view::length(t.normal) - 1) < 1e-9);
+        // every face looks up out of the ground: towards the sky, not into the rock
+        CHECK(view::dot(t.normal, s.centre) > -1e-9);
+        (t.in_pit ? pit : heap) += 1;
+    }
+    CHECK_EQ(pit, usize{3 * 64 * 2 + 64}); // three bands of quads, and the floor's fan
+    CHECK(heap > 0);
+    // the walls lean inwards: a face's normal points towards the pit's centre
+    const view::PitTri& wall = tris[0];
+    const view::V3 mid = (wall.p[0] + wall.p[1] + wall.p[2]) * (1.0 / 3);
+    CHECK(view::dot(wall.normal, s.centre - mid) > 0);
+    // points of the site: the rim on the ground, the floor below it
+    CHECK(std::fabs(view::length(view::pit_point(s, 5, 0.3, 0)) - 1) < 1e-12);
+    CHECK(view::length(view::pit_point(s, 0, 0, 0.5)) < 1);
+}
+
+TEST("view", "flying the camera to a place eases its tilt there too") {
+    view::GlobeCamera c;
+    c.fly_to(1.06, 0.46, 9, 1.0, 1.05);
+    for (int i = 0; i < 100; ++i) c.update(20);
+    CHECK(std::fabs(c.height_km - 9) < 1e-9);
+    CHECK(std::fabs(c.tilt - 1.05) < 1e-9);
+}

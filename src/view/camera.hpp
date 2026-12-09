@@ -73,14 +73,16 @@ public:
     // Back out to the whole globe (Home), keeping the place looked at.
     void home();
 
-    // Eases towards a target over time (Home, a double click); `ms` of real time.
-    void fly_to(double target_lat, double target_lng, double target_height_km, double seconds = 0.6);
+    // Eases towards a target over time (Home, a double click); `ms` of real time. A tilt of 0 or more is
+    // eased to as well (as the height allows); a negative one leaves the tilt as it is.
+    void fly_to(double target_lat, double target_lng, double target_height_km, double seconds = 0.6,
+                double target_tilt = -1);
     void update(double ms);
     bool flying() const { return fly_left_ > 0; }
     void clamp_now() { clamp(); }
 
 private:
-    double fly_from_[3]{}, fly_to_[3]{};
+    double fly_from_[4]{}, fly_to_[4]{-1, -1, -1, -1};
     double fly_total_ = 0, fly_left_ = 0;
     void clamp();
 };

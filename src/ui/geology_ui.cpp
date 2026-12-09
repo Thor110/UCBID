@@ -60,6 +60,10 @@ void Interface::set_geology(const gen::Geology* geology) {
     geology_ = geology;
     column_.reset();
     section_ = {};
+    centre_.reset();
+    centre_tried_ = false;
+    pit_shape_.reset();
+    pit_tonnes_ = -1;
     if (!geology_) layer_ = view::Layer::Surface;
 }
 
@@ -230,13 +234,16 @@ void Interface::draw_cut_away(const UiInput& in, float w, float h, DrawList& out
     const Rect panel{g, h - g * 3.6f - ph - g * 0.2f, w - g * 2, ph};
     out.fill(panel, faded(pal::kPanel, 0.95f));
     out.outline(panel, pal::kLine);
-    if (selected_ == planet::kNoCell) {
+    // through the selected cell; or, with none, through the First Centre while its panel is open
+    const planet::CellId through =
+        selected_ != planet::kNoCell ? selected_ : centre_open_ && centre_ ? centre_->cell : planet::kNoCell;
+    if (through == planet::kNoCell) {
         out.text_centred(panel, "Select a cell on the globe to cut away the ground beneath it.", pal::kDim, s * 0.8f);
         return;
     }
 
     // the section: west to east through the selected cell's centre, about as wide as the view
-    static constexpr i32 kSpans[] = {120, 200, 300, 500, 800, 1200, 2000, 3000, 4000};
+    static constexpr i32 kSpans[] = {12, 30, 60, 120, 200, 300, 500, 800, 1200, 2000, 3000, 4000};
     i32 span = kSpans[std::size(kSpans) - 1];
     for (i32 v : kSpans)
         if (v >= game_camera_.height_km * 0.8) {
@@ -244,15 +251,17 @@ void Interface::draw_cut_away(const UiInput& in, float w, float h, DrawList& out
             break;
         }
     constexpr int kColumns = 61;
-    if (section_.geology != geology_ || section_.centre != selected_ || section_.span_km != span) {
+    if (section_.geology != geology_ || section_.centre != through || section_.span_km != span) {
         section_ = {};
         section_.geology = geology_;
-        section_.centre = selected_;
+        section_.centre = through;
         section_.span_km = span;
-        const planet::LatLng ll = grid_->centre_latlng(selected_);
+        const planet::LatLng ll = grid_->centre_latlng(through);
         const view::V3 c = view::unit_from(ll.lat, ll.lng);
         view::V3 east = view::cross(view::V3{0, 0, 1}, c);
         east = view::length(east) < 1e-6 ? view::V3{1, 0, 0} : view::normalise(east);
+        section_.c = c;
+        section_.east = east;
         for (int k = 0; k < kColumns; ++k) {
             const double t = (static_cast<double>(k) / (kColumns - 1) - 0.5) * span / view::kEarthRadiusKm;
             const view::V3 p = c * std::cos(t) + east * std::sin(t);
@@ -274,6 +283,19 @@ void Interface::draw_cut_away(const UiInput& in, float w, float h, DrawList& out
         deep = std::max<i64>(deep, c.water_m + 500);
     }
     up = up * 115 / 100;
+    // close by the First Centre, the section shows the pit: a few kilometres down, not ten
+    bool pit_near = false;
+    if (centre_ && span <= 30) {
+        const planet::LatLng sl = grid_->centre_latlng(centre_->cell);
+        const view::V3 su = view::unit_from(sl.lat, sl.lng);
+        for (int k = 0; k <= 120 && !pit_near; ++k) {
+            const double t = (k / 120.0 - 0.5) * span / view::kEarthRadiusKm;
+            const view::V3 p = section_.c * std::cos(t) + section_.east * std::sin(t);
+            pit_near = std::acos(std::clamp(view::dot(p, su), -1.0, 1.0)) * view::kEarthRadiusKm * 1000 <
+                       centre_->design.settings.radius_m;
+        }
+    }
+    if (pit_near && !cut_deep_) deep = std::max<i64>(1500, centre_->design.depth_dm / 10 * 3 - centre_->column.top_m);
     const float px0 = panel.x + g * 7, px1 = panel.x + panel.w - g * 17;
     const float py0 = panel.y + g * 2.2f, py1 = panel.y + panel.h - g * 1.8f;
     auto ys = [&](double alt) {
@@ -298,6 +320,35 @@ void Interface::draw_cut_away(const UiInput& in, float w, float h, DrawList& out
         }
         const double b = static_cast<double>(c.top_m) - c.buildable_m;
         if (b > static_cast<double>(-deep)) out.fill({x0, ys(b) - 1, cw + 0.6f, 2.5f}, pal::kAmber);
+    }
+    // the First Centre's pit where the section crosses it: the open air dug out, and the plan's outline
+    const view::V3 site = [&] {
+        if (!centre_) return view::V3{};
+        const planet::LatLng ll = grid_->centre_latlng(centre_->cell);
+        return view::unit_from(ll.lat, ll.lng);
+    }();
+    // how far from the pit's centre a point of the section is, in decimetres (or -1 off the section)
+    auto pit_radius_dm = [&](float x) -> i64 {
+        if (!centre_) return -1;
+        const double t = ((x - px0) / (px1 - px0) - 0.5) * span / view::kEarthRadiusKm;
+        const view::V3 p = section_.c * std::cos(t) + section_.east * std::sin(t);
+        return static_cast<i64>(std::acos(std::clamp(view::dot(p, site), -1.0, 1.0)) * view::kEarthRadiusKm * 10000);
+    };
+    bool pit_shown = false;
+    if (centre_) {
+        const gen::PitDesign& pd = centre_->design;
+        const double top = centre_->column.top_m;
+        const float step = std::max(1.0f, (px1 - px0) / 600);
+        int n = 0;
+        for (float x = px0; x < px1; x += step, ++n) {
+            const i64 rdm = pit_radius_dm(x + step / 2);
+            if (rdm < 0 || rdm >= pd.settings.radius_m * 10) continue;
+            pit_shown = true;
+            const i32 dug = gen::dug_depth_at_dm(pd, pit_dug_dm_, rdm);
+            const i32 plan = gen::dug_depth_at_dm(pd, pd.depth_dm, rdm);
+            if (dug > 0) out.fill({x, ys(top), step + 0.4f, ys(top - dug / 10.0) - ys(top)}, {12, 20, 30, 255});
+            if (plan > 0 && (n / 3) % 2 == 0) out.fill({x, ys(top - plan / 10.0) - 0.75f, step + 0.4f, 1.5f}, faded(pal::kAmber, 0.9f));
+        }
     }
     out.fill({px0, ys(0), px1 - px0, 1}, faded(pal::kText, 0.35f)); // the sea's level
     const usize mid = cols.size() / 2;
@@ -324,8 +375,9 @@ void Interface::draw_cut_away(const UiInput& in, float w, float h, DrawList& out
                                       : e.countries[e.country[i]].name);
     }();
     out.text(panel.x + g, panel.y + g * 0.6f, "Cut-away, west to east through " + place, pal::kAmber, s * 0.8f);
-    const std::string toggle = cut_deep_ ? "Showing: down to the mantle   (click: to the buildable level)"
-                                         : "Showing: past the deepest buildable level   (click: to the mantle)";
+    const std::string toggle = cut_deep_  ? "Showing: down to the mantle   (click: back)"
+                               : pit_near ? "Showing: the First Centre's pit   (click: to the mantle)"
+                                          : "Showing: past the deepest buildable level   (click: to the mantle)";
     const float tx = panel.x + panel.w - g - DrawList::text_width(toggle, ts);
     const Rect tr{tx - g * 0.3f, panel.y + g * 0.4f, DrawList::text_width(toggle, ts) + g * 0.6f, g * 1.2f};
     const bool over_toggle = tr.contains(in.mouse_x, in.mouse_y);
@@ -334,7 +386,8 @@ void Interface::draw_cut_away(const UiInput& in, float w, float h, DrawList& out
     if (over_toggle && in.left_click) cut_deep_ = !cut_deep_;
     out.text(px0, py1 + g * 0.5f, "W  " + group_thousands(span / 2) + " km", pal::kDim, ts);
     out.text_right(px1, py1 + g * 0.5f, group_thousands(span / 2) + " km  E", pal::kDim, ts);
-    out.text_centred({px0, py1 + g * 0.5f, px1 - px0, g * 0.8f}, "the selected cell", pal::kAmber, ts);
+    out.text_centred({px0, py1 + g * 0.5f, px1 - px0, g * 0.8f}, selected_ != planet::kNoCell ? "the selected cell" : "the First Centre",
+                     pal::kAmber, ts);
 
     // the legend: the rocks in the section (or the provenances), and the buildable line
     float ly = py0;
@@ -355,6 +408,16 @@ void Interface::draw_cut_away(const UiInput& in, float w, float h, DrawList& out
     }
     out.fill({lx, ly + g * 0.35f, g * 0.9f, 2.5f}, pal::kAmber);
     out.text(lx + g * 1.3f, ly, "buildable to " + std::to_string(gen::kBuildableC) + "\xC2\xB0" "C", pal::kText, ts);
+    if (pit_shown) {
+        ly += g * 1.1f;
+        out.fill({lx, ly, g * 0.9f, g * 0.8f}, {12, 20, 30, 255});
+        out.outline({lx, ly, g * 0.9f, g * 0.8f}, pal::kLine);
+        out.text(lx + g * 1.3f, ly, "the pit, as dug", pal::kText, ts);
+        ly += g * 1.1f;
+        out.fill({lx, ly + g * 0.35f, g * 0.35f, 1.5f}, pal::kAmber);
+        out.fill({lx + g * 0.55f, ly + g * 0.35f, g * 0.35f, 1.5f}, pal::kAmber);
+        out.text(lx + g * 1.3f, ly, "the pit, as designed", pal::kText, ts);
+    }
 
     // what is under the pointer
     if (in.mouse_x >= px0 && in.mouse_x < px1 && in.mouse_y >= py0 && in.mouse_y < py1) {
@@ -363,8 +426,13 @@ void Interface::draw_cut_away(const UiInput& in, float w, float h, DrawList& out
         const double alt = static_cast<double>(up) - (in.mouse_y - py0) / (py1 - py0) * static_cast<double>(up + deep);
         const i32 depth = static_cast<i32>(std::lround(static_cast<double>(c.top_m) - alt));
         std::string what;
-        if (depth < 0) what = alt < 0 && c.water_m > 0 ? "the sea, " + metres(static_cast<i64>(-alt)) + " down" : "the air";
-        else if (const gen::Layer* l = c.layer_at(depth))
+        const i64 rdm = pit_radius_dm(in.mouse_x);
+        const i32 pit_here = centre_ && rdm >= 0 ? gen::dug_depth_at_dm(centre_->design, pit_dug_dm_, rdm) : 0;
+        const double pit_depth = centre_ ? centre_->column.top_m - alt : 0;
+        if (pit_here > 0 && pit_depth >= 0 && pit_depth * 10 < pit_here)
+            what = "the First Centre's pit, dug " + metres((pit_here + 5) / 10) + " deep here";
+        else if (depth < 0) what = alt < 0 && c.water_m > 0 ? "the sea, " + metres(static_cast<i64>(-alt)) + " down" : "the air";
+        else if (const gen::Layer* l = c.layer_at(depth); l)
             what = metres(depth) + " down: " + gen::rock_info(l->rock).name + " (" + gen::provenance_name(l->provenance) +
                    "), " + celsius(c.temperature_mc(depth)) + (depth > c.buildable_m ? ", past the buildable level" : "");
         out.fill({px0 + cw * static_cast<float>(k), py0, cw, py1 - py0}, {255, 255, 255, 30});

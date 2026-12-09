@@ -7,6 +7,7 @@
 #pragma once
 
 #include "gen/geology.hpp"
+#include "gen/pit.hpp"
 #include "planet/earth.hpp"
 #include "planet/grid.hpp"
 #include "record/replay.hpp"
@@ -85,6 +86,9 @@ public:
     // The world's geological columns (step 5), for the views beneath the surface, the selected cell's
     // column and the cut-away; may be null (no anchor).
     void set_geology(const gen::Geology* geology);
+    // The First Centre (step 6): its site, column and pit, once the geology is set; null without.
+    const gen::FirstCentre* first_centre() const { return centre_ ? &*centre_ : nullptr; }
+    i32 pit_dug_dm() const { return pit_dug_dm_; }
     view::Layer layer() const { return layer_; }
     void set_layer(view::Layer layer);
     bool cut_away() const { return cut_away_; }
@@ -124,6 +128,12 @@ private:
     void draw_cut_away(const UiInput& in, float w, float h, DrawList& out);
     std::vector<std::string> geology_lines(u32 anchor_index);
     const gen::Column* column_of(u32 anchor_index);
+    // the First Centre (centre_ui.cpp)
+    void update_pit();
+    void go_to_first_centre();
+    float draw_first_centre(const UiInput& in, float w, float h, DrawList& out); // its right edge, or 0
+    void draw_centre_label(const view::Frame& f, DrawList& out) const;
+    std::vector<std::string> pit_lines_at(planet::CellId cell) const;
     int pick_resolution() const;
 
     struct Row {
@@ -178,10 +188,22 @@ private:
         const gen::Geology* geology = nullptr;
         planet::CellId centre = planet::kNoCell;
         i32 span_km = 0;
+        view::V3 c, east; // the section's centre and its direction, on the unit sphere
         std::vector<u32> index;          // the anchor cells along it, west to east
         std::vector<gen::Column> columns;
     };
     Section section_;
+
+    // the First Centre (roadmap step 6)
+    std::optional<gen::FirstCentre> centre_;
+    bool centre_tried_ = false;
+    bool centre_open_ = false; // its panel
+    bool pit_plan_ = false;    // the pit shown as designed, not as dug
+    i64 pit_tonnes_ = -1;      // dug so far (or the design's, for the plan)
+    i32 pit_dug_dm_ = 0;
+    gen::Spoil pit_spoil_;
+    std::shared_ptr<view::PitShape> pit_shape_;
+    float left_panel_ = 0; // the right edge of the panels down the left, so the next one goes beside
 
     std::deque<sim::Event> recent_;
     std::string status_;

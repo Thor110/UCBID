@@ -48,10 +48,10 @@ the roadmap step that built it).
 
 | # | Idea | Source | Status |
 | --- | --- | --- | --- |
-| 2.1 | The First Centre: a circular pit about 5 km in radius, as the tutorial | Edward, 9 Dec 2026 | designed (§6) |
-| 2.2 | The spoil as the first lesson; the city's concrete made from its own hole; benches become terraces | Claude, 9 Dec 2026 | designed (§6.2) |
+| 2.1 | The First Centre: a circular pit about 5 km in radius, as the tutorial | Edward, 9 Dec 2026 | designed (§6); **built** in part (step 6, 9 Dec 2026: the pit cut from the site's column in benches, dug at a stand-in pace, drawn on the globe and in the cut-away, G to go there; the tutorial is step 9) |
+| 2.2 | The spoil as the first lesson; the city's concrete made from its own hole; benches become terraces | Claude, 9 Dec 2026 | designed (§6.2); **built** in part (step 6, 9 Dec 2026: the spoil by what each rock becomes, aggregate for concrete first, and the heap it swells into beside the pit; the terraces come with the tutorial) |
 | 2.3 | The First Centre always at a land-based intersection of the OLAP grid | Edward, 9 Dec 2026 | designed (§6.1) |
-| 2.4 | A fixed default site, with the choice to randomise it | Edward, 9 Dec 2026 | designed (§6.1) |
+| 2.4 | A fixed default site, with the choice to randomise it | Edward, 9 Dec 2026 | designed (§6.1); the default **built** (step 6: Kymenlaakso, fixed by its block cell) |
 | 2.5 | Southern Finland (near Kouvola) as the default | Claude, 9 Dec 2026 | revised by 2.6 |
 | 2.6 | Start in Africa; Africa hard, Finland easy; the site decided by the committees of the world | Edward, 9 Dec 2026 | designed (§6.1): Finland easy, Bloemfontein normal, the Central African Republic hard, Mauritania (the Sahara) very hard |
 | 2.7 | Difficulty measured from the site's data, not scripted | Claude, 9 Dec 2026 | revised by 2.11 |
@@ -94,7 +94,7 @@ the roadmap step that built it).
 | 4.19 | Full graphics; the simulation can also run without them for tests and development | Edward, 9 Dec 2026 | designed (§16.2) |
 | 4.20 | Whether people come depends on the place: thriving places may not leave; start with the struggling areas; the teams and effort put into convincing a place also count | Edward, 9 Dec 2026 | designed (§11.10) |
 | 4.21 | Time controls: pause, real time, ×2 up to ×1,000 | Edward, 9 Dec 2026 | designed (§17.1), with longer scales beyond for the horizon |
-| 4.22 | Views, including the known resources under the Earth, assisting proposals for mines and more | Edward, 9 Dec 2026 | designed (§9.6); **built** in part (step 5, 9 Dec 2026: the surface, geology, heat and provenance views on F1, F4, F5 and F11, V to cycle, a strip to click under the top bar; C for the cut-away beneath the camera, to the deepest buildable level or the mantle; resources come with step 6) |
+| 4.22 | Views, including the known resources under the Earth, assisting proposals for mines and more | Edward, 9 Dec 2026 | designed (§9.6); **built** in part (step 5, 9 Dec 2026: the surface, geology, heat and provenance views on F1, F4 and F6 (provenance from V or the strip), V to cycle, a strip to click under the top bar; C for the cut-away beneath the selected cell, to the deepest buildable level or the mantle, and through the First Centre's pit since step 6; resources come with step 8) |
 | 4.23 | The grid's stations as the junctions of the rail between their intersections, with free space around them | Edward, 9 Dec 2026 | designed (§15.1) |
 | 4.24 | Jump forward by increments (100,000 years, 1 million years, or any amount), as well as the speed controls | Edward, 9 Dec 2026 | designed (§17.2); **built** (step 2, 9 Dec 2026: the jump panel, its presets and any typed number of years, on the stand-in world; `src/sim/jump`) |
 | 4.25 | All the settings a finished game needs: key controls, graphics settings, resolution detected on the first start | Edward, 9 Dec 2026 | designed (§18); **built** (step 2, 9 Dec 2026: the settings file and screens, rebindable keys and mouse, the first-start detection and graphics test; `src/ui`, `src/app`) |

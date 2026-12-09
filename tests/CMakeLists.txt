@@ -12,6 +12,6 @@ target_compile_definitions(ucbid_tests PRIVATE UCBID_SOURCE_DIR="${PROJECT_SOURC
 ucbid_warnings(ucbid_tests)
 
 # One CTest test per area, so a failure names its area.
-foreach(area core planet sim record ui view baker earth determinism)
+foreach(area core planet sim record ui view baker earth pit determinism)
     add_test(NAME ${area} COMMAND ucbid_tests ${area})
 endforeach()

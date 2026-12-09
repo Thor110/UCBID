@@ -4,7 +4,7 @@
 the player, as Earth's planning AI, turns a unified Earth into one underground civilisation, and
 puts every planned work to the committees of Earth before it is built.*
 
-**Concept by Edward James Gordon.** Draft 18, 9 December 2026. C++20 and SDL3, the same foundation
+**Concept by Edward James Gordon.** Draft 19, 9 December 2026. C++20 and SDL3, the same foundation
 as the Potentia projects. A state space of its own, complete in itself; Sieve is an optional
 attachment, never a dependency (§16.5).
 
@@ -1399,6 +1399,8 @@ Defaults, all rebindable:
 | Back out to the globe | Home |
 | Views (§9.6) | V for the list; F1 to F11 for each view |
 | Cut-away | C |
+| The First Centre: go there, its panel | G |
+| The pit as dug, or as designed | N |
 | Proposals and committees | P |
 | The orbit ledger and the scoreboard so far | L |
 | The decision log | O |
@@ -1487,7 +1489,7 @@ the built works), so they match the game's own Earth. NASA's Blue Marble and Bla
 
 Each step finished before the next, unless said.
 
-1. **This document**, discussed and settled. *Done (draft 15; drafts 16 and 17 record steps 2 to 4).*
+1. **This document**, discussed and settled. *Done (draft 15; drafts 16 to 19 record steps 2 to 6).*
 2. **Skeleton**: CMake, SDL3 window, the module layout, CI on three platforms, the determinism test;
    the settings file, the first-start detection, rebindable controls and the settings screens (§18).
    *Built, 9 December 2026 (docs/BUILDING.md): every module of §16.2 with its first code; the
@@ -1511,7 +1513,8 @@ Each step finished before the next, unless said.
    and the menu's turning Earth. Until the baker brings the Earth (step 4) the globe shows a stand-in
    planet made from the seed, for drawing only. The globe is drawn with SDL's 2D renderer's triangles,
    which work on every system and card, the software renderer included; the move to SDL_GPU (§16.1)
-   comes with the close-up world, which needs depth (step 6).*
+   comes with the close-up world of halls and tunnels, which needs depth (the pit of step 6 did not:
+   it is drawn far to near over the ground).*
 4. **The baker, first data**: elevation, sea-floor depth, and the borders (continents, countries,
    first-level regions), into the first anchor; sectors grouped inside regions.
    *Built, 9 December 2026 (docs/BUILDING.md, "Baking the Earth"): `ucbid-baker` reads the sources
@@ -1556,6 +1559,32 @@ Each step finished before the next, unless said.
    of its own), CRUST1.0 if its authors allow, aquifers (the water view) and ore bodies (step 8's
    resources).*
 6. **The First Centre**: the pit, benches, spoil, as a volume in the rock (§6).
+
+   *Built, 9 December 2026. `gen::design_pit` cuts the pit from the site's geological column (§13.3):
+   each layer in benches as steep and as high as its rock is strong (75° faces in 15 m benches in
+   strong rock such as granite, 65° in 12 m, 55° in 10 m, soft ground cut back at 35° in 5 m lifts
+   without berms), with berms wide enough to hold the wall at the chosen overall slope (45°: 11 m
+   berms in granite). The pit is a solid of revolution, so its volume to any depth, the tonnes of each
+   layer dug and the depth for any tonnage are sums of frustums in whole decimetres, the same on every
+   system; the tests check §6's figures (15, 36 and 64 km³ at 200 m, 500 m and 1 km, within 2%). The
+   site is fixed by its block cell (8911262eda7ffff, 60.876° N, 26.416° E, Kymenlaakso: the default,
+   Easy), so no floating point decides it; beneath it, granite (GLiM, measured) under about 10 to 30 m
+   of soil (generated), buildable to about 6 km. Designed 500 m deep: 38 benches, 35.4 km³, about 92
+   billion tonnes. The spoil, by what each rock becomes: aggregate for concrete (about two thirds of
+   it, crushed granite), road base, fill, topsoil kept for the farms, cement rock where there is
+   limestone or volcanic ash, and waste to be placed; broken, it swells by about 60%, to some 56 km³,
+   which in one heap 120 m high is about 25 km across: the first lesson, in sight beside the pit. Until
+   construction comes (step 7) the digging goes on at a stand-in pace of ten billion tonnes a year, so
+   the design is dug in about nine years (a jump of a few years shows it); the pit is worked out from
+   the game's time, not kept, so saves and the scenario's end state are unchanged. G flies to the site
+   and opens the First Centre's panel (the site, the rock, the benches rock by rock, how much is dug,
+   the spoil by use, the heap); N shows the pit as designed instead of as dug. The pit and its heap
+   are drawn on the globe in every view (the rock's own colour, the geological map's, its temperature,
+   its provenance), far to near over the ground and clipped to the rim where the ground hides it, lit
+   by the Sun and at night by the site's floodlights; the cut-away, through the First Centre while its
+   panel is open, shows the pit in section, dug and as designed. Still to come: the haul ramps, the
+   terraces (§6.2, step 9's tutorial), the spoil's placing as a proposal (step 7), and the other sites
+   of §6.1, with the committees' choice.*
 7. **The first proposal**: two committees, two teams each, the proposal card, approval, construction.
 8. **Stocks and flows**: energy, heat (the ocean sink), materials, the legacy surplus, recycling and
    the compost printer.
