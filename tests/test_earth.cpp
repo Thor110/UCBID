@@ -2,12 +2,15 @@
 #include "test.hpp"
 
 #include "baker/bake.hpp"
+#include "baker/geology.hpp"
 #include "baker/inflate.hpp"
+#include "baker/json.hpp"
 #include "baker/sha256.hpp"
 #include "baker/shapes.hpp"
 #include "baker/tiff.hpp"
 #include "baker/zip.hpp"
 #include "core/text.hpp"
+#include "gen/geology.hpp"
 #include "planet/earth.hpp"
 #include "view/look.hpp"
 
@@ -240,6 +243,9 @@ TEST("earth", "the anchor's format: a round trip, and damage refused") {
     e.continents = {"", "Middle"};
     e.countries = {{"", "", 0}, {"AAA", "Aland", 1}, {"BBB", "Béland", 1}};
     e.regions = {{"", "", "", 0}, {"AAA-1", "North", "Province", 1}};
+    e.plates = {{"", ""}, {"AA", "Aplate"}, {"BB", "Bplate"}};
+    e.boundaries = {{}, {1, 2, planet::BoundaryKind::SpreadingRidge, 254, 0},
+                    {2, 1, planet::BoundaryKind::Subduction, 712, 1803}};
     const usize n = static_cast<usize>(grid().cell_count(1));
     for (usize i = 0; i < n; ++i) {
         const i16 h = static_cast<i16>(static_cast<int>(i * 37 % 9000) - 6000);
@@ -249,6 +255,14 @@ TEST("earth", "the anchor's format: a round trip, and damage refused") {
         e.land.push_back(h > 0 ? 1 : 0);
         e.country.push_back(h > 0 ? static_cast<u16>(1 + i % 2) : u16{0});
         e.region.push_back(h > 0 && i % 2 == 0 ? u16{1} : u16{0});
+        e.latitude.push_back(static_cast<i8>(static_cast<int>(i % 181) - 90));
+        e.rock.push_back(h > 0 ? static_cast<u8>((1 + i % 16) | (i % 5 == 0 ? planet::glim::kInferred : 0)) : u8{0});
+        e.plate.push_back(static_cast<u8>(1 + i % 2));
+        e.edge.push_back(static_cast<u16>(1 + i % 2));
+        e.edge_km.push_back(static_cast<u16>(i * 13 % 4000));
+        e.ridge.push_back(h < 0 ? u16{1} : u16{0});
+        e.ridge_km.push_back(h < 0 ? static_cast<u16>(i * 7 % 3000) : u16{65535});
+        e.island.push_back(i % 97 == 0 ? u8{1} : u8{0});
     }
     const std::vector<u8> bytes = planet::encode_earth(e);
     const planet::EarthLoad l = planet::decode_earth(bytes, grid());
@@ -261,7 +275,18 @@ TEST("earth", "the anchor's format: a round trip, and damage refused") {
         CHECK(l.earth->highest == e.highest);
         CHECK(l.earth->country == e.country);
         CHECK(l.earth->region == e.region);
+        CHECK(l.earth->latitude == e.latitude);
+        CHECK(l.earth->rock == e.rock);
+        CHECK(l.earth->plate == e.plate);
+        CHECK(l.earth->edge == e.edge);
+        CHECK(l.earth->edge_km == e.edge_km);
+        CHECK(l.earth->ridge == e.ridge);
+        CHECK(l.earth->ridge_km == e.ridge_km);
+        CHECK(l.earth->island == e.island);
         CHECK_EQ(l.earth->countries[2].name, std::string("Béland"));
+        CHECK_EQ(l.earth->plates[2].name, std::string("Bplate"));
+        CHECK_EQ(l.earth->boundaries[2].age, i16{1803});
+        CHECK(l.earth->boundaries[1].kind == planet::BoundaryKind::SpreadingRidge);
     }
     CHECK(planet::encode_earth(*l.earth) == bytes); // the same bytes again
     for (usize at : {usize{3}, usize{40}, bytes.size() / 2, bytes.size() - 3}) {
@@ -307,7 +332,7 @@ TEST("earth", "the anchor: its sources, tables and digest") {
     const planet::Earth& e = earth().data();
     CHECK_EQ(e.resolution, 5);
     CHECK_EQ(e.size(), usize{2016842});
-    CHECK_EQ(e.sources.size(), usize{4});
+    CHECK_EQ(e.sources.size(), usize{7}); // ETOPO, Natural Earth's three, GLiM, PB2002's two
     for (const planet::EarthSource& s : e.sources) {
         CHECK_EQ(s.sha256.size(), usize{64});
         CHECK(!s.licence.empty() && !s.credit.empty());
@@ -316,7 +341,7 @@ TEST("earth", "the anchor: its sources, tables and digest") {
     CHECK_EQ(e.countries.size(), usize{259});  // none, and 258
     CHECK_EQ(e.regions.size(), usize{4597});   // none, and 4,596
     // The anchor in data/ is the one DESIGN.md records; a new bake changes this on purpose.
-    CHECK_EQ(e.digest(), u64{0x5a8cf4c2d9b59ebbull});
+    CHECK_EQ(e.digest(), u64{0x84dfe81dfd0ef3a0ull});
 }
 
 TEST("earth", "the anchor: the real Earth's places and extremes") {
@@ -394,4 +419,183 @@ TEST("earth", "the look: coarse cells average the anchor cells beneath them") {
     // and the anchor's own cells give their own values
     const u32 everest = at(27.9881, 86.9250);
     CHECK_EQ(look.ground(m.cell(everest)).elevation, static_cast<float>(e.elevation[everest]));
+}
+
+// ---------------------------------------------------------------- step 5: the geology
+
+TEST("baker", "JSON: objects, arrays, numbers, escapes; damage refused") {
+    const std::string text = R"({"type": "FeatureCollection", "n": -1.5e2, "ok": true, "none": null,
+        "name": "Café \"A\"\n", "list": [1, [2, 3], {"k": "v"}], "pair": "🌍"})";
+    const auto j = baker::Json::parse(std::span<const u8>(reinterpret_cast<const u8*>(text.data()), text.size()));
+    CHECK(j.has_value());
+    if (j) {
+        CHECK_EQ((*j)["type"].string(), std::string("FeatureCollection"));
+        CHECK_EQ((*j)["n"].number(), -150.0);
+        CHECK((*j)["ok"].boolean());
+        CHECK((*j)["none"].is_null());
+        CHECK((*j)["missing"].is_null());
+        CHECK_EQ((*j)["name"].string(), std::string("Caf\xC3\xA9 \"A\"\n"));
+        CHECK_EQ((*j)["list"].size(), usize{3});
+        CHECK_EQ((*j)["list"][1][1].number(), 3.0);
+        CHECK_EQ((*j)["list"][2]["k"].string(), std::string("v"));
+        CHECK_EQ((*j)["pair"].string(), std::string("\xF0\x9F\x8C\x8D")); // a surrogate pair, the globe emoji
+    }
+    for (const char* bad : {"{\"a\": }", "[1, 2", "{\"a\" 1}", "\"open", "[1] 2", "tru"}) {
+        const std::string b = bad;
+        std::string why;
+        CHECK(!baker::Json::parse(std::span<const u8>(reinterpret_cast<const u8*>(b.data()), b.size()), &why));
+        CHECK(!why.empty());
+    }
+}
+
+TEST("baker", "ASCII grids: the header, pixels by place, wrapping in longitude") {
+    const std::string text = "ncols 4\nnrows 2\nxllcorner -180\nyllcorner -90\ncellsize 90\nNODATA_value -9999\n"
+                             "1 2 3 4\n5 -9999 7 8\n";
+    const baker::AsciiGrid g = baker::read_ascii_grid(std::span<const u8>(reinterpret_cast<const u8*>(text.data()), text.size()));
+    CHECK(g.error.empty());
+    CHECK_EQ(g.at(-170, 45), 1);  // the north-west pixel: rows run from the north
+    CHECK_EQ(g.at(100, 10), 4);
+    CHECK_EQ(g.at(-45, -45), -9999);
+    CHECK_EQ(g.at(170, -1), 8);
+    CHECK_EQ(g.pixel(4, 0), 1);   // past the east edge, round to the west
+    CHECK_EQ(g.pixel(-1, 1), 8);
+    CHECK_EQ(g.pixel(0, 2), -9999); // past the pole
+    const std::string short_text = "ncols 4\nnrows 2\nxllcorner 0\nyllcorner 0\ncellsize 1\nNODATA_value -1\n1 2 3\n";
+    CHECK(!baker::read_ascii_grid(std::span<const u8>(reinterpret_cast<const u8*>(short_text.data()), short_text.size()))
+               .error.empty());
+}
+
+namespace {
+
+constexpr const char* kGeologyGolden = "0x305b70e2e62df19e"; // recorded 9 December 2026 (Linux, GCC 13)
+
+std::string plate_at(double lat, double lng) {
+    const planet::Earth& e = earth().data();
+    return e.plates[e.plate[at(lat, lng)]].code;
+}
+
+const gen::Geology& geology() {
+    static const gen::Geology g(earth(), Seed{0x5EED});
+    return g;
+}
+
+gen::Column column_at(double lat, double lng) { return geology().column(at(lat, lng)); }
+
+} // namespace
+
+TEST("earth", "the anchor's geology: GLiM's rock, PB2002's plates, boundaries and ridges") {
+    const planet::Earth& e = earth().data();
+    CHECK_EQ(e.plates.size(), usize{53});        // none, and PB2002's 52
+    CHECK_EQ(e.boundaries.size(), usize{5825});  // none, and 5,824 steps
+    CHECK_EQ(plate_at(48.8566, 2.3522), std::string("EU"));   // Paris
+    CHECK_EQ(plate_at(-33.87, 151.21), std::string("AU"));    // Sydney
+    CHECK_EQ(plate_at(-23.55, -46.63), std::string("SA"));    // São Paulo
+    CHECK_EQ(plate_at(0.0, -150.0), std::string("PA"));       // the middle of the Pacific
+    CHECK_EQ(plate_at(-82.0, 60.0), std::string("AN"));       // Antarctica
+    for (u8 p : e.plate) CHECK(p != 0); // every cell on a plate
+
+    // rock: the land has it, the sea has none (its sea floor is modelled), and the ice is GLiM's
+    CHECK(e.rock[at(48.8566, 2.3522)] != 0);
+    CHECK_EQ(e.rock[at(0.0, -150.0)], u8{0});
+    CHECK_EQ(e.rock[at(-78.5, 106.8)] & planet::glim::kClassMask, planet::glim::IceAndGlaciers); // Vostok
+    usize land = 0, with_rock = 0;
+    for (usize i = 0; i < e.size(); ++i) {
+        land += e.land[i];
+        with_rock += e.land[i] && e.rock[i];
+        if (!e.land[i]) CHECK_EQ(e.rock[i], u8{0});
+    }
+    CHECK(with_rock * 1000 > land * 999); // all but a few coastal specks
+
+    // the Mid-Atlantic Ridge, and the sea floor's age away from it
+    const u32 ridge = at(30.0, -42.0);
+    CHECK(e.ridge_km[ridge] < 60);
+    CHECK(e.boundaries[e.ridge[ridge]].kind == planet::BoundaryKind::SpreadingRidge);
+    CHECK(e.ridge_km[at(30.0, -60.0)] > 1000 && e.ridge_km[at(30.0, -60.0)] < 2500);
+    CHECK_EQ(e.ridge_km[at(48.8566, 2.3522)], u16{65535}); // not reached through the land
+    // Hawaii is an island of oceanic crust; Britain is not
+    CHECK_EQ(e.island[at(19.6, -155.5)], u8{1});
+    CHECK_EQ(e.island[at(52.5, -1.5)], u8{0});
+}
+
+TEST("earth", "columns: whole, ordered, warming with depth, the buildable level at 70 C") {
+    const planet::EarthMap& m = earth();
+    for (u32 i = 0; i < m.size(); i += 997) {
+        const gen::Column c = geology().column(i);
+        const gen::Summary sum = geology().summary(i);
+        CHECK(!c.layers.empty());
+        if (c.layers.empty()) continue;
+        CHECK_EQ(c.layers.front().top, 0);
+        for (usize k = 1; k < c.layers.size(); ++k) {
+            CHECK_EQ(c.layers[k].top, c.layers[k - 1].bottom);
+            CHECK(c.layers[k].bottom > c.layers[k].top);
+        }
+        CHECK(c.layers.back().rock == gen::Rock::Peridotite);
+        CHECK_EQ(c.layers.back().top, c.crust_m);
+        CHECK(c.crust == sum.crust);
+        CHECK_EQ(c.heat_flow, sum.heat_flow);
+        CHECK_EQ(c.age_myr10, sum.age_myr10);
+        CHECK_EQ(c.profile_mc.size(), static_cast<usize>((c.bottom_m() + gen::kProfileStep - 1) / gen::kProfileStep + 1));
+        const i32 ice = c.layers.front().rock == gen::Rock::Ice ? c.layers.front().bottom : 0;
+        for (usize k = 1; k < c.profile_mc.size(); ++k)
+            if (static_cast<i32>(k) * gen::kProfileStep > ice) CHECK(c.profile_mc[k] >= c.profile_mc[k - 1]);
+        CHECK(c.buildable_m > 0 && c.buildable_m <= c.bottom_m());
+        if (c.buildable_m < c.bottom_m()) CHECK(std::abs(c.temperature_mc(c.buildable_m) - gen::kBuildableC * 1000) < 2500);
+        CHECK(c.heat_flow >= 25 && c.heat_flow <= 300);
+    }
+}
+
+TEST("earth", "columns: the real Earth's crust, heat and sea floor, near the published values") {
+    // the crust: thick under Tibet, ordinary under Paris, thin under the ocean
+    CHECK(column_at(32.0, 88.0).crust_m > 55000);
+    const gen::Column paris = column_at(48.8566, 2.3522);
+    CHECK(paris.crust == gen::Crust::Continental && paris.crust_m > 25000 && paris.crust_m < 45000);
+    const gen::Column pacific = column_at(0.0, -150.0);
+    CHECK(pacific.crust == gen::Crust::Oceanic && pacific.crust_m > 4500 && pacific.crust_m < 9000);
+    // the sea floor's age: young at the ridge, about 120 million years off Bermuda (Müller et al. 2008
+    // give 110 to 130)
+    CHECK(column_at(30.0, -42.0).age_myr10 < 50);
+    const i32 bermuda = column_at(30.0, -60.0).age_myr10;
+    CHECK(bermuda > 950 && bermuda < 1500);
+    // heat: Iceland hot, the Canadian Shield cool, the deep Atlantic between
+    CHECK(column_at(64.1, -21.9).heat_flow > 120);
+    CHECK(column_at(58.0, -95.0).heat_flow < 50);
+    // the buildable level: a few kilometres under Paris (its Dogger aquifer is about 70 C at 1.7 to 2 km),
+    // less than one in Iceland
+    CHECK(paris.buildable_m > 1500 && paris.buildable_m < 4000);
+    CHECK(column_at(64.1, -21.9).buildable_m < 1000);
+    // under the Antarctic ice: the ice first, and the rock beneath it generated
+    const gen::Column vostok = column_at(-78.5, 106.8);
+    CHECK(vostok.layers.front().rock == gen::Rock::Ice && vostok.layers.front().bottom > 1500);
+
+    // the world over: the heat flow's means near the published ones (Davies 2013: about 67 mW/m² on the
+    // continents and 105 in the oceans, where hydrothermal circulation is corrected for)
+    double cont = 0, ocean = 0, nc = 0, no = 0;
+    const planet::Earth& e = earth().data();
+    for (u32 i = 0; i < e.size(); i += 7) {
+        const gen::Summary s = geology().summary(i);
+        if (s.crust == gen::Crust::Oceanic && !e.land[i]) ocean += s.heat_flow, no += 1;
+        else if (e.land[i]) cont += s.heat_flow, nc += 1;
+    }
+    CHECK(cont / nc > 45 && cont / nc < 75);
+    CHECK(ocean / no > 70 && ocean / no < 120);
+}
+
+TEST("determinism", "geology: the same seed draws the same columns; another seed others") {
+    Hasher h;
+    const gen::Geology other(earth(), Seed{0x5EED + 1});
+    usize differ = 0;
+    for (u32 i = 0; i < earth().size(); i += 4999) {
+        const gen::Column c = geology().column(i);
+        h.add(static_cast<i64>(c.crust_m)).add(static_cast<i64>(c.heat_flow)).add(static_cast<i64>(c.buildable_m));
+        for (const gen::Layer& l : c.layers)
+            h.add(static_cast<i64>(l.top)).add(static_cast<i64>(l.bottom)).add(u64{static_cast<u8>(l.rock)})
+                .add(u64{static_cast<u8>(l.provenance)});
+        for (i32 t : c.profile_mc) h.add(static_cast<i64>(t));
+        const gen::Column d = other.column(i);
+        differ += d.crust_m != c.crust_m || d.layers.size() != c.layers.size();
+    }
+    // Whole-number arithmetic only: every system draws these same columns. A change to the generator
+    // changes this on purpose.
+    CHECK_EQ(hex_u64(h.digest()), std::string(kGeologyGolden));
+    CHECK(differ > 0);
 }

@@ -8,11 +8,19 @@
 //   varint n, then n continents: name
 //   varint n, then n countries: code, name, varint continent
 //   varint n, then n regions: code, name, kind, varint country
-//   six columns, each: text name, varint length in bytes, then its bytes:
+//   varint n, then n plates: code, name
+//   varint n, then n boundary steps: varint plate a, varint plate b, varint kind, varint velocity,
+//                                    zigzag age
+//   fourteen columns, each: text name, varint length in bytes, then its bytes:
 //     elevation  zigzag varints, each the difference from the cell before
 //     lowest     varints, elevation - lowest
 //     highest    varints, highest - elevation
 //     land, country, region  runs: (varint value, varint length) until every cell is covered
+//     latitude, rock, plate, edge  runs (latitude zigzagged)
+//     edge_km    zigzag varints, each the difference from the cell before
+//     ridge      runs
+//     ridge_km   zigzag varints, each the difference from the cell before
+//     island     runs
 //   u64 digest (Earth::digest)
 //
 // Text is a varint length and UTF-8 bytes. Varints are LEB128: seven bits a byte, low bits first.
@@ -23,6 +31,7 @@
 #include <algorithm>
 #include <fstream>
 #include <iterator>
+#include <type_traits>
 
 namespace ucbid::planet {
 
@@ -153,6 +162,19 @@ i16 to_i16(i64 v) { return static_cast<i16>(std::clamp<i64>(v, -32768, 32767)); 
 
 } // namespace
 
+const char* boundary_name(BoundaryKind kind) {
+    switch (kind) {
+    case BoundaryKind::SpreadingRidge: return "a spreading ridge";
+    case BoundaryKind::OceanicTransform: return "an oceanic transform fault";
+    case BoundaryKind::OceanicConvergent: return "an oceanic convergent boundary";
+    case BoundaryKind::Subduction: return "a subduction zone";
+    case BoundaryKind::ContinentalRift: return "a continental rift";
+    case BoundaryKind::ContinentalTransform: return "a continental transform fault";
+    case BoundaryKind::ContinentalConvergent: return "a continental collision";
+    default: return "no boundary";
+    }
+}
+
 u64 Earth::digest() const {
     Hasher h;
     h.add(u64{kFormat}).add(static_cast<i64>(resolution)).add(notice);
@@ -165,13 +187,22 @@ u64 Earth::digest() const {
     for (const EarthCountry& c : countries) h.add(c.code).add(c.name).add(u64{c.continent});
     h.add(u64{regions.size()});
     for (const EarthRegion& r : regions) h.add(r.code).add(r.name).add(r.kind).add(u64{r.country});
+    h.add(u64{plates.size()});
+    for (const EarthPlate& p : plates) h.add(p.code).add(p.name);
+    h.add(u64{boundaries.size()});
+    for (const EarthBoundary& b : boundaries)
+        h.add((u64{b.plate_a} << 40) | (u64{b.plate_b} << 32) | (u64{static_cast<u8>(b.kind)} << 16) | u64{b.velocity})
+            .add(static_cast<i64>(b.age));
     h.add(u64{size()});
     for (usize i = 0; i < size(); ++i) {
         // packed, one value per cell, so the digest is quick over two million cells
         const u64 heights = (u64{static_cast<u16>(elevation[i])} << 32) | (u64{static_cast<u16>(lowest[i])} << 16) |
                             u64{static_cast<u16>(highest[i])};
         const u64 places = (u64{land[i]} << 32) | (u64{country[i]} << 16) | u64{region[i]};
-        h.add(heights).add(places);
+        const u64 ground = (u64{static_cast<u8>(latitude[i])} << 32) | (u64{island[i]} << 16) | (u64{rock[i]} << 8) |
+                           u64{plate[i]};
+        const u64 edges = (u64{edge[i]} << 48) | (u64{edge_km[i]} << 32) | (u64{ridge[i]} << 16) | u64{ridge_km[i]};
+        h.add(heights).add(places).add(ground).add(edges);
     }
     return h.digest();
 }
@@ -218,7 +249,29 @@ std::vector<u8> encode_earth(const Earth& e) {
         w.text(r.kind);
         w.varint(r.country);
     }
+    w.varint(e.plates.size());
+    for (const EarthPlate& p : e.plates) {
+        w.text(p.code);
+        w.text(p.name);
+    }
+    w.varint(e.boundaries.size());
+    for (const EarthBoundary& b : e.boundaries) {
+        w.varint(b.plate_a);
+        w.varint(b.plate_b);
+        w.varint(static_cast<u8>(b.kind));
+        w.varint(b.velocity);
+        w.zigzag(b.age);
+    }
 
+    auto deltas = [](const auto& values) {
+        Writer d;
+        i64 before = 0;
+        for (const auto v : values) {
+            d.zigzag(static_cast<i64>(v) - before);
+            before = static_cast<i64>(v);
+        }
+        return std::move(d.out);
+    };
     Writer col;
     i64 prev = 0;
     for (i16 v : e.elevation) {
@@ -235,6 +288,19 @@ std::vector<u8> encode_earth(const Earth& e) {
     w.column("land", runs(e.land));
     w.column("country", runs(e.country));
     w.column("region", runs(e.region));
+    {
+        std::vector<u8> zigzagged(e.latitude.size());
+        for (usize i = 0; i < e.latitude.size(); ++i)
+            zigzagged[i] = static_cast<u8>((static_cast<u8>(e.latitude[i]) << 1) ^ static_cast<u8>(e.latitude[i] >> 7));
+        w.column("latitude", runs(zigzagged));
+    }
+    w.column("rock", runs(e.rock));
+    w.column("plate", runs(e.plate));
+    w.column("edge", runs(e.edge));
+    w.column("edge_km", deltas(e.edge_km));
+    w.column("ridge", runs(e.ridge));
+    w.column("ridge_km", deltas(e.ridge_km));
+    w.column("island", runs(e.island));
     w.u64le(e.digest());
     return std::move(w.out);
 }
@@ -292,7 +358,30 @@ EarthLoad decode_earth(std::span<const u8> bytes, const Grid& grid) {
         if (g.country >= ncountries) return fail("a region's country is out of range");
         e.regions.push_back(std::move(g));
     }
-    if (r.failed() || ncountries > 65535 || nregions > 65535) return fail("the anchor's tables are damaged");
+    const u64 nplates = r.varint();
+    for (u64 i = 0; i < nplates && !r.failed(); ++i) {
+        EarthPlate p;
+        p.code = r.text();
+        p.name = r.text();
+        e.plates.push_back(std::move(p));
+    }
+    const u64 nboundaries = r.varint();
+    for (u64 i = 0; i < nboundaries && !r.failed(); ++i) {
+        EarthBoundary b;
+        const u64 a = r.varint(), z = r.varint(), kind = r.varint(), velocity = r.varint();
+        const i64 age = r.zigzag();
+        if (a >= nplates || z >= nplates || kind >= static_cast<u64>(BoundaryKind::Count) || velocity > 65535 ||
+            age < -32768 || age > 32767)
+            return fail("a boundary step is out of range");
+        b.plate_a = static_cast<u8>(a);
+        b.plate_b = static_cast<u8>(z);
+        b.kind = static_cast<BoundaryKind>(kind);
+        b.velocity = static_cast<u16>(velocity);
+        b.age = static_cast<i16>(age);
+        e.boundaries.push_back(b);
+    }
+    if (r.failed() || ncountries > 65535 || nregions > 65535 || nplates > 256 || nboundaries > 65535)
+        return fail("the anchor's tables are damaged");
 
     auto column = [&](const char* name) -> std::span<const u8> {
         if (r.text() != name) {
@@ -329,6 +418,36 @@ EarthLoad decode_earth(std::span<const u8> bytes, const Grid& grid) {
         return fail("the country column is damaged");
     if (!unruns(column("region"), cells, nregions - (nregions ? 1 : 0), e.region))
         return fail("the region column is damaged");
+    auto undeltas = [&](const char* name, i64 lo, i64 hi, auto& values) {
+        Reader c(column(name));
+        values.resize(cells);
+        i64 v = 0;
+        for (usize i = 0; i < cells; ++i) {
+            v += c.zigzag();
+            if (v < lo || v > hi) return false;
+            values[i] = static_cast<std::remove_reference_t<decltype(values[i])>>(v);
+        }
+        return !c.failed() && c.at_end();
+    };
+    {
+        std::vector<u8> zigzagged;
+        if (!unruns(column("latitude"), cells, 180, zigzagged)) return fail("the latitude column is damaged");
+        e.latitude.resize(cells);
+        for (usize i = 0; i < cells; ++i)
+            e.latitude[i] = static_cast<i8>((zigzagged[i] >> 1) ^ -(zigzagged[i] & 1));
+    }
+    if (!unruns(column("rock"), cells, 0xFF, e.rock)) return fail("the rock column is damaged");
+    for (u8 k : e.rock)
+        if ((k & glim::kClassMask) >= glim::Count || (k & ~(glim::kClassMask | glim::kInferred)) != 0)
+            return fail("the rock column is damaged");
+    if (!unruns(column("plate"), cells, nplates - (nplates ? 1 : 0), e.plate)) return fail("the plate column is damaged");
+    if (!unruns(column("edge"), cells, nboundaries - (nboundaries ? 1 : 0), e.edge))
+        return fail("the edge column is damaged");
+    if (!undeltas("edge_km", 0, 65535, e.edge_km)) return fail("the edge_km column is damaged");
+    if (!unruns(column("ridge"), cells, nboundaries - (nboundaries ? 1 : 0), e.ridge))
+        return fail("the ridge column is damaged");
+    if (!undeltas("ridge_km", 0, 65535, e.ridge_km)) return fail("the ridge_km column is damaged");
+    if (!unruns(column("island"), cells, 1, e.island)) return fail("the island column is damaged");
     const u64 digest = r.u64le();
     if (r.failed() || !r.at_end()) return fail("the anchor is damaged or cut short");
     if (digest != e.digest()) return fail("the anchor's digest does not match its contents");

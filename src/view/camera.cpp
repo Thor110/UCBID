@@ -215,3 +215,17 @@ Frame look_at(const FreeView& v, double width, double height) {
 }
 
 } // namespace ucbid::view
+
+namespace ucbid::view {
+
+const char* layer_name(Layer layer) {
+    switch (layer) {
+    case Layer::Surface: return "Surface";
+    case Layer::Geology: return "Geology";
+    case Layer::Heat: return "Heat";
+    case Layer::Provenance: return "Provenance";
+    default: return "";
+    }
+}
+
+} // namespace ucbid::view

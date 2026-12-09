@@ -25,6 +25,8 @@ int usage() {
               "  ne_10m_admin_0_countries.zip            (Natural Earth 5.1.1)\n"
               "  ne_10m_admin_1_states_provinces.zip\n"
               "  ne_10m_land.zip\n"
+              "  hartmann-moosdorf_2012.zip              (GLiM v1.0, 0.5-degree grid, from PANGAEA)\n"
+              "  PB2002_plates.json, PB2002_steps.json   (PB2002 as GeoJSON, from fraxen/tectonicplates)\n"
               "See docs/BUILDING.md, \"Baking the Earth\".");
     return 2;
 }
@@ -56,6 +58,9 @@ int main(int argc, char** argv) {
     in.admin0 = sources + "/ne_10m_admin_0_countries.zip";
     in.admin1 = sources + "/ne_10m_admin_1_states_provinces.zip";
     in.land = sources + "/ne_10m_land.zip";
+    in.glim = sources + "/hartmann-moosdorf_2012.zip";
+    in.plates = sources + "/PB2002_plates.json";
+    in.steps = sources + "/PB2002_steps.json";
     in.licences = licences;
     in.threads = threads;
 
@@ -107,5 +112,10 @@ int main(int argc, char** argv) {
     std::printf("  countries: %zu (%zu too small to hold a cell's centre)\n", e.countries.size() - 1, countries_without);
     std::printf("  regions: %zu (%zu too small to hold a cell's centre)\n", e.regions.size() - 1, regions_without);
     std::printf("  sectors: %s\n", group(map.sectors().size()).c_str());
+    usize rock_measured = 0, rock_inferred = 0;
+    for (usize i = 0; i < e.size(); ++i)
+        if (e.rock[i]) (e.rock[i] & planet::glim::kInferred ? rock_inferred : rock_measured)++;
+    std::printf("  rock at the surface: %zu cells measured, %zu inferred\n", rock_measured, rock_inferred);
+    std::printf("  plates: %zu; boundary steps: %zu\n", e.plates.size() - 1, e.boundaries.size() - 1);
     return 0;
 }

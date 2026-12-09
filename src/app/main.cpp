@@ -6,6 +6,7 @@
 
 #include "app/platform.hpp"
 #include "core/text.hpp"
+#include "gen/geology.hpp"
 #include "planet/earth.hpp"
 #include "render/globe_renderer.hpp"
 #include "render/renderer2d.hpp"
@@ -53,6 +54,11 @@ struct App {
     std::unique_ptr<Loader> loading;
     std::unique_ptr<render::GlobeRenderer> globe; // remade when the planet changes
     u64 globe_seed = 0;
+    // The geological columns of the game's world (step 5): the anchor joined to its seed, remade when the
+    // seed changes; and whether the renderer has the views made from them.
+    std::shared_ptr<const gen::Geology> geology;
+    u64 geology_seed = 0;
+    bool layers_ready = false;
     i64 frames_drawn = 0;
 
     ui::UiInput input;
@@ -344,6 +350,14 @@ SDL_AppResult SDL_AppIterate(void* appstate) {
     if (buttons & SDL_BUTTON_X1MASK) a->input.held.emplace_back("Mouse 4");
     if (buttons & SDL_BUTTON_X2MASK) a->input.held.emplace_back("Mouse 5");
 
+    // the world's geology, for the views beneath the surface and the cut-away
+    if (a->earth && a->session && (!a->geology || a->geology_seed != a->session->world().seed().value)) {
+        a->geology_seed = a->session->world().seed().value;
+        a->geology = std::make_shared<gen::Geology>(*a->earth, Seed{a->geology_seed});
+        a->ui->set_geology(a->geology.get());
+        a->layers_ready = false;
+    }
+
     ui::UiRequests req;
     if (a->start_new_game) req.new_game = true, a->start_new_game = false;
     a->ui->frame(a->input, a->ctx, static_cast<float>(w), static_cast<float>(h), a->draw, req);
@@ -390,6 +404,14 @@ SDL_AppResult SDL_AppIterate(void* appstate) {
             if (!look) look = std::make_shared<view::StandInPlanet>(scene.planet_seed);
             a->globe = std::make_unique<render::GlobeRenderer>(*a->grid, look, scene.planet_seed);
             a->globe_seed = scene.planet_seed;
+            a->layers_ready = false;
+        }
+        if (a->geology && !a->layers_ready) {
+            using Mode = view::GeologyLook::Mode;
+            a->globe->set_layer(view::Layer::Geology, std::make_shared<view::GeologyLook>(a->geology, Mode::Geology));
+            a->globe->set_layer(view::Layer::Heat, std::make_shared<view::GeologyLook>(a->geology, Mode::Heat));
+            a->globe->set_layer(view::Layer::Provenance, std::make_shared<view::GeologyLook>(a->geology, Mode::Provenance));
+            a->layers_ready = true;
         }
         const float brightness = static_cast<float>(a->settings.get_int("display.brightness")) / 100.0f;
         a->globe->draw(a->renderer, scene, static_cast<float>(w), static_cast<float>(h), brightness);

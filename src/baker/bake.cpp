@@ -11,7 +11,9 @@
 // without a region.
 #include "baker/bake.hpp"
 
+#include "baker/geology.hpp"
 #include "baker/inflate.hpp"
+#include "baker/parallel.hpp"
 #include "baker/sha256.hpp"
 #include "baker/shapes.hpp"
 #include "baker/tiff.hpp"
@@ -75,18 +77,6 @@ std::optional<NaturalEarth> open_natural_earth(const std::vector<u8>& zip_bytes,
     return ne;
 }
 
-// Runs body(i) for i in [0, n) on the threads given, each taking the next index as it finishes one.
-template <class Body>
-void parallel_for(usize n, unsigned threads, const Body& body) {
-    std::atomic<usize> next{0};
-    std::vector<std::thread> pool;
-    for (unsigned t = 0; t < threads; ++t)
-        pool.emplace_back([&, t] {
-            for (usize i = next++; i < n; i = next++) body(i, t);
-        });
-    for (std::thread& th : pool) th.join();
-}
-
 } // namespace
 
 bool licence_cleared(const std::string& text, const std::string& dataset) {
@@ -125,7 +115,7 @@ BakeResult bake(const BakeInputs& in, const planet::Grid& grid, const std::funct
     const auto licences = read_file(in.licences);
     if (!licences) return fail("cannot read " + in.licences);
     const std::string licence_text(licences->begin(), licences->end());
-    for (const char* dataset : {"NOAA ETOPO 2022", "Natural Earth"})
+    for (const char* dataset : {"NOAA ETOPO 2022", "Natural Earth", "GLiM v1.0", "PB2002"})
         if (!licence_cleared(licence_text, dataset))
             return fail(std::string(dataset) + " is not marked **cleared** in " + in.licences +
                         "; the baker uses only cleared sources");
@@ -133,7 +123,10 @@ BakeResult bake(const BakeInputs& in, const planet::Grid& grid, const std::funct
     planet::Earth& e = out.earth;
     e.resolution = in.resolution;
     e.notice = "Elevation and sea-floor depth: NOAA NCEI, ETOPO 2022 Global Relief Model, doi:10.25921/fd45-gt74 "
-               "(CC0; not for navigation). Borders: Made with Natural Earth (public domain).";
+               "(CC0; not for navigation). Borders: Made with Natural Earth (public domain). Rock at the surface: "
+               "GLiM v1.0, Hartmann & Moosdorf (2012), doi:10.1594/PANGAEA.788537 (CC BY 3.0), its 0.5-degree grid "
+               "taken onto the game's cells. Plates and their boundaries: PB2002, Bird (2003), doi:10.1029/2001GC000252, "
+               "as converted by Hugo Ahlenius, Nordpil and Peter Bird (ODC-By 1.0).";
 
     struct File {
         std::string path;
@@ -149,11 +142,14 @@ BakeResult bake(const BakeInputs& in, const planet::Grid& grid, const std::funct
         log(stamp() + path + ": " + std::to_string(f.bytes.size()) + " bytes, SHA-256 " + f.sha256);
         return true;
     };
-    File etopo, admin0, admin1, land;
+    File etopo, admin0, admin1, land, glim, plates, steps;
     if (!load(in.etopo, etopo)) return fail("cannot read " + in.etopo);
     if (!load(in.admin0, admin0)) return fail("cannot read " + in.admin0);
     if (!load(in.admin1, admin1)) return fail("cannot read " + in.admin1);
     if (!load(in.land, land)) return fail("cannot read " + in.land);
+    if (!load(in.glim, glim)) return fail("cannot read " + in.glim);
+    if (!load(in.plates, plates)) return fail("cannot read " + in.plates);
+    if (!load(in.steps, steps)) return fail("cannot read " + in.steps);
     auto base_name = [](const std::string& path) {
         const usize slash = path.find_last_of("/\\");
         return slash == std::string::npos ? path : path.substr(slash + 1);
@@ -178,6 +174,19 @@ BakeResult bake(const BakeInputs& in, const planet::Grid& grid, const std::funct
                          ne1->version, base_name(in.admin1), admin1.sha256, "public domain", ne_credit});
     e.sources.push_back({"ne-10m-land", "Natural Earth 1:10m Land", neland->version, base_name(in.land), land.sha256,
                          "public domain", ne_credit});
+    e.sources.push_back({"glim-1.0-0.5deg", "Global Lithological Map Database v1.0 (gridded to 0.5 degree)", "1.0 (2012)",
+                         base_name(in.glim), glim.sha256, "CC BY 3.0",
+                         "Hartmann, J. and Moosdorf, N. (2012): Global Lithological Map Database v1.0 (gridded to 0.5 "
+                         "degree spatial resolution). PANGAEA, doi:10.1594/PANGAEA.788537. Hartmann, J. and Moosdorf, N. "
+                         "(2012), The new global lithological map database GLiM, G-Cubed 13, Q12004, "
+                         "doi:10.1029/2012GC004370. Changed: each game cell takes the class at its centre."});
+    const std::string pb_credit = "Bird, P. (2003), An updated digital model of plate boundaries, G-Cubed 4(3), 1027, "
+                                  "doi:10.1029/2001GC000252. Converted by Hugo Ahlenius, Nordpil and Peter Bird "
+                                  "(github.com/fraxen/tectonicplates).";
+    e.sources.push_back({"pb2002-plates", "PB2002 plates (GeoJSON)", "2003; conversion of 2014", base_name(in.plates),
+                         plates.sha256, "ODC-By 1.0", pb_credit});
+    e.sources.push_back({"pb2002-steps", "PB2002 boundary steps (GeoJSON)", "2003; conversion of 2014", base_name(in.steps),
+                         steps.sha256, "ODC-By 1.0", pb_credit});
 
     // ------------------------------------------------------------ the tables
     const Table& t0 = *ne0->table;
@@ -350,6 +359,21 @@ BakeResult bake(const BakeInputs& in, const planet::Grid& grid, const std::funct
     }
     if (empty) return fail(std::to_string(empty) + " cells received no elevation; is the resolution too fine for the grid?");
     log(stamp() + "elevation done");
+
+    // ------------------------------------------------------------ the rock at the surface, and the plates
+    {
+        Zip zip(glim.bytes);
+        std::string why;
+        const auto asc = zip.error().empty() ? zip.extract(".asc", &why) : std::nullopt;
+        if (!asc) return fail(in.glim + ": " + (zip.error().empty() ? why : zip.error()));
+        const AsciiGrid grid_glim = read_ascii_grid(*asc);
+        if (!grid_glim.error.empty()) return fail(in.glim + ": " + grid_glim.error);
+        bake_rock(e, cells, grid, grid_glim, [&](const std::string& line) { log(stamp() + line); });
+    }
+    if (!bake_plates(e, cells, grid, plates.bytes, steps.bytes, threads, [&](const std::string& line) { log(stamp() + line); },
+                     error))
+        return fail(error);
+    log(stamp() + "geology done");
     return out;
 }
 

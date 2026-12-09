@@ -192,6 +192,7 @@ void Interface::update_scene(const UiInput& in, float w, float h) {
     scene_.detail.new_shape_ms = 6; // so panning never waits for the detail to be made
     scene_.highlight = planet::kNoCell;
     scene_.grid_lines = false;
+    scene_.layer = view::Layer::Surface;
 
     const bool in_game = session_ && (screen_ == Screen::Game || (screen_ == Screen::Settings && settings_return_ == Screen::Game));
     if (in_game) {
@@ -204,6 +205,7 @@ void Interface::update_scene(const UiInput& in, float w, float h) {
         scene_.planet_seed = session_->world().seed().value;
         scene_.grid_lines = settings_.get_bool("interface.grid_lines") && game_camera_.height_km < 1500;
         scene_.highlight = screen_ == Screen::Game ? (selected_ != planet::kNoCell ? selected_ : hover_) : planet::kNoCell;
+        scene_.layer = geology_ ? layer_ : view::Layer::Surface;
         return;
     }
 
@@ -460,13 +462,16 @@ void Interface::draw_globe_hud(const UiInput& in, float w, float h, DrawList& ou
             const u32 sector = earth_->sector_of(i);
             lines.push_back("Sector " + std::to_string(sector) + " (" +
                             group_thousands(earth_->sectors()[sector].cells) + " cells of ~252 km2)");
+            for (std::string& line : geology_lines(i)) lines.push_back(std::move(line));
             if (res < earth->resolution) lines.push_back("(values at the cell's centre)");
         } else {
             lines.push_back("Ground " + group_thousands(static_cast<i64>(look.height_m(u))) + " m (stand-in planet)");
         }
         lines.push_back("Neighbours " + std::to_string(grid_->neighbours(selected_).size()));
-        const float pw = g * 34, ph = g * (1.6f * static_cast<float>(lines.size()) + 2.4f);
-        const Rect panel{g, g * 3.6f, pw, ph};
+        float pw = g * 34;
+        for (const std::string& line : lines) pw = std::max(pw, DrawList::text_width(line, s * 0.8f) + g * 2);
+        const float ph = g * (1.6f * static_cast<float>(lines.size()) + 2.4f);
+        const Rect panel{g, g * 4.4f, pw, ph};
         out.fill(panel, faded(pal::kPanel, 0.92f));
         out.outline(panel, pal::kAmber);
         float y = panel.y + g * 0.8f;

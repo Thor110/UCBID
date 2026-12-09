@@ -19,11 +19,14 @@ tree lie the exit vectors of the OLAP Initiative, the idea the game grew from.
 
 ## Status
 
-Roadmap steps 2 to 4 are built: the skeleton (the module layout, the deterministic core, the clock,
+Roadmap steps 2 to 5 are built: the skeleton (the module layout, the deterministic core, the clock,
 the long jump, saves and replay, the settings and controls screens, CI on three systems), the globe
 (H3's hexagons, the camera on the mouse and keys, day and night from the Sun, the opening and the
 menu's turning Earth), and the baker's first data: the real Earth's heights, sea depths, countries
-and regions, baked from NOAA's ETOPO 2022 and Natural Earth into `data/earth.anchor`. See
+and regions, baked from NOAA's ETOPO 2022 and Natural Earth into `data/earth.anchor`; and the
+geological columns: the rock at the surface (GLiM), the plates (PB2002), and beneath every cell its
+strata, crust and temperature down to the deepest buildable level, with the geology, heat and
+provenance views and the cut-away. See
 **[docs/BUILDING.md](docs/BUILDING.md)** to build it.
 
 - **[docs/DESIGN.md](docs/DESIGN.md)**: the design document.

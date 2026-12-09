@@ -38,8 +38,10 @@ ucbid_module(planet
     src/planet/h3grid.cpp)
 target_link_libraries(ucbid_planet PUBLIC ucbid_core PRIVATE ${UCBID_H3})
 
-ucbid_module(gen src/gen/names.cpp)
-target_link_libraries(ucbid_gen PUBLIC ucbid_core)
+ucbid_module(gen
+    src/gen/names.cpp
+    src/gen/geology.cpp)
+target_link_libraries(ucbid_gen PUBLIC ucbid_core ucbid_planet)
 
 ucbid_module(sim
     src/sim/world.cpp
@@ -66,13 +68,14 @@ ucbid_module(view
     src/view/globe.cpp
     src/view/look.cpp
     src/view/sun.cpp)
-target_link_libraries(ucbid_view PUBLIC ucbid_planet)
+target_link_libraries(ucbid_view PUBLIC ucbid_planet ucbid_gen)
 
 # ---------------------------------------------------------------- settings, controls, interface (no SDL)
 ucbid_module(ui
     src/ui/settings.cpp
     src/ui/bindings.cpp
     src/ui/draw.cpp
+    src/ui/geology_ui.cpp
     src/ui/globe_ui.cpp
     src/ui/screens.cpp)
 target_link_libraries(ucbid_ui PUBLIC ucbid_record ucbid_view)
@@ -86,6 +89,8 @@ ucbid_warnings(ucbid-headless)
 # tests can check them.
 ucbid_module(baker
     src/baker/bake.cpp
+    src/baker/geology.cpp
+    src/baker/json.cpp
     src/baker/inflate.cpp
     src/baker/sha256.cpp
     src/baker/shapes.cpp

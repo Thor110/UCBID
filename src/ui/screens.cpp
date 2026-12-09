@@ -387,8 +387,22 @@ void Interface::game_actions(const UiInput& in, UiRequests& req) {
                 break;
             case Action::QuickSave: req.quick_save = true; break;
             case Action::QuickLoad: req.quick_load = true; break;
+            case Action::View1: set_layer(view::Layer::Surface); break;
+            case Action::View4: set_layer(view::Layer::Geology); break;
+            case Action::View5: set_layer(view::Layer::Heat); break;
+            case Action::View11: set_layer(view::Layer::Provenance); break;
+            case Action::Views:
+                set_layer(static_cast<view::Layer>((static_cast<int>(layer_) + 1) % static_cast<int>(view::Layer::Count)));
+                break;
+            case Action::View2:
+            case Action::CutAway:
+                if (geology_) cut_away_ = !cut_away_;
+                else set_layer(view::Layer::Geology); // (says why not)
+                break;
             case Action::Menu:
-                if (selected_ != planet::kNoCell) {
+                if (cut_away_) {
+                    cut_away_ = false;
+                } else if (selected_ != planet::kNoCell) {
                     selected_ = planet::kNoCell;
                 } else if (session_->jumping()) {
                     session_->cancel_jump();
@@ -488,6 +502,9 @@ void Interface::game_screen(const UiInput& in, float w, float h, DrawList& out, 
     out.text(g * 22, g * 0.8f, speed, clock_.paused() ? pal::kAlarm : pal::kAmber, s);
     out.text_right(w - g, g * 0.8f, "people: " + group_thousands(world.total_population()), pal::kTeal, s);
 
+    // the views (§9.6), under the top bar
+    draw_view_bar(in, g, bar.h + g * 0.3f, out);
+
     // the world's seed and state, small, under the top bar (for checking replays by eye)
     out.text_right(w - g, bar.h + g * 0.4f,
                    "seed " + hex_u64(world.seed().value) + "   state " + hex_u64(world.state_hash()),
@@ -518,10 +535,12 @@ void Interface::game_screen(const UiInput& in, float w, float h, DrawList& out, 
     }
 
     draw_globe_hud(in, w, h, out);
+    draw_cut_away(in, w, h, out);
+    draw_legend(w, h, out);
     out.fill({0, h - g * 1.8f, w, g * 1.8f}, faded(pal::kPanel, 0.85f));
     out.text(g, h - g * 1.4f,
              "Space pause   0-9 speed   J jump   Drag turn   Wheel zoom   WASD move   Q/E Z/X turn, tilt   "
-             "Home globe   F5 save   F9 load   Esc menu",
+             "Home globe   V views   C cut-away   F5 save   F9 load   Esc menu",
              pal::kDim, s * 0.7f);
 
     if (jump_open_) {

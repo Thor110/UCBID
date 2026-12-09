@@ -92,7 +92,7 @@ Options: `-DUCBID_BUILD_GAME=OFF` (no SDL, no game), `-DUCBID_BUILD_TESTS=OFF`, 
 |---|---|
 | `src/core` | Integers, fixed-point numbers, hashing, seeds, random numbers, game time, the job system, text and files. No SDL. |
 | `src/planet` | The grid (H3, behind `planet::Grid`), integer addresses, and the Earth anchor's format and sectors. |
-| `src/gen` | Generation from seeds (names so far). |
+| `src/gen` | Generation from seeds: names, and the geological columns (the strata, the crust, the heat flow, the temperature with depth). Whole-number arithmetic: it may feed the simulation. |
 | `src/sim` | The world, the clock and its speeds, the long jump. |
 | `src/civic` | The committees. |
 | `src/olap` | The OLAP grid's facts. |
@@ -101,7 +101,7 @@ Options: `-DUCBID_BUILD_GAME=OFF` (no SDL, no game), `-DUCBID_BUILD_TESTS=OFF`, 
 | `src/ui` | Settings, controls, the screens, the opening. Draws into a list of shapes and text and asks for a scene (the globe); no SDL. |
 | `src/render` | Draws the globe and that list with SDL. |
 | `src/app` | The game's window, events and files; the headless tool. |
-| `src/baker` | The baker, and its readers: Deflate, zip, shapefiles, GeoTIFF, SHA-256. |
+| `src/baker` | The baker, and its readers: Deflate, zip, shapefiles, GeoTIFF, JSON (GeoJSON), ASCII grids, SHA-256. |
 | `data` | The baked data the game ships: `earth.anchor`. The build copies it beside the game. |
 | `tests` | The tests. |
 | `ci/steps` | The build's checks, one script each, the same on every system and runnable by hand. |
@@ -116,7 +116,7 @@ threads. `ci/steps/02-same-world.sh` checks it against `tests/golden.hpp`.
 
 The game reads the Earth from `data/earth.anchor`, which is kept in the repository: there is no need
 to bake it to build or play. To bake it again (to check it, or after changing the baker), download
-these four files into one folder, unchanged:
+these seven files into one folder, unchanged:
 
 | File | From | SHA-256 of the file baked |
 |---|---|---|
@@ -124,6 +124,9 @@ these four files into one folder, unchanged:
 | `ne_10m_admin_0_countries.zip` | Natural Earth 5.1.1, `https://naciscdn.org/naturalearth/10m/cultural/` | `ce1ac7036499a0edd641fbc093cd209a98f96a49d2eca8480aaacad35138a7f6` |
 | `ne_10m_admin_1_states_provinces.zip` | the same folder | `efc59726337323058f9446210adc96673179cd344e053666ee3d28cb58ba2b05` |
 | `ne_10m_land.zip` | Natural Earth 5.1.1, `https://naciscdn.org/naturalearth/10m/physical/` | `e547d749445eaa0964aba76738090ec88f5e63c4585122170f98c67a7ea922dc` |
+| `hartmann-moosdorf_2012.zip` (39 kB) | GLiM v1.0's 0.5° grid, the file behind `https://doi.org/10.1594/PANGAEA.788537` (it is served from `https://epic.awi.de/31092/1/hartmann-moosdorf_2012.zip`) | `43b4ce3276b155d804db8ff9fb227d620b4c35015a4cf564eac4d06d2b69d88e` |
+| `PB2002_plates.json` | PB2002 as GeoJSON, `https://raw.githubusercontent.com/fraxen/tectonicplates/master/GeoJSON/` | `922918f970baf7e645821a4a728b945dbb5eeac1337d71d087fba021bcc79e21` |
+| `PB2002_steps.json` (10 MB) | the same folder | `528fdeb1d57eb3d4c6e730951eabc6fd7da9dbc5fc7038b9f19100c52b986c9a` |
 
 Then, from the repository's folder:
 
@@ -132,9 +135,9 @@ ucbid-baker --sources <that folder> --out data/earth.anchor
 ```
 
 It checks that every source is marked cleared in `docs/DATA-LICENCES.md`, prints each file's
-SHA-256, and takes about half a minute on four cores. The same files always bake the same anchor, byte
+SHA-256, and takes about forty seconds on four cores. The same files always bake the same anchor, byte
 for byte, whatever the number of threads (`--threads N`); with the files above, its digest is
-`5a8cf4c2d9b59ebb`, which the `earth` tests check. A new bake that changes the anchor changes that
+`84dfe81dfd0ef3a0`, which the `earth` tests check. A new bake that changes the anchor changes that
 digest: update it in `tests/test_earth.cpp` and in DESIGN.md's roadmap, with the reason.
 
 ## Where the game keeps its files

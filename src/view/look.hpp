@@ -11,9 +11,11 @@
 #pragma once
 
 #include "core/types.hpp"
+#include "gen/geology.hpp"
 #include "planet/earth.hpp"
 #include "view/mathf.hpp"
 
+#include <memory>
 #include <utility>
 #include <vector>
 
@@ -73,5 +75,33 @@ private:
                                                                          // coarser than the anchor's
     std::vector<u8> ice_country_;                         // by country: 1 for Antarctica
 };
+
+// The views beneath the surface (§9.6), from the geological columns (gen/geology.hpp, roadmap step 5):
+//   - geology: the rock at the surface, in a geological map's colours; at sea, the sea floor's age, red at
+//     the ridges where it is new to violet where it is oldest; ice white;
+//   - heat: the heat flowing up through the ground, cool blues through greens and yellows to the reds of
+//     the ridges, rifts and volcanoes;
+//   - provenance (§10.3): whether the rock at the surface was measured, inferred or generated.
+class GeologyLook final : public PlanetLook {
+public:
+    enum class Mode { Geology, Heat, Provenance };
+    GeologyLook(std::shared_ptr<const gen::Geology> geology, Mode mode);
+    double height_m(V3 unit) const override;
+    Rgb colour(V3 unit, int resolution) const override;
+    void paint(planet::CellId id, int resolution, V3 centre, const std::vector<V3>& corners, Rgb& centre_colour,
+               std::vector<Rgb>& corner_colours) const override;
+
+    Rgb cell_colour(u32 anchor_index) const;
+
+private:
+    std::shared_ptr<const gen::Geology> geology_;
+    Mode mode_;
+};
+
+// The colour scales, for the legends.
+Rgb heat_colour(double milliwatts);   // heat flow, mW/m²
+Rgb age_colour(double million_years); // the sea floor's age
+Rgb provenance_colour(gen::Provenance p);
+Rgb rock_colour(gen::Rock rock);
 
 } // namespace ucbid::view

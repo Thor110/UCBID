@@ -6,6 +6,7 @@
 // (view::Scene): the globe, its camera and the Sun, which the game's renderer draws first.
 #pragma once
 
+#include "gen/geology.hpp"
 #include "planet/earth.hpp"
 #include "planet/grid.hpp"
 #include "record/replay.hpp"
@@ -81,6 +82,12 @@ public:
     void set_grid(const planet::Grid* grid) { grid_ = grid; }
     // The Earth anchor (step 4), for the names and heights of the places under the cursor; may be null.
     void set_earth(const planet::EarthMap* earth) { earth_ = earth; }
+    // The world's geological columns (step 5), for the views beneath the surface, the selected cell's
+    // column and the cut-away; may be null (no anchor).
+    void set_geology(const gen::Geology* geology);
+    view::Layer layer() const { return layer_; }
+    void set_layer(view::Layer layer);
+    bool cut_away() const { return cut_away_; }
     const view::Scene& scene() const { return scene_; }
     view::GlobeCamera& camera() { return game_camera_; }
     // The opening (§18.4): the Earth turning out of the dark into the emblem's gear, which stays until
@@ -111,6 +118,12 @@ private:
     void globe_controls(const UiInput& in, float w, float h);
     void draw_opening(float w, float h, DrawList& out);
     void draw_globe_hud(const UiInput& in, float w, float h, DrawList& out);
+    // the views beneath the surface (geology_ui.cpp)
+    void draw_view_bar(const UiInput& in, float x, float y, DrawList& out);
+    void draw_legend(float w, float h, DrawList& out);
+    void draw_cut_away(const UiInput& in, float w, float h, DrawList& out);
+    std::vector<std::string> geology_lines(u32 anchor_index);
+    const gen::Column* column_of(u32 anchor_index);
     int pick_resolution() const;
 
     struct Row {
@@ -154,6 +167,21 @@ private:
     float press_x_ = 0, press_y_ = 0, last_x_ = 0, last_y_ = 0;
     planet::CellId hover_ = planet::kNoCell, selected_ = planet::kNoCell;
     std::optional<view::V3> cursor_on_globe_;
+
+    // the views beneath the surface
+    const gen::Geology* geology_ = nullptr;
+    view::Layer layer_ = view::Layer::Surface;
+    bool cut_away_ = false;
+    bool cut_deep_ = false; // the cut-away down to the mantle, not just past the deepest buildable level
+    std::optional<std::pair<u32, gen::Column>> column_; // the last column asked for, by anchor index
+    struct Section {
+        const gen::Geology* geology = nullptr;
+        planet::CellId centre = planet::kNoCell;
+        i32 span_km = 0;
+        std::vector<u32> index;          // the anchor cells along it, west to east
+        std::vector<gen::Column> columns;
+    };
+    Section section_;
 
     std::deque<sim::Event> recent_;
     std::string status_;

@@ -10,6 +10,7 @@
 #include "view/globe.hpp"
 #include "view/scene.hpp"
 
+#include <memory>
 #include <vector>
 
 struct SDL_Renderer;
@@ -31,10 +32,15 @@ public:
         int finest = 0;
     };
     const Stats& stats() const { return stats_; }
-    view::GlobeView& globe() { return globe_; }
+    view::GlobeView& globe() { return *globes_[0]; }
+
+    // The look of a view beneath the surface (§9.6); each keeps its own cells, so switching back is
+    // instant. Null takes it away (the scene then shows the surface).
+    void set_layer(view::Layer layer, std::shared_ptr<const view::PlanetLook> look);
 
 private:
-    view::GlobeView globe_;
+    const planet::Grid& grid_;
+    std::vector<std::unique_ptr<view::GlobeView>> globes_; // by layer; [0], the surface, always there
     std::vector<view::V3> stars_;
     std::vector<float> star_light_;
     std::vector<SDL_Vertex>* verts_;

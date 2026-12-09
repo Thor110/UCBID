@@ -4,7 +4,7 @@
 the player, as Earth's planning AI, turns a unified Earth into one underground civilisation, and
 puts every planned work to the committees of Earth before it is built.*
 
-**Concept by Edward James Gordon.** Draft 17, 9 December 2026. C++20 and SDL3, the same foundation
+**Concept by Edward James Gordon.** Draft 18, 9 December 2026. C++20 and SDL3, the same foundation
 as the Potentia projects. A state space of its own, complete in itself; Sieve is an optional
 attachment, never a dependency (§16.5).
 
@@ -480,7 +480,9 @@ this:
 ### 9.5 Depth
 
 Each district has a **geological column**, layered from the surface (or the sea floor) down to the
-deepest buildable level, limited by rock temperature, not by any fixed number.
+deepest buildable level, limited by rock temperature, not by any fixed number. The limit is where the
+rock reaches 70 °C, about what the deepest mines of the 2020s worked with cooling; research and better
+cooling may push it deeper (roadmap step 5 built the columns; §13.1).
 
 ### 9.6 Views
 
@@ -1520,7 +1522,8 @@ Each step finished before the next, unless said.
    resolution-5 cell it falls in, which keeps the mean, lowest and highest height; each cell takes
    the land, country and region at its centre. The anchor, `data/earth.anchor`, holds 2,016,842
    cells, 8 continents, 258 countries and 4,596 regions in 9.5 MB, with a digest checked at load
-   (5a8cf4c2d9b59ebb); it bakes in about 30 seconds, byte for byte the same on any number of threads.
+   (5a8cf4c2d9b59ebb at step 4; the layers of step 5 changed it, below); it bakes in about 30 seconds,
+   byte for byte the same on any number of threads.
    Sectors are worked out at load: one region inside one resolution-3 cell, 56,772 of them. The
    globe now shows the real Earth, coloured by height and depth as a physical map is, and the
    cursor and the selected cell name their country and region with the ground's heights. Still to
@@ -1528,6 +1531,30 @@ Each step finished before the next, unless said.
    (Marine Regions), and the layers of step 5.*
 5. **Geological columns**: crust, rock types, heat flow; generated detail from seeds; the cut-away;
    provenance colouring.
+
+   *Built, 9 December 2026. The anchor (format 2) adds, for every cell: the rock at the surface from
+   GLiM's 0.5° grid (561,127 land cells measured at their centre, 8,863 along the coasts inferred from
+   the nearest pixels); the plate from PB2002 (52 plates, every cell on one); the nearest of PB2002's
+   5,824 boundary steps, of which kind and how far; the nearest spreading ridge through the sea and how
+   far; the latitude in whole degrees; and whether it is on an island of oceanic crust (89 of them,
+   found from the depths round each small piece of land). 16.5 MB, digest 84dfe81dfd0ef3a0, about 40
+   seconds to bake. `gen::Geology` joins the anchor to the world's seed and draws each cell's column in
+   whole-number arithmetic, the same on every system: the sea floor's age from its ridge's distance and
+   spreading rate (off Bermuda about 125 million years, as the age grids have it); the heat flow from
+   that age by the plate's cooling (Stein & Stein's GDH1), and on land from the nearest boundary's kind
+   and distance and from volcanic rock; the crust's thickness from the ground's height (Airy), thinned
+   at rifts and towards the ocean (generated, as CRUST1.0's licence is unsettled); the strata, the ice
+   and the soil from seeds, each layer marked measured, inferred or generated; and the temperature down
+   through the layers, each with its conductivity and its own heat, to the deepest buildable level,
+   where the rock reaches 70 °C (§9.5): about 3 km under Paris, a few hundred metres in Iceland, past
+   8 km beneath the Antarctic ice. The globe can show the geology (the rock at the surface, the sea
+   floor's age), the heat flow and the provenance (F4, F6, V; F1 for the surface again), lit as maps;
+   C opens the cut-away, the crust in section west to east through the selected cell, with the
+   buildable level drawn through it and the layer, its provenance and its temperature under the
+   pointer; the selected cell's panel gives its column in words. Still to come: the IHFC's measured
+   heat flow beside the model (its host did not answer), the active faults (GEM, share-alike, as a file
+   of its own), CRUST1.0 if its authors allow, aquifers (the water view) and ore bodies (step 8's
+   resources).*
 6. **The First Centre**: the pit, benches, spoil, as a volume in the rock (§6).
 7. **The first proposal**: two committees, two teams each, the proposal card, approval, construction.
 8. **Stocks and flows**: energy, heat (the ocean sink), materials, the legacy surplus, recycling and

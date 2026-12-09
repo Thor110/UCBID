@@ -233,4 +233,128 @@ Rgb EarthLook::colour(V3 u, int resolution) const {
     return c;
 }
 
+namespace {
+
+Rgb ramp(const std::vector<std::pair<double, Rgb>>& stops, double v) {
+    if (v <= stops.front().first) return stops.front().second;
+    for (usize i = 1; i < stops.size(); ++i)
+        if (v <= stops[i].first)
+            return mix(stops[i - 1].second, stops[i].second,
+                       (v - stops[i - 1].first) / (stops[i].first - stops[i - 1].first));
+    return stops.back().second;
+}
+
+Rgb rgb8(u8 r, u8 g, u8 b) { return {r / 255.0f, g / 255.0f, b / 255.0f}; }
+
+} // namespace
+
+Rgb heat_colour(double q) {
+    static const std::vector<std::pair<double, Rgb>> stops = {
+        {30, rgb8(28, 40, 120)},  {45, rgb8(30, 110, 170)}, {60, rgb8(60, 170, 140)}, {75, rgb8(200, 210, 80)},
+        {95, rgb8(240, 150, 50)}, {130, rgb8(220, 60, 40)}, {200, rgb8(160, 20, 30)}, {300, rgb8(255, 230, 220)}};
+    return ramp(stops, q);
+}
+
+Rgb age_colour(double myr) {
+    static const std::vector<std::pair<double, Rgb>> stops = {
+        {0, rgb8(220, 40, 40)},    {10, rgb8(240, 120, 40)}, {30, rgb8(240, 200, 60)}, {60, rgb8(110, 190, 90)},
+        {100, rgb8(50, 150, 190)}, {140, rgb8(60, 80, 180)}, {180, rgb8(110, 60, 150)}};
+    return ramp(stops, myr);
+}
+
+Rgb provenance_colour(gen::Provenance p) {
+    switch (p) {
+    case gen::Provenance::Measured: return rgb8(70, 190, 120);
+    case gen::Provenance::Inferred: return rgb8(232, 168, 72);
+    default: return rgb8(150, 116, 200);
+    }
+}
+
+Rgb rock_colour(gen::Rock rock) {
+    const gen::RockInfo& r = gen::rock_info(rock);
+    return rgb8(r.r, r.g, r.b);
+}
+
+GeologyLook::GeologyLook(std::shared_ptr<const gen::Geology> geology, Mode mode)
+    : geology_(std::move(geology)), mode_(mode) {}
+
+double GeologyLook::height_m(V3 u) const {
+    const planet::EarthMap& earth = geology_->earth();
+    const auto i = earth.index_of(earth.grid().cell_at({lat_of(u), lng_of(u)}, earth.data().resolution));
+    return i ? earth.data().elevation[*i] : 0.0;
+}
+
+Rgb GeologyLook::cell_colour(u32 i) const {
+    const gen::Summary s = geology_->summary(i);
+    const planet::Earth& e = geology_->earth().data();
+    const bool sea = !e.land[i];
+    Rgb c;
+    switch (mode_) {
+    case Mode::Geology:
+        if (s.ice) c = rock_colour(gen::Rock::Ice);
+        else if (sea && s.crust == gen::Crust::Oceanic) c = age_colour(s.age_myr10 / 10.0);
+        else c = rock_colour(s.surface);
+        break;
+    case Mode::Heat: c = heat_colour(s.heat_flow); break;
+    case Mode::Provenance: c = provenance_colour(s.surface_provenance); break;
+    }
+    if (sea && !(mode_ == Mode::Geology && s.crust == gen::Crust::Oceanic)) c = mix(c, Rgb{0.05f, 0.12f, 0.25f}, 0.35); // under the sea
+    return c;
+}
+
+void GeologyLook::paint(planet::CellId id, int resolution, V3 centre, const std::vector<V3>& corners, Rgb& centre_colour,
+                        std::vector<Rgb>& corner_colours) const {
+    // As the surface's look does it: the cell and its neighbours, each weighted by nearness, so the
+    // colours run from cell to cell (and categories meet in a narrow blend at their edges).
+    const planet::EarthMap& earth = geology_->earth();
+    const planet::Grid& grid = earth.grid();
+    const int top = earth.data().resolution;
+    const int r = std::min(resolution, top);
+    const planet::CellId at = resolution <= top ? id : grid.parent(id, top);
+    struct Near {
+        V3 centre;
+        Rgb colour;
+    };
+    Near near[7];
+    int n = 0;
+    auto add = [&](planet::CellId c) {
+        const auto i = earth.index_of(c);
+        if (!i) return;
+        const planet::LatLng ll = grid.centre_latlng(c);
+        near[n++] = {unit_from(ll.lat, ll.lng), cell_colour(*i)};
+    };
+    add(at);
+    for (planet::CellId c : grid.neighbours(at))
+        if (n < 7) add(c);
+    const double spacing = std::sqrt(3.0) * grid.typical_edge_km(r) / planet::kEarthRadiusKm;
+    auto sample = [&](V3 p) {
+        double w_sum = 0, cr = 0, cg = 0, cb = 0;
+        for (int k = 0; k < n; ++k) {
+            const double d = length(near[k].centre - p) / spacing;
+            const double w = std::pow(std::max(0.0, 1.0 - d / 1.1), 3.0) + (k == 0 ? 1e-3 : 0.0);
+            if (w <= 0) continue;
+            w_sum += w;
+            cr += w * near[k].colour.r;
+            cg += w * near[k].colour.g;
+            cb += w * near[k].colour.b;
+        }
+        if (w_sum <= 0) return Rgb{};
+        return Rgb{static_cast<float>(cr / w_sum), static_cast<float>(cg / w_sum), static_cast<float>(cb / w_sum)};
+    };
+    centre_colour = sample(centre);
+    corner_colours.clear();
+    for (const V3& c : corners) corner_colours.push_back(sample(c));
+}
+
+Rgb GeologyLook::colour(V3 u, int resolution) const {
+    const planet::EarthMap& earth = geology_->earth();
+    const int r = std::min(resolution, earth.data().resolution);
+    const planet::CellId at = earth.grid().cell_at({lat_of(u), lng_of(u)}, r);
+    if (at == planet::kNoCell) return {};
+    Rgb c;
+    std::vector<Rgb> none;
+    paint(at, r, u, {}, c, none);
+    return c;
+}
+
 } // namespace ucbid::view

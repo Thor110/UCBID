@@ -12,13 +12,14 @@ using view::V3;
 
 namespace {
 
-SDL_FColor shade(const view::Rgb& base, V3 n, V3 sun, V3 eye, float fade) {
+// map: a view beneath the surface, read as a map: lit evenly enough that the night side reads too
+SDL_FColor shade(const view::Rgb& base, V3 n, V3 sun, V3 eye, float fade, bool map) {
     const double l = view::dot(n, sun);
     const double day = view::smoothstep(-0.10, 0.14, l);
-    const double diffuse = 0.28 + 0.72 * std::max(l, 0.0);
+    const double diffuse = map ? 0.80 + 0.20 * std::max(l, 0.0) : 0.28 + 0.72 * std::max(l, 0.0);
     // the night side: the ground faint under a deep blue, as by moonlight (the lights of §18.4 come
     // with the built world)
-    constexpr double kNight = 0.075;
+    const double kNight = map ? 0.62 : 0.075;
     double r = base.r * (kNight + (diffuse - kNight) * day) + 0.010 * (1 - day);
     double g = base.g * (kNight + (diffuse - kNight) * day) + 0.016 * (1 - day);
     double b = base.b * (kNight + (diffuse - kNight) * day) + 0.040 * (1 - day);
@@ -60,7 +61,9 @@ void glow(std::vector<SDL_Vertex>& out, std::vector<int>& idx, float cx, float c
 } // namespace
 
 GlobeRenderer::GlobeRenderer(const planet::Grid& grid, std::shared_ptr<const view::PlanetLook> look, u64 sky_seed)
-    : globe_(grid, std::move(look)), verts_(new std::vector<SDL_Vertex>) {
+    : grid_(grid), verts_(new std::vector<SDL_Vertex>) {
+    globes_.resize(static_cast<usize>(view::Layer::Count));
+    globes_[0] = std::make_unique<view::GlobeView>(grid, std::move(look));
     // the stars: fixed directions from the seed, brighter ones rarer
     const Seed sky{sky_seed ^ 0x57A25ull};
     auto unit = [&](u64 n) { return static_cast<double>(Rng::at(sky, n) >> 11) / 9007199254740992.0; };
@@ -75,6 +78,12 @@ GlobeRenderer::GlobeRenderer(const planet::Grid& grid, std::shared_ptr<const vie
 }
 
 GlobeRenderer::~GlobeRenderer() { delete verts_; }
+
+void GlobeRenderer::set_layer(view::Layer layer, std::shared_ptr<const view::PlanetLook> look) {
+    const usize i = static_cast<usize>(layer);
+    if (i == 0 || i >= globes_.size()) return;
+    globes_[i] = look ? std::make_unique<view::GlobeView>(grid_, std::move(look)) : nullptr;
+}
 
 void GlobeRenderer::draw(SDL_Renderer* r, const view::Scene& scene, float width, float height, float brightness) {
     stats_ = {};
@@ -148,7 +157,10 @@ void GlobeRenderer::draw(SDL_Renderer* r, const view::Scene& scene, float width,
     index_.clear();
 
     // the cells: those split first, beneath, then the ones drawn
-    globe_.collect(f, scene.detail, under_, cells_);
+    const usize li = static_cast<usize>(scene.layer);
+    view::GlobeView& globe = li < globes_.size() && globes_[li] ? *globes_[li] : *globes_[0];
+    const bool map = &globe != globes_[0].get();
+    globe.collect(f, scene.detail, under_, cells_);
     stats_.under = under_.size();
     stats_.cells = cells_.size();
     std::vector<SDL_FPoint> pts;
@@ -162,9 +174,9 @@ void GlobeRenderer::draw(SDL_Renderer* r, const view::Scene& scene, float width,
             pts.push_back({static_cast<float>(p->x), static_cast<float>(p->y)});
         }
         const int base = static_cast<int>(verts.size());
-        verts.push_back(vertex(static_cast<float>(pc->x), static_cast<float>(pc->y), shade(s.colour, s.centre, scene.sun, f.eye, fade)));
+        verts.push_back(vertex(static_cast<float>(pc->x), static_cast<float>(pc->y), shade(s.colour, s.centre, scene.sun, f.eye, fade, map)));
         for (usize i = 0; i < s.corners.size(); ++i)
-            verts.push_back(vertex(pts[i].x, pts[i].y, shade(s.corner_colours[i], s.corners[i], scene.sun, f.eye, fade)));
+            verts.push_back(vertex(pts[i].x, pts[i].y, shade(s.corner_colours[i], s.corners[i], scene.sun, f.eye, fade, map)));
         const int n = static_cast<int>(s.corners.size());
         for (int i = 0; i < n; ++i) index_.insert(index_.end(), {base, base + 1 + i, base + 1 + (i + 1) % n});
         stats_.finest = std::max(stats_.finest, s.resolution);
@@ -195,7 +207,7 @@ void GlobeRenderer::draw(SDL_Renderer* r, const view::Scene& scene, float width,
     }
     if (scene.highlight != planet::kNoCell) {
         SDL_SetRenderDrawColorFloat(r, 0.91f, 0.66f, 0.28f, fade);
-        outline(globe_.shape(scene.highlight));
+        outline(globe.shape(scene.highlight));
     }
 }
 

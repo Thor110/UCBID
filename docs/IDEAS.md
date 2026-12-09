@@ -69,7 +69,7 @@ the roadmap step that built it).
 | 3.3 | Random planets from seeds, as well as the default Earth | Edward, 9 Dec 2026 | designed (§10.2) |
 | 3.4 | A 3D globe as the main view, divided as the Earth is now: continents, countries, their regions, sectors within | Edward, 9 Dec 2026 | designed (§9); **built** in part (step 3, 9 Dec 2026: the 3D globe of hexagons, lit by the Sun; step 4, 9 Dec 2026: the real Earth's heights and depths, its continents, countries and first-level regions from the anchor, and sectors within the regions; the borders not yet drawn as lines) |
 | 3.5 | Hexagons under the borders, with H3 | Edward and Claude, 9 Dec 2026 | designed (§16.3); **built** (step 3, 9 Dec 2026: H3 4.6.0 behind `planet::Grid`) |
-| 3.6 | Provenance of every value: measured, inferred, generated; surveys reveal, never reroll | Claude, 9 Dec 2026 | designed (§10.3) |
+| 3.6 | Provenance of every value: measured, inferred, generated; surveys reveal, never reroll | Claude, 9 Dec 2026 | designed (§10.3); **built** in part (step 5, 9 Dec 2026: every geological value carries its provenance, measured from GLiM and PB2002, inferred where the map has a gap, generated from the cell's seed beneath; the provenance view colours them) |
 | 3.7 | The OLAP grid's layout across the globe kept as the master plan, whatever becomes of the flywheels | Edward, 9 Dec 2026 | designed (§15.1) |
 
 ## 4. Simulation and building
@@ -94,7 +94,7 @@ the roadmap step that built it).
 | 4.19 | Full graphics; the simulation can also run without them for tests and development | Edward, 9 Dec 2026 | designed (§16.2) |
 | 4.20 | Whether people come depends on the place: thriving places may not leave; start with the struggling areas; the teams and effort put into convincing a place also count | Edward, 9 Dec 2026 | designed (§11.10) |
 | 4.21 | Time controls: pause, real time, ×2 up to ×1,000 | Edward, 9 Dec 2026 | designed (§17.1), with longer scales beyond for the horizon |
-| 4.22 | Views, including the known resources under the Earth, assisting proposals for mines and more | Edward, 9 Dec 2026 | designed (§9.6) |
+| 4.22 | Views, including the known resources under the Earth, assisting proposals for mines and more | Edward, 9 Dec 2026 | designed (§9.6); **built** in part (step 5, 9 Dec 2026: the surface, geology, heat and provenance views on F1, F4, F5 and F11, V to cycle, a strip to click under the top bar; C for the cut-away beneath the camera, to the deepest buildable level or the mantle; resources come with step 6) |
 | 4.23 | The grid's stations as the junctions of the rail between their intersections, with free space around them | Edward, 9 Dec 2026 | designed (§15.1) |
 | 4.24 | Jump forward by increments (100,000 years, 1 million years, or any amount), as well as the speed controls | Edward, 9 Dec 2026 | designed (§17.2); **built** (step 2, 9 Dec 2026: the jump panel, its presets and any typed number of years, on the stand-in world; `src/sim/jump`) |
 | 4.25 | All the settings a finished game needs: key controls, graphics settings, resolution detected on the first start | Edward, 9 Dec 2026 | designed (§18); **built** (step 2, 9 Dec 2026: the settings file and screens, rebindable keys and mouse, the first-start detection and graphics test; `src/ui`, `src/app`) |
