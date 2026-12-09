@@ -1,0 +1,256 @@
+// The grid (planet) and the drawing side's arithmetic (view): roadmap step 3.
+#include "test.hpp"
+
+#include "planet/grid.hpp"
+#include "ui/screens.hpp"
+#include "view/camera.hpp"
+#include "view/globe.hpp"
+#include "view/sun.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+
+using namespace ucbid;
+using namespace ucbid::view;
+
+namespace {
+
+const planet::Grid& grid() {
+    static const auto g = planet::make_h3_grid();
+    return *g;
+}
+
+double deg(double rad) { return rad * 180 / kPi; }
+double rad(double d) { return d * kPi / 180; }
+
+} // namespace
+
+TEST("planet", "H3: the counts of cells at the game's resolutions") {
+    const planet::Grid& g = grid();
+    CHECK_EQ(g.cell_count(0), u64{122});
+    CHECK_EQ(g.cell_count(5), u64{2016842});      // sector blocks, about 252 km² each
+    CHECK_EQ(g.cell_count(7), u64{98825162});     // districts, about 5.2 km²
+    CHECK_EQ(g.cell_count(9), u64{4842432842});   // blocks, about 0.1 km²
+    const auto base = g.base_cells();
+    CHECK_EQ(base.size(), usize{122});
+    CHECK_EQ(static_cast<usize>(std::count_if(base.begin(), base.end(), [&](planet::CellId c) { return g.is_pentagon(c); })),
+             usize{12});
+}
+
+TEST("planet", "H3: parents, children, neighbours") {
+    const planet::Grid& g = grid();
+    const planet::CellId hex = g.cell_at({rad(51.4779), rad(-0.0015)}, 5); // Greenwich
+    CHECK(g.valid(hex));
+    CHECK(!g.is_pentagon(hex));
+    CHECK_EQ(g.resolution(hex), 5);
+    const auto kids = g.children(hex, 7);
+    CHECK_EQ(kids.size(), usize{49});
+    for (planet::CellId k : kids) CHECK_EQ(g.parent(k, 5), hex);
+    CHECK_EQ(g.neighbours(hex).size(), usize{6});
+    for (planet::CellId b : g.base_cells())
+        if (g.is_pentagon(b)) CHECK_EQ(g.neighbours(b).size(), usize{5});
+}
+
+TEST("planet", "H3: a known cell, and cells as text") {
+    const planet::Grid& g = grid();
+    // H3's own documented example: 37.3615593°N 122.0553238°W at resolution 5
+    const planet::CellId c = g.cell_at({rad(37.3615593), rad(-122.0553238)}, 5);
+    CHECK_EQ(g.to_string(c), std::string("85283473fffffff"));
+    CHECK(g.parse("85283473fffffff") == std::optional<planet::CellId>(c));
+    CHECK(!g.parse("not a cell"));
+    CHECK(!g.parse(""));
+    // a cell's own centre is inside it
+    for (int r : {2, 5, 7, 9}) {
+        const planet::CellId k = g.cell_at({rad(-33.86), rad(151.21)}, r);
+        CHECK_EQ(g.cell_at(g.centre_latlng(k), r), k);
+        const auto corners = g.corners(k);
+        CHECK(corners.size() == 6 || corners.size() == 5 || corners.size() > 6); // (distorted cells add corners)
+    }
+}
+
+TEST("planet", "positions in millimetres") {
+    const Vec3i p = planet::to_millimetres({0, 0});
+    CHECK_EQ(p.x, planet::kEarthRadiusMm);
+    CHECK_EQ(p.y, i64{0});
+    CHECK_EQ(p.z, i64{0});
+    const Vec3i n = planet::to_millimetres({kPi / 2, 0});
+    CHECK_EQ(n.z, planet::kEarthRadiusMm);
+}
+
+TEST("view", "the camera: what is drawn at a pixel is what is picked there") {
+    for (double tilt : {0.0, 0.5, 1.1})
+        for (double h : {14000.0, 800.0, 20.0}) {
+            GlobeCamera cam;
+            cam.lat = 0.6;
+            cam.lng = -1.2;
+            cam.height_km = h;
+            cam.tilt = tilt;
+            cam.heading = 0.4;
+            cam.clamp_now();
+            const Frame f = cam.frame(1920, 1080);
+            const auto centre = f.pick(960, 540);
+            CHECK(centre.has_value());
+            if (!centre) continue;
+            // the point looked at is at the middle of the screen
+            CHECK(length(*centre - unit_from(cam.lat, cam.lng)) < 1e-6);
+            for (auto [x, y] : {std::pair{700.0, 600.0}, {1200.0, 800.0}, {960.0, 1000.0}}) {
+                const auto p = f.pick(x, y);
+                if (!p) continue;
+                const auto s = f.project(*p);
+                CHECK(s.has_value());
+                if (s) CHECK(std::fabs(s->x - x) < 1e-3 && std::fabs(s->y - y) < 1e-3);
+            }
+        }
+}
+
+TEST("view", "the camera: dragging keeps the grabbed point under the cursor; the wheel zooms to it") {
+    GlobeCamera cam;
+    cam.height_km = 6000;
+    const auto grabbed = cam.frame(1920, 1080).pick(900, 500);
+    CHECK(grabbed.has_value());
+    cam.drag_to(*grabbed, 1100, 620, 1920, 1080);
+    const auto now = cam.frame(1920, 1080).pick(1100, 620);
+    CHECK(now.has_value());
+    if (now) CHECK(length(*now - *grabbed) < 1e-4);
+
+    const auto under = cam.frame(1920, 1080).pick(1400, 300);
+    CHECK(under.has_value());
+    const double before = cam.height_km;
+    cam.zoom_at(0.5, 1400, 300, 1920, 1080);
+    CHECK(cam.height_km < before);
+    const auto after = cam.frame(1920, 1080).pick(1400, 300);
+    CHECK(after.has_value());
+    if (under && after) CHECK(length(*after - *under) < 1e-4);
+}
+
+TEST("view", "the camera: limits, and Home") {
+    GlobeCamera cam;
+    cam.set_height(0.001);
+    CHECK_EQ(cam.height_km, GlobeCamera::kMinHeightKm);
+    cam.set_height(1e9);
+    CHECK_EQ(cam.height_km, GlobeCamera::kMaxHeightKm);
+    cam.set_height(GlobeCamera::kHomeHeightKm);
+    cam.orbit(0, 1.0); // from orbit, the view stays straight down
+    CHECK(cam.tilt < 0.01);
+    cam.set_height(50);
+    cam.orbit(0, 5.0);
+    CHECK(std::fabs(cam.tilt - GlobeCamera::kMaxTilt) < 1e-9);
+    cam.home();
+    for (int i = 0; i < 100; ++i) cam.update(16);
+    CHECK(!cam.flying());
+    CHECK(std::fabs(cam.height_km - GlobeCamera::kHomeHeightKm) < 1e-6);
+}
+
+TEST("view", "the Sun: the seasons and the time of day") {
+    const GameSeconds day = 86400;
+    // the June solstice (about day 171 of the year) at noon in Greenwich: the Sun over the Tropic of Cancer
+    const SunPlace june = subsolar_point(171 * day + 12 * 3600);
+    CHECK(std::fabs(deg(june.lat) - 23.44) < 0.3);
+    CHECK(std::fabs(deg(june.lng)) < 0.01);
+    const SunPlace dec = subsolar_point(354 * day + 12 * 3600);
+    CHECK(std::fabs(deg(dec.lat) + 23.44) < 0.3);
+    const SunPlace march = subsolar_point(79 * day);
+    CHECK(std::fabs(deg(march.lat)) < 1.0);
+    // midnight in Greenwich: the Sun over the date line; six in the morning: over 90°E
+    CHECK(std::fabs(std::fabs(deg(subsolar_point(0).lng)) - 180) < 0.01);
+    CHECK(std::fabs(deg(subsolar_point(6 * 3600).lng) - 90) < 0.01);
+}
+
+TEST("view", "the globe: detail follows the camera") {
+    GlobeView globe(grid(), 1);
+    std::vector<const CellShape*> under, cells;
+    GlobeDetail detail;
+
+    GlobeCamera cam; // the whole globe, at the low preset's detail
+    detail.cell_px = 22;
+    globe.collect(cam.frame(1920, 1080), detail, under, cells);
+    CHECK(cells.size() > 1000 && cells.size() < 6000);
+    for (const CellShape* c : cells) CHECK_EQ(c->resolution, 2);
+
+    detail.cell_px = 12;
+    cam.set_height(300); // close: finer cells, only those in sight
+    globe.collect(cam.frame(1920, 1080), detail, under, cells);
+    int finest = 0;
+    for (const CellShape* c : cells) finest = std::max(finest, c->resolution);
+    CHECK(finest >= 5);
+    CHECK(cells.size() < 20000);
+    CHECK(!under.empty());
+
+    cam.orbit(0, 1.2); // tilted to the horizon: fine near, coarse far, and still not too many
+    globe.collect(cam.frame(1920, 1080), detail, under, cells);
+    std::printf("    (tilted: %zu cells, %zu beneath)\n", cells.size(), under.size());
+    CHECK(cells.size() < 30000);
+    int coarsest = 99;
+    for (const CellShape* c : cells) coarsest = std::min(coarsest, c->resolution);
+    CHECK(coarsest < finest);
+}
+
+TEST("view", "the game screen: the wheel zooms, Home backs out, a click selects") {
+    ui::Settings s;
+    ui::Bindings b;
+    ui::Interface ui(s, b);
+    ui.set_grid(&grid());
+    record::Session session(Seed{7}, 16);
+    ui.set_session(&session);
+    ui.show(ui::Interface::Screen::Game);
+    ui::UiContext ctx;
+    ui::DrawList dl;
+    ui::UiRequests req;
+    ui::UiInput in;
+    in.real_ms = 16;
+    in.mouse_x = 960;
+    in.mouse_y = 540;
+    in.wheel = 3;
+    const double h0 = ui.camera().height_km;
+    ui.frame(in, ctx, 1920, 1080, dl, req);
+    CHECK(ui.camera().height_km < h0);
+    CHECK(ui.scene().globe);
+
+    // a click (press and release without moving) selects the cell under the cursor
+    in.wheel = 0;
+    in.pressed = {"Mouse Left"};
+    in.held = {"Mouse Left"};
+    ui.frame(in, ctx, 1920, 1080, dl, req);
+    in.pressed.clear();
+    in.held.clear();
+    ui.frame(in, ctx, 1920, 1080, dl, req);
+    CHECK(ui.selected() != planet::kNoCell);
+    // Esc lets go of it, and only then opens the menu
+    in.pressed = {"Escape"};
+    ui.frame(in, ctx, 1920, 1080, dl, req);
+    CHECK(ui.selected() == planet::kNoCell);
+    CHECK(ui.screen() == ui::Interface::Screen::Game);
+
+    in.pressed = {"Home"};
+    ui.frame(in, ctx, 1920, 1080, dl, req);
+    in.pressed.clear();
+    for (int i = 0; i < 60; ++i) ui.frame(in, ctx, 1920, 1080, dl, req);
+    CHECK(std::fabs(ui.camera().height_km - GlobeCamera::kHomeHeightKm) < 1e-6);
+}
+
+TEST("view", "the opening plays, and any input skips it") {
+    ui::Settings s;
+    ui::Bindings b;
+    ui::Interface ui(s, b);
+    ui.set_grid(&grid());
+    ui.start_opening();
+    CHECK(ui.opening());
+    ui::UiContext ctx;
+    ui::DrawList dl;
+    ui::UiRequests req;
+    ui::UiInput in;
+    in.real_ms = 500;
+    ui.frame(in, ctx, 1920, 1080, dl, req);
+    CHECK(ui.opening());
+    CHECK(ui.scene().globe);
+    in.pressed = {"Return"};
+    ui.frame(in, ctx, 1920, 1080, dl, req);
+    CHECK(!ui.opening());
+    CHECK(!req.new_game); // the key that skipped it does nothing else
+    // and it plays out on its own
+    ui.start_opening();
+    in.pressed.clear();
+    for (int i = 0; i < 20 && ui.opening(); ++i) ui.frame(in, ctx, 1920, 1080, dl, req);
+    CHECK(!ui.opening());
+}

@@ -1,8 +1,10 @@
 #include "ui/screens.hpp"
 
 #include "core/text.hpp"
+#include "view/sun.hpp"
 
 #include <algorithm>
+#include <cmath>
 
 namespace ucbid::ui {
 
@@ -38,6 +40,16 @@ void Interface::set_session(record::Session* session) {
     recent_.clear();
     jump_open_ = false;
     clock_ = sim::Clock{};
+    game_camera_ = view::GlobeCamera{};
+    if (session_) {
+        // start over the morning side, where the day is beginning
+        const view::SunPlace sun = view::subsolar_point(session_->world().time());
+        game_camera_.lat = 0.35;
+        game_camera_.lng = sun.lng - 0.55;
+        game_camera_.clamp_now();
+    }
+    selected_ = hover_ = planet::kNoCell;
+    dragging_ = orbiting_ = false;
 }
 
 void Interface::show(Screen s) {
@@ -61,8 +73,10 @@ float Interface::text_scale() const {
 
 void Interface::frame(const UiInput& in, const UiContext& ctx, float w, float h, DrawList& out, UiRequests& req) {
     out.clear();
-    out.fill({0, 0, w, h}, pal::kNight);
     if (status_ms_ > 0) status_ms_ -= in.real_ms;
+    if (screen_ == Screen::Game && session_) globe_controls(in, w, h);
+    update_scene(in, w, h);
+    if (!scene_.globe) out.fill({0, 0, w, h}, pal::kNight);
     switch (screen_) {
     case Screen::MainMenu: main_menu(in, w, h, out, req); break;
     case Screen::Settings: settings_screen(in, ctx, w, h, out, req); break;
@@ -79,7 +93,7 @@ void Interface::draw_status(float w, float h, DrawList& out) {
     if (status_ms_ <= 0 || status_.empty()) return;
     const float s = text_scale();
     const float bh = DrawList::kGlyph * s * 2;
-    const Rect bar{0, h - bh * 2.6f, w, bh}; // just above the footer of key hints
+    const Rect bar{0, h - bh * 2.8f, w, bh}; // just above the readout and the key hints
     out.fill(bar, pal::kPanel);
     out.text_centred(bar, status_, pal::kAmber, s);
 }
@@ -90,9 +104,22 @@ void Interface::main_menu(const UiInput& in, float w, float h, DrawList& out, Ui
     const float s = text_scale();
     const float g = DrawList::kGlyph * s;
 
-    // The Earth turning in space comes with the globe (§18.4, roadmap step 3). Until then: the title.
-    out.text_centred({0, h * 0.16f, w, g * 4}, "UCBID", pal::kTeal, s * 4);
-    out.text_centred({0, h * 0.16f + g * 5, w, g}, "Underground Civilisation Builder Idea", pal::kDim, s);
+    // The opening (§18.4): any input skips it. The menu fades in over the Earth as it ends.
+    if (intro_ms_ >= 0) {
+        if (!in.pressed.empty() || in.left_click || in.right_click) {
+            intro_ms_ = -1;
+            return; // (the input that skipped it does nothing else)
+        } else {
+            draw_opening(w, h, out);
+            const bool reduced = settings_.get_bool("accessibility.reduced_motion");
+            if (intro_ms_ < (reduced ? 1800 : 6600)) return;
+        }
+    }
+    const float menu_a = intro_ms_ < 0 ? 1.0f
+                                       : static_cast<float>(view::smoothstep(6600, 7400, static_cast<double>(intro_ms_)));
+
+    out.text_centred({0, h * 0.12f, w, g * 4}, "UCBID", faded(pal::kTeal, menu_a), s * 4);
+    out.text_centred({0, h * 0.12f + g * 5, w, g}, "Underground Civilisation Builder Idea", faded(pal::kDim, menu_a), s);
 
     struct Item {
         const char* label;
@@ -115,9 +142,9 @@ void Interface::main_menu(const UiInput& in, float w, float h, DrawList& out, Ui
             if (in.left_click) activate = i;
         }
         const bool sel = i == menu_row_;
-        out.fill(r, sel ? pal::kPanelHi : pal::kPanel);
-        out.outline(r, sel ? pal::kAmber : pal::kLine);
-        out.text_centred(r, items[static_cast<usize>(i)].label, sel ? pal::kAmber : pal::kText, s);
+        out.fill(r, faded(sel ? pal::kPanelHi : pal::kPanel, 0.88f * menu_a));
+        out.outline(r, faded(sel ? pal::kAmber : pal::kLine, menu_a));
+        out.text_centred(r, items[static_cast<usize>(i)].label, faded(sel ? pal::kAmber : pal::kText, menu_a), s);
     }
     if (has(in, "Up")) menu_row_ = (menu_row_ + n - 1) % n;
     if (has(in, "Down")) menu_row_ = (menu_row_ + 1) % n;
@@ -132,7 +159,7 @@ void Interface::main_menu(const UiInput& in, float w, float h, DrawList& out, Ui
         case 3: req.quit = true; break;
         }
     }
-    out.text(g, h - g * 2, "Concept by Edward James Gordon", pal::kDim, s * 0.75f);
+    out.text(g, h - g * 2, "Concept by Edward James Gordon", faded(pal::kDim, menu_a), s * 0.75f);
 }
 
 // ---------------------------------------------------------------- settings
@@ -151,6 +178,7 @@ void Interface::settings_screen(const UiInput& in, const UiContext& ctx, float w
                                 UiRequests& req) {
     const float s = text_scale();
     const float g = DrawList::kGlyph * s;
+    if (scene_.globe) out.fill({0, 0, w, h}, faded(pal::kNight, 0.6f)); // the globe dimmed behind
     const auto groups = setting_groups();
     const int ng = static_cast<int>(groups.size());
     group_ = std::clamp(group_, 0, ng - 1);
@@ -353,7 +381,9 @@ void Interface::game_actions(const UiInput& in, UiRequests& req) {
             case Action::QuickSave: req.quick_save = true; break;
             case Action::QuickLoad: req.quick_load = true; break;
             case Action::Menu:
-                if (session_->jumping()) {
+                if (selected_ != planet::kNoCell) {
+                    selected_ = planet::kNoCell;
+                } else if (session_->jumping()) {
                     session_->cancel_jump();
                     status("Jump cancelled at " + format_game_time(session_->world().time()));
                 } else {
@@ -451,11 +481,10 @@ void Interface::game_screen(const UiInput& in, float w, float h, DrawList& out, 
     out.text(g * 22, g * 0.8f, speed, clock_.paused() ? pal::kAlarm : pal::kAmber, s);
     out.text_right(w - g, g * 0.8f, "people: " + group_thousands(world.total_population()), pal::kTeal, s);
 
-    // the world itself arrives with the globe (roadmap step 3)
-    out.text_centred({0, h * 0.4f, w, g}, "The globe comes in roadmap step 3.", pal::kDim, s);
-    out.text_centred({0, h * 0.4f + g * 1.6f, w, g},
-                     "Seed " + hex_u64(world.seed().value) + "   state " + hex_u64(world.state_hash()), pal::kDim,
-                     s * 0.75f);
+    // the world's seed and state, small, under the top bar (for checking replays by eye)
+    out.text_right(w - g, bar.h + g * 0.4f,
+                   "seed " + hex_u64(world.seed().value) + "   state " + hex_u64(world.state_hash()),
+                   faded(pal::kDim, 0.8f), s * 0.6f);
 
     if (const sim::Jump* j = session_->jump()) {
         const Rect track{w * 0.25f, h * 0.55f, w * 0.5f, g * 1.2f};
@@ -466,20 +495,27 @@ void Interface::game_screen(const UiInput& in, float w, float h, DrawList& out, 
                          "Jumping " + format_duration(j->requested()) + "   Esc cancels", pal::kText, s);
     }
 
-    // events, newest first
-    float y = bar.h + g;
-    out.text(w - g * 44, y, "Events", pal::kTeal, s);
-    if (recent_.empty()) out.text(w - g * 44, y + g * 1.4f, "Nothing yet.", pal::kDim, s * 0.75f);
+    // events, newest first, on a panel down the right
+    float y = bar.h + g * 1.8f;
+    const float ew = g * 44;
+    const float eh = g * (2.2f + 1.4f * static_cast<float>(std::max<usize>(recent_.size(), 1)));
+    out.fill({w - ew - g, y - g * 0.5f, ew, eh}, faded(pal::kPanel, 0.75f));
+    out.text(w - ew, y, "Events", pal::kTeal, s);
+    if (recent_.empty()) out.text(w - ew, y + g * 1.4f, "Nothing yet.", pal::kDim, s * 0.75f);
     for (const sim::Event& e : recent_) {
         y += g * 1.4f;
         const Colour c = e.kind == sim::EventKind::Critical ? pal::kAlarm
                          : e.kind == sim::EventKind::Warning ? pal::kAmber
                                                              : pal::kText;
-        out.text(w - g * 44, y, format_game_time(e.time) + "  " + e.text, c, s * 0.75f);
+        out.text(w - ew, y, format_game_time(e.time) + "  " + e.text, c, s * 0.75f);
     }
 
-    out.text(g, h - g * 1.8f,
-             "Space pause   0-9 speed   J jump   F5 save   F9 load   Esc menu", pal::kDim, s * 0.8f);
+    draw_globe_hud(in, w, h, out);
+    out.fill({0, h - g * 1.8f, w, g * 1.8f}, faded(pal::kPanel, 0.85f));
+    out.text(g, h - g * 1.4f,
+             "Space pause   0-9 speed   J jump   Drag turn   Wheel zoom   WASD move   Q/E Z/X turn, tilt   "
+             "Home globe   F5 save   F9 load   Esc menu",
+             pal::kDim, s * 0.7f);
 
     if (jump_open_) {
         UiInput quiet;

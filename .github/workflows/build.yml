@@ -62,13 +62,13 @@ jobs:
         with:
           arch: x64
 
-      # SDL's source (CMake's FetchContent), kept between runs: the pin in cmake/sdl3.cmake gives the
-      # same source, so it is fetched again only when that file changes.
+      # SDL's and H3's sources (CMake's FetchContent), kept between runs: the pins in cmake/ give the
+      # same sources, so they are fetched again only when those files change.
       - name: Fetched sources cache
         uses: actions/cache@v4
         with:
           path: ${{ github.workspace }}/.fetched
-          key: fetched-${{ runner.os }}-${{ hashFiles('cmake/sdl3.cmake') }}
+          key: fetched-${{ runner.os }}-${{ hashFiles('cmake/sdl3.cmake', 'cmake/h3.cmake') }}
 
       - name: Configure
         # (warnings in UCBID's own code are errors on Linux, where GCC builds it clean of them)

@@ -19,9 +19,11 @@ tree lie the exit vectors of the OLAP Initiative, the idea the game grew from.
 
 ## Status
 
-Roadmap step 2, the skeleton, is built: the module layout, the deterministic core, the clock, the
-long jump, saves and replay, the settings and controls screens, and CI on three systems. The globe
-is step 3. See **[docs/BUILDING.md](docs/BUILDING.md)** to build it.
+Roadmap steps 2 and 3 are built: the skeleton (the module layout, the deterministic core, the clock,
+the long jump, saves and replay, the settings and controls screens, CI on three systems) and the
+globe (H3's hexagons, the camera on the mouse and keys, day and night from the Sun, the opening and
+the menu's turning Earth). The Earth's own data comes with the baker, step 4; until then the globe
+shows a stand-in planet. See **[docs/BUILDING.md](docs/BUILDING.md)** to build it.
 
 - **[docs/DESIGN.md](docs/DESIGN.md)**: the design document.
 - **[docs/BUILDING.md](docs/BUILDING.md)**: building, the programs, the layout, where the game keeps its files.

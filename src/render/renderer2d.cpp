@@ -2,6 +2,8 @@
 
 #include <SDL3/SDL.h>
 
+#include <vector>
+
 namespace ucbid::render {
 
 void draw(SDL_Renderer* r, const ui::DrawList& list) {
@@ -18,6 +20,16 @@ void draw(SDL_Renderer* r, const ui::DrawList& list) {
             SDL_RenderDebugText(r, c.rect.x / c.scale, c.rect.y / c.scale, c.text.c_str());
             SDL_SetRenderScale(r, 1, 1);
             break;
+        case ui::DrawCmd::Kind::Triangles: {
+            std::vector<SDL_Vertex> v(c.verts.size());
+            for (usize i = 0; i < v.size(); ++i) {
+                const ui::Vtx& s = c.verts[i];
+                v[i].position = {s.x, s.y};
+                v[i].color = {s.colour.r / 255.0f, s.colour.g / 255.0f, s.colour.b / 255.0f, s.colour.a / 255.0f};
+            }
+            SDL_RenderGeometry(r, nullptr, v.data(), static_cast<int>(v.size()), nullptr, 0);
+            break;
+        }
         }
     }
 }

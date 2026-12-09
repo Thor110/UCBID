@@ -2,16 +2,19 @@
 //
 // The screens know nothing of SDL. Each frame the game hands them what the player did (UiInput: the
 // mouse, and the inputs pressed, by name), and they fill a DrawList and say what the game should do
-// (UiRequests: save the settings, change the window, quit...). The globe and the views take over the
-// game screen from roadmap step 3; the time controls and jumps already work on it.
+// (UiRequests: save the settings, change the window, quit...). Behind the panels they ask for a scene
+// (view::Scene): the globe, its camera and the Sun, which the game's renderer draws first.
 #pragma once
 
+#include "planet/grid.hpp"
 #include "record/replay.hpp"
 #include "ui/bindings.hpp"
 #include "ui/draw.hpp"
+#include "view/scene.hpp"
 
 #include <deque>
 #include <map>
+#include <optional>
 
 namespace ucbid::ui {
 
@@ -22,6 +25,8 @@ struct UiInput {
     bool right_click = false; // pressed this frame
     float wheel = 0;          // notches, up positive
     std::vector<std::string> pressed; // inputs pressed this frame, by name (keys and mouse buttons)
+    std::vector<std::string> held;    // inputs held down now, by name (keys and mouse buttons)
+    bool double_click = false;        // the left button, twice quickly, this frame
     i64 real_ms = 0;                  // real time since the last frame
 };
 
@@ -61,6 +66,18 @@ public:
     // Pixels per font pixel, from the interface scale and text size.
     float text_scale() const;
 
+    // The globe (roadmap step 3). The grid is the game's, for picking cells under the cursor; the scene
+    // is what the renderer draws behind this frame's panels.
+    void set_grid(const planet::Grid* grid) { grid_ = grid; }
+    const view::Scene& scene() const { return scene_; }
+    view::GlobeCamera& camera() { return game_camera_; }
+    // The opening (§18.4): the Earth turning out of the dark into the emblem's gear. Any input skips it.
+    void start_opening();
+    bool opening() const { return intro_ms_ >= 0; }
+    planet::CellId selected() const { return selected_; }
+    // The planet seed the menu's Earth is made from until the baker brings the real one (step 4).
+    static constexpr u64 kShowcaseSeed = 0x0E4A7F2126ull;
+
     void frame(const UiInput& in, const UiContext& ctx, float width, float height, DrawList& out,
                UiRequests& req);
 
@@ -73,6 +90,11 @@ private:
     void jump_panel(const UiInput& in, float w, float h, DrawList& out);
     void run_world(const UiInput& in);
     void draw_status(float w, float h, DrawList& out);
+    void update_scene(const UiInput& in, float w, float h);
+    void globe_controls(const UiInput& in, float w, float h);
+    void draw_opening(float w, float h, DrawList& out);
+    void draw_globe_hud(const UiInput& in, float w, float h, DrawList& out);
+    int pick_resolution() const;
 
     struct Row {
         enum class Kind { Setting, Binding, Reset } kind;
@@ -98,6 +120,19 @@ private:
     bool jump_open_ = false;
     int jump_row_ = 0;
     std::string jump_typed_; // years typed in
+
+    // the globe
+    const planet::Grid* grid_ = nullptr;
+    view::Scene scene_;
+    view::GlobeCamera game_camera_;
+    view::GlobeCamera menu_camera_;
+    double menu_seconds_ = 0; // the menu's own clock: its day and night pass in about forty seconds
+    i64 intro_ms_ = -1;       // the opening's time, or -1 when it isn't playing
+    bool dragging_ = false, orbiting_ = false, moved_while_down_ = false;
+    view::V3 grabbed_;
+    float press_x_ = 0, press_y_ = 0, last_x_ = 0, last_y_ = 0;
+    planet::CellId hover_ = planet::kNoCell, selected_ = planet::kNoCell;
+    std::optional<view::V3> cursor_on_globe_;
 
     std::deque<sim::Event> recent_;
     std::string status_;

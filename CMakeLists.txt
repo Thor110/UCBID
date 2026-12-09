@@ -31,8 +31,11 @@ ucbid_module(core
     src/core/time.cpp)
 target_link_libraries(ucbid_core PUBLIC Threads::Threads)
 
-ucbid_module(planet src/planet/address.cpp)
-target_link_libraries(ucbid_planet PUBLIC ucbid_core)
+include(cmake/h3.cmake)
+ucbid_module(planet
+    src/planet/address.cpp
+    src/planet/h3grid.cpp)
+target_link_libraries(ucbid_planet PUBLIC ucbid_core PRIVATE ${UCBID_H3})
 
 ucbid_module(gen src/gen/names.cpp)
 target_link_libraries(ucbid_gen PUBLIC ucbid_core)
@@ -55,17 +58,27 @@ ucbid_module(record
     src/record/scenario.cpp)
 target_link_libraries(ucbid_record PUBLIC ucbid_sim)
 
+# ---------------------------------------------------------------- the drawing side's arithmetic (no SDL)
+# The camera, the Sun, which cells are in sight: floating point, never the simulation's state.
+ucbid_module(view
+    src/view/camera.cpp
+    src/view/globe.cpp
+    src/view/look.cpp
+    src/view/sun.cpp)
+target_link_libraries(ucbid_view PUBLIC ucbid_planet)
+
 # ---------------------------------------------------------------- settings, controls, interface (no SDL)
 ucbid_module(ui
     src/ui/settings.cpp
     src/ui/bindings.cpp
     src/ui/draw.cpp
+    src/ui/globe_ui.cpp
     src/ui/screens.cpp)
-target_link_libraries(ucbid_ui PUBLIC ucbid_record)
+target_link_libraries(ucbid_ui PUBLIC ucbid_record ucbid_view)
 
 # ---------------------------------------------------------------- tools
 add_executable(ucbid-headless src/app/headless.cpp)
-target_link_libraries(ucbid-headless PRIVATE ucbid_record)
+target_link_libraries(ucbid-headless PRIVATE ucbid_record ucbid_planet)
 ucbid_warnings(ucbid-headless)
 
 add_executable(ucbid-baker src/baker/main.cpp)
@@ -76,7 +89,9 @@ ucbid_warnings(ucbid-baker)
 if(UCBID_BUILD_GAME)
     include(cmake/sdl3.cmake)
 
-    ucbid_module(render src/render/renderer2d.cpp)
+    ucbid_module(render
+        src/render/globe_renderer.cpp
+        src/render/renderer2d.cpp)
     target_link_libraries(ucbid_render PUBLIC ucbid_ui SDL3::SDL3)
 
     add_executable(ucbid WIN32 MACOSX_BUNDLE

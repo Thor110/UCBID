@@ -102,7 +102,11 @@ std::string graphics_test(SDL_Renderer* r) {
     SDL_SetRenderVSync(r, 0);
     int w = 0, h = 0;
     SDL_GetCurrentRenderOutputSize(r, &w, &h);
+    // Drawn off the screen, into a texture the window's size, so the player never sees it.
+    SDL_Texture* target = SDL_CreateTexture(r, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_TARGET, std::max(1, w), std::max(1, h));
+    if (target) SDL_SetRenderTarget(r, target);
     // Two seconds at most of thousands of translucent rectangles: a rough measure of fill rate.
+    const SDL_Rect one_pixel{0, 0, 1, 1}; // reading one back makes the card finish the frame
     const Uint64 start = SDL_GetTicksNS();
     int frames = 0;
     while (frames < 120 && SDL_GetTicksNS() - start < 2000000000ull) {
@@ -115,8 +119,18 @@ std::string graphics_test(SDL_Renderer* r) {
             const SDL_FRect rect{x, y, static_cast<float>(w) / 6, static_cast<float>(h) / 6};
             SDL_RenderFillRect(r, &rect);
         }
-        SDL_RenderPresent(r);
+        // (off the screen there is nothing to present: wait for the drawing to finish instead)
+        SDL_FlushRenderer(r);
+        if (target) {
+            if (SDL_Surface* px = SDL_RenderReadPixels(r, &one_pixel)) SDL_DestroySurface(px);
+        } else {
+            SDL_RenderPresent(r);
+        }
         ++frames;
+    }
+    if (target) {
+        SDL_SetRenderTarget(r, nullptr);
+        SDL_DestroyTexture(target);
     }
     const double ms = static_cast<double>(SDL_GetTicksNS() - start) / 1e6 / std::max(1, frames);
     SDL_SetRenderVSync(r, vsync);

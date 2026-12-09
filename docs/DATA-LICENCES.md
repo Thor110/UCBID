@@ -26,8 +26,8 @@ game releasable as a real product.
 
 | Library | Use | Licence | Status | Read at; conditions |
 | --- | --- | --- | --- | --- |
-| SDL3 (3.x) | windowing, input, audio, GPU | zlib | **cleared** | `github.com/libsdl-org/SDL` LICENSE.txt. Don't misrepresent the origin; mark altered source; keep the notice in source distributions. Credit appreciated, not required. |
-| H3 (4.x, Uber) | the hexagonal grid | Apache 2.0 (compatible with AGPL v3) | **cleared** | `github.com/uber/h3` LICENSE and NOTICE. Ship the licence and the NOTICE ("Copyright 2017-2021 Uber Technologies, Inc."); mark modified files. |
+| SDL3 (3.4.22, pinned) | windowing, input, audio, GPU | zlib | **cleared**; built in since step 2 | `github.com/libsdl-org/SDL` LICENSE.txt, kept in `third_party_licenses/`. Don't misrepresent the origin; mark altered source; keep the notice in source distributions. Credit appreciated, not required. |
+| H3 (4.6.0, Uber, pinned) | the hexagonal grid | Apache 2.0 (compatible with AGPL v3) | **cleared**; built in since step 3, unmodified | `github.com/uber/h3` LICENSE and NOTICE, kept in `third_party_licenses/`. Ship the licence and the NOTICE ("Copyright 2017-2021 Uber Technologies, Inc."); mark modified files. |
 
 ## Datasets: the Earth anchor
 

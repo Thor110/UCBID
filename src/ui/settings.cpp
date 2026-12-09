@@ -62,6 +62,8 @@ std::vector<SettingDef> build_defs() {
     d.push_back(choice("interface", "units", "Units", {"metric", "imperial"}, "metric"));
     d.push_back(choice("interface", "date_format", "Date format", {"year-month-day", "day-month-year", "month-day-year"}, "year-month-day"));
     d.push_back(choice("interface", "proposal_detail", "Proposal card detail", {"brief", "standard", "full"}, "standard"));
+    d.push_back(toggle("interface", "opening", "Play the opening", true));
+    d.push_back(toggle("interface", "grid_lines", "Cell edges close up", true));
 
     d.push_back(number("audio", "master", "Master volume", 0, 100, 5, 80, "%"));
     d.push_back(number("audio", "music", "Music", 0, 100, 5, 70, "%"));

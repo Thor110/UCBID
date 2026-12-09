@@ -6,6 +6,7 @@
 
 #include "app/platform.hpp"
 #include "core/text.hpp"
+#include "render/globe_renderer.hpp"
 #include "render/renderer2d.hpp"
 #include "ui/screens.hpp"
 
@@ -29,6 +30,10 @@ struct App {
     std::unique_ptr<ui::Interface> ui;
     JobSystem jobs{0};
     std::unique_ptr<record::Session> session;
+    std::unique_ptr<planet::Grid> grid = planet::make_h3_grid();
+    std::unique_ptr<render::GlobeRenderer> globe; // remade when the planet changes
+    u64 globe_seed = 0;
+    i64 frames_drawn = 0;
 
     ui::UiInput input;
     ui::UiContext ctx;
@@ -153,6 +158,8 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char** argv) {
     }
 
     a->ui = std::make_unique<ui::Interface>(a->settings, a->bindings);
+    a->ui->set_grid(a->grid.get());
+    if (!a->start_new_game) a->ui->start_opening();
     a->ctx.version = kVersion;
     if (const char* name = SDL_GetRendererName(a->renderer)) a->ctx.renderer = name;
     refresh_choices(*a);
@@ -174,6 +181,7 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* e) {
         a->input.mouse_x = e->button.x;
         a->input.mouse_y = e->button.y;
         if (e->button.button == SDL_BUTTON_LEFT) a->input.left_click = true;
+        if (e->button.button == SDL_BUTTON_LEFT && e->button.clicks == 2) a->input.double_click = true;
         if (e->button.button == SDL_BUTTON_RIGHT) a->input.right_click = true;
         break;
     case SDL_EVENT_MOUSE_WHEEL: a->input.wheel += e->wheel.y; break;
@@ -198,6 +206,21 @@ SDL_AppResult SDL_AppIterate(void* appstate) {
 
     int w = 0, h = 0;
     SDL_GetCurrentRenderOutputSize(a->renderer, &w, &h);
+    // what is held down now: keys by name, and the mouse buttons
+    a->input.held.clear();
+    {
+        int numkeys = 0;
+        const bool* keys = SDL_GetKeyboardState(&numkeys);
+        for (int k = 0; keys && k < numkeys; ++k)
+            if (keys[k]) a->input.held.emplace_back(SDL_GetScancodeName(static_cast<SDL_Scancode>(k)));
+    }
+    const SDL_MouseButtonFlags buttons = SDL_GetMouseState(nullptr, nullptr);
+    if (buttons & SDL_BUTTON_LMASK) a->input.held.emplace_back("Mouse Left");
+    if (buttons & SDL_BUTTON_MMASK) a->input.held.emplace_back("Mouse Middle");
+    if (buttons & SDL_BUTTON_RMASK) a->input.held.emplace_back("Mouse Right");
+    if (buttons & SDL_BUTTON_X1MASK) a->input.held.emplace_back("Mouse 4");
+    if (buttons & SDL_BUTTON_X2MASK) a->input.held.emplace_back("Mouse 5");
+
     ui::UiRequests req;
     if (a->start_new_game) req.new_game = true, a->start_new_game = false;
     a->ui->frame(a->input, a->ctx, static_cast<float>(w), static_cast<float>(h), a->draw, req);
@@ -234,9 +257,19 @@ SDL_AppResult SDL_AppIterate(void* appstate) {
         }
     }
 
-    SDL_SetRenderDrawColor(a->renderer, 0, 0, 0, 255);
+    SDL_SetRenderDrawColor(a->renderer, 2, 4, 8, 255);
     SDL_RenderClear(a->renderer);
+    const view::Scene& scene = a->ui->scene();
+    if (scene.globe) {
+        if (!a->globe || a->globe_seed != scene.planet_seed) {
+            a->globe = std::make_unique<render::GlobeRenderer>(*a->grid, scene.planet_seed);
+            a->globe_seed = scene.planet_seed;
+        }
+        const float brightness = static_cast<float>(a->settings.get_int("display.brightness")) / 100.0f;
+        a->globe->draw(a->renderer, scene, static_cast<float>(w), static_cast<float>(h), brightness);
+    }
     render::draw(a->renderer, a->draw);
+    ++a->frames_drawn;
     if (req.screenshot) screenshot(*a);
     SDL_RenderPresent(a->renderer);
 
@@ -249,8 +282,11 @@ SDL_AppResult SDL_AppIterate(void* appstate) {
         if (spent < frame_ns) SDL_DelayPrecise(frame_ns - spent);
     }
     if (a->frames_left > 0 && --a->frames_left == 0) {
-        SDL_Log("ran the frames asked for: %s, state %s", a->session ? "in a game" : "in the menu",
-                a->session ? hex_u64(a->session->world().state_hash()).c_str() : "-");
+        const auto* st = a->globe ? &a->globe->stats() : nullptr;
+        SDL_Log("ran the frames asked for: %s, state %s; the globe drew %zu cells (%zu beneath), %zu triangles, finest res %d",
+                a->session ? "in a game" : "in the menu",
+                a->session ? hex_u64(a->session->world().state_hash()).c_str() : "-", st ? st->cells : usize{0},
+                st ? st->under : usize{0}, st ? st->triangles : usize{0}, st ? st->finest : 0);
         return SDL_APP_SUCCESS;
     }
     return req.quit ? SDL_APP_SUCCESS : SDL_APP_CONTINUE;

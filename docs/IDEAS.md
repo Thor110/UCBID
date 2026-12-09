@@ -67,8 +67,8 @@ the roadmap step that built it).
 | 3.1 | A full-size Earth from real data first, mining data included, the gaps generated | Edward, 9 Dec 2026 | designed (§10) |
 | 3.2 | Generated parts of the Earth get their own seeds | Edward, 9 Dec 2026 | designed (§10.2) |
 | 3.3 | Random planets from seeds, as well as the default Earth | Edward, 9 Dec 2026 | designed (§10.2) |
-| 3.4 | A 3D globe as the main view, divided as the Earth is now: continents, countries, their regions, sectors within | Edward, 9 Dec 2026 | designed (§9) |
-| 3.5 | Hexagons under the borders, with H3 | Edward and Claude, 9 Dec 2026 | designed (§16.3) |
+| 3.4 | A 3D globe as the main view, divided as the Earth is now: continents, countries, their regions, sectors within | Edward, 9 Dec 2026 | designed (§9); **built** in part (step 3, 9 Dec 2026: the 3D globe of hexagons, lit by the Sun; the borders come with the baker, step 4) |
+| 3.5 | Hexagons under the borders, with H3 | Edward and Claude, 9 Dec 2026 | designed (§16.3); **built** (step 3, 9 Dec 2026: H3 4.6.0 behind `planet::Grid`) |
 | 3.6 | Provenance of every value: measured, inferred, generated; surveys reveal, never reroll | Claude, 9 Dec 2026 | designed (§10.3) |
 | 3.7 | The OLAP grid's layout across the globe kept as the master plan, whatever becomes of the flywheels | Edward, 9 Dec 2026 | designed (§15.1) |
 
@@ -98,11 +98,11 @@ the roadmap step that built it).
 | 4.23 | The grid's stations as the junctions of the rail between their intersections, with free space around them | Edward, 9 Dec 2026 | designed (§15.1) |
 | 4.24 | Jump forward by increments (100,000 years, 1 million years, or any amount), as well as the speed controls | Edward, 9 Dec 2026 | designed (§17.2); **built** (step 2, 9 Dec 2026: the jump panel, its presets and any typed number of years, on the stand-in world; `src/sim/jump`) |
 | 4.25 | All the settings a finished game needs: key controls, graphics settings, resolution detected on the first start | Edward, 9 Dec 2026 | designed (§18); **built** (step 2, 9 Dec 2026: the settings file and screens, rebindable keys and mouse, the first-start detection and graphics test; `src/ui`, `src/app`) |
-| 4.26 | The main menu: the fully built Earth turning round the Sun, day and night, the Sun in view every few turns, night lights, the grid visible from space | Edward, 9 Dec 2026 | designed (§18.4) |
+| 4.26 | The main menu: the fully built Earth turning round the Sun, day and night, the Sun in view every few turns, night lights, the grid visible from space | Edward, 9 Dec 2026 | designed (§18.4); **built** in part (step 3, 9 Dec 2026: the Earth turning, its day and night in forty seconds, the camera drifting so the Sun now and then sets behind the limb; a stand-in planet until the Earth's data, and no night lights or grid until the built world) |
 | 4.27 | The menu's Earth from the player's own latest save, Moon and all, or not | Claude, 9 Dec 2026 | designed (§18.4), as an option |
 | 4.28 | Keys 1 to 9 for the speeds, 0 for normal speed | Edward, 9 Dec 2026 | designed (§17.1, §18.3): ×2, ×5, ×10, ×20, ×50, ×100, ×200, ×500, ×1,000; **built** (step 2, 9 Dec 2026) |
-| 4.29 | The mouse turns the globe and pans the map; middle button turns the camera; the wheel zooms | Edward, 9 Dec 2026 | designed (§18.3) |
-| 4.30 | At start-up the Earth spins into the gear of the logo as the title, then everything but the Earth fades into the main menu's background | Edward, 9 Dec 2026 | designed (§18.4): a few seconds, skippable, a simple fade with reduced motion |
+| 4.29 | The mouse turns the globe and pans the map; middle button turns the camera; the wheel zooms | Edward, 9 Dec 2026 | designed (§18.3); **built** (step 3, 9 Dec 2026: drag turns the globe holding the grabbed point under the cursor; middle drag turns and tilts; the wheel zooms to the cursor; double click flies in; click selects a cell) |
+| 4.30 | At start-up the Earth spins into the gear of the logo as the title, then everything but the Earth fades into the main menu's background | Edward, 9 Dec 2026 | designed (§18.4): a few seconds, skippable, a simple fade with reduced motion; **built** (step 3, 9 Dec 2026: the Earth turns out of the dark, the gear turns into place round it with the title, then fades as the camera eases into the menu; any input skips it; a plain fade with reduced motion; an option to switch it off) |
 | 4.14 | The best strategy, the speedrun: move people from the coastal cities to high ground in the first centuries | Edward, 9 Dec 2026 | designed (§11.10) |
 | 4.15 | No wild science fiction; fusion allowed, as it is becoming real | Edward, 9 Dec 2026 | designed (§11.8) |
 | 4.11 | Brutalist, with futurism; warm where people live, cold where machines work | Edward; the moodboard | designed (§14) |
@@ -175,7 +175,7 @@ the roadmap step that built it).
 | 6.40 | The snapshot stone as the main idea kept from *Time-lapse*, its reach depending on whether Departure proves viable | Edward, 9 Dec 2026 | designed (§17.3); revises 6.33 |
 | 6.41 | The stone's design from Edward's image: the OLAP logo (the Earth inside a gear) at the centre, concentric circles, six engraved tripod circles, star charts round an outer ring, degrees of rotation round the edge, pictographs and symbols; made when needed from these parts | Edward, 9 Dec 2026 | designed (§17.3) |
 | 6.42 | The OLAP logo (the Earth inside a gear) as the game's emblem, or its icon | Claude, 9 Dec 2026 | revised by 6.43 |
-| 6.43 | The OLAP logo as the game's emblem | Edward, 9 Dec 2026 | designed (§14): the image a reference, the emblem drawn as vector shapes |
+| 6.43 | The OLAP logo as the game's emblem | Edward, 9 Dec 2026 | designed (§14): the image a reference, the emblem drawn as vector shapes; **built** in part (step 3, 9 Dec 2026: the gear drawn as shapes in the opening; twelve teeth, to be matched to the image) |
 | 6.19 | The Moon: losing it on Departure expected, debated throughout, towards the window; keeping it likely leads to failure, but not certainly unless the numbers against the time guarantee it | Edward, 9 Dec 2026 | designed (§15.6) |
 
 ## 7. Technical and release

@@ -4,7 +4,7 @@
 the player, as Earth's planning AI, turns a unified Earth into one underground civilisation, and
 puts every planned work to the committees of Earth before it is built.*
 
-**Concept by Edward James Gordon.** Draft 15, 9 December 2026. C++20 and SDL3, the same foundation
+**Concept by Edward James Gordon.** Draft 16, 9 December 2026. C++20 and SDL3, the same foundation
 as the Potentia projects. A state space of its own, complete in itself; Sieve is an optional
 attachment, never a dependency (§16.5).
 
@@ -1478,7 +1478,7 @@ the built works), so they match the game's own Earth. NASA's Blue Marble and Bla
 
 Each step finished before the next, unless said.
 
-1. **This document**, discussed and settled. *Done (draft 15).*
+1. **This document**, discussed and settled. *Done (draft 15; draft 16 records steps 2 and 3).*
 2. **Skeleton**: CMake, SDL3 window, the module layout, CI on three platforms, the determinism test;
    the settings file, the first-start detection, rebindable controls and the settings screens (§18).
    *Built, 9 December 2026 (docs/BUILDING.md): every module of §16.2 with its first code; the
@@ -1487,10 +1487,22 @@ Each step finished before the next, unless said.
    speeds and the long jump; the decision log, saves and replay; the settings file and screens,
    rebindable controls, first-start detection and the graphics test; the headless tool and the
    baker's placeholder; 31 tests, and CI on Windows, Linux and macOS that checks the standard
-   scenario ends in the same state everywhere. Waits on its first run on GitHub's three systems.*
+   scenario ends in the same state everywhere. Its first run on GitHub passed on Windows (MSVC) and
+   Linux, with the same end state; the macOS job waited for a runner and was cancelled before it
+   started, so macOS is still to be seen.*
 3. **The globe**: the hexagonal grid, integer addressing, a 3D globe with the mouse and keyboard camera
    (§18.3), the day and night
    sides, and the main menu's Earth (§18.4).
+   *Built, 9 December 2026: H3 4.6.0 behind `planet::Grid` (counts, parents, children, neighbours,
+   cells as text, positions in millimetres); the globe drawn cell by cell, its detail following the
+   camera from resolution 2 for the whole Earth to 9 close up, finer near and coarser towards the
+   horizon; lit by the Sun from the date and time (the seasons from the axial tilt), with a soft
+   terminator, the atmosphere at the limb, the stars and the Sun itself; the camera of §18.3 on the
+   mouse and the keys; the cell under the cursor and a selected cell's details; the opening of §18.4
+   and the menu's turning Earth. Until the baker brings the Earth (step 4) the globe shows a stand-in
+   planet made from the seed, for drawing only. The globe is drawn with SDL's 2D renderer's triangles,
+   which work on every system and card, the software renderer included; the move to SDL_GPU (§16.1)
+   comes with the close-up world, which needs depth (step 6).*
 4. **The baker, first data**: elevation, sea-floor depth, and the borders (continents, countries,
    first-level regions), into the first anchor; sectors grouped inside regions.
 5. **Geological columns**: crust, rock types, heat flow; generated detail from seeds; the cut-away;
