@@ -84,7 +84,7 @@ Options: `-DUCBID_BUILD_GAME=OFF` (no SDL, no game), `-DUCBID_BUILD_TESTS=OFF`, 
 | `ucbid` | The game. `--new-game` starts a game at once; `--frames N` quits after N frames (for the build's checks). |
 | `ucbid-headless` | The simulation without a window. `scenario` runs the standard scenario and prints its end state; `replay <file.ucbidlog>` replays a saved game. Both take `--threads N`. |
 | `ucbid-baker` | Turns the real-world datasets into the Earth anchor, `data/earth.anchor` (see "Baking the Earth" below). |
-| `tests/ucbid_tests` | Every test; `ctest` runs it by area (core, planet, sim, civic, record, ui, view, baker, earth, pit, determinism). |
+| `tests/ucbid_tests` | Every test; `ctest` runs it by area (core, planet, sim, civic, record, ui, view, baker, earth, pit, people, rings, architecture, horizon, meeting, hazards, demography, research, power, mining, rockmass, relief, labour, motions, logo, star, orbit, determinism). |
 
 ## The layout
 

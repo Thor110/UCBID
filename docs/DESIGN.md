@@ -1908,9 +1908,174 @@ Each step finished before the next, unless said.
     build, with no fuel, drawn before the old grid, whose uranium then lasts longer and, once spent,
     leaves the First Centre on its own power. With one, the tutorial's First Centre keeps its 50,000 to
     the default horizon, and the game ends in the Long Wait. The standard scenario's state changes
-    with all of it. Still to come: shareholder proposals between meetings (the Moon, an evacuation);
-    committees merged, split or added by the meeting; emergency powers; teams' standing feeding the
+    with all of it. Still to come: shareholder proposals between meetings (the Moon, an evacuation;
+    motions at the meetings came with the night's building blocks, below); committees merged, split or
+    added by the meeting; teams' standing feeding the
     trust; the other endings and real events.*
+14a. **The procedural building blocks** (built over the night of 9 December 2026, each system on its
+    own, tested and committed; the reasoning behind any figure I was unsure of is in
+    `docs/CLAUDE-IDEAS.md`). *Built:*
+    - **Region profiles** (`sim/hazards`, §11.1): every region has a climate (the Köppen groups, by
+      people: two in five tropical), how hard its ground shakes (GEM's classes), how many of its people
+      live near the coast (two in five in all), less than ten metres above the sea (one in nine), and
+      on a hundred-year floodplain (one in four or five), a development index (0.42 to 0.96) and how
+      many live in towns, drawn from the seed on a stream of its own so the world's statistics match
+      the real one's. Development lifts a region's Health, Learning and Housing in the dividend.
+    - **Hazards** (`sim/hazards`, §11.9), replacing the stand-in's one disaster in 200,000 years. Nine
+      local hazards (earthquakes, tsunamis, floods, storms, heat waves, droughts and famine, volcanoes,
+      wildfires, landslides), each with the real record's heavy tail as rates of events killing at
+      least 10, 100 ... 1,000,000 per century per ten million exposed; how many are exposed comes from
+      the profile, how many of them die from development (vulnerability falls as (1 − HDI)², faster
+      for storms and famine) and warnings (a full system saves nine in ten from a storm, one in ten
+      from an earthquake). On the whole, about one person in 100,000 a year, as in the twentieth
+      century. Four global hazards come as threats, detected before they strike where the real world
+      would see them: impacts by size (50 m every thousand years to 10 km every hundred million;
+      asteroids of 140 m and more found decades out and more often than not turned aside, comets a
+      year or two out and not), the great eruptions (VEI 7 about every 700 years, VEI 8 every 30,000,
+      with months to years of unrest), pandemics (from an epidemic every 30 years to a Black Death
+      every 5,000, seen from the first cases to the peak), and the sky (a gamma-ray burst or a near
+      supernova, without warning, once in hundreds of millions of years). The First Centre, below
+      ground with its doors shut, is spared all of them. In a long step, only the last century's
+      events touch the people (they recover from the earlier ones), but all are counted, by hazard.
+      **The sea** rises from 0.4 to 1.4 m over 2000's level in 2126 towards 2 to 25 m, over centuries
+      to millennia, as the seed chooses; it takes the low coasts (defences hold some of them, while
+      under two metres, the more developed the more), and their people move inland. The world panel
+      on **I** shows the regions, one in full with its risk register (what each hazard would take in
+      a year, how likely a year with 1,000 dead is, how much warning there is), the threats coming,
+      the sea, the last disasters and what every hazard has taken.
+    - **Demography** (`sim/demography`, §11.1), replacing the stand-in's gap-closing. A region's
+      fertility (children per woman) and life expectancy follow its development along the demographic
+      transition's curve (WPP 2024 against the HDI: about 5 children and 60 years at 0.50, 2.5 and 73
+      at 0.70, 1.6 and 80 at 0.88), and development rises towards 0.950 (an e-folding of 120 years).
+      Fertility away from replacement moves the people by ln(TFR / 2.1) per 29-year generation, and
+      comes back towards replacement over the centuries (an e-folding of 400 years); room fills at the
+      region's own pace. Together: logistic growth, solved exactly over a step of any length, towards
+      a level that is all of a region's room at replacement and less below it. The world grows for
+      about a century as the less developed regions finish their transition, dips as fertility falls
+      below replacement, and settles full again over a millennium. The world panel gives each
+      region's fertility, life expectancy, mean age, growth and where it is heading.
+    - **Food** (`sim/food`, §11.2, §11.4): a person needs 2,500 kcal a day grown (121 W, round the
+      clock) and 75 g of protein. The pit's terraces are rings of sunlit benches 100 m wide (310 ha a
+      level in a 5 km pit), feeding 20 people a hectare at the equator, following cos² of the latitude
+      (5 at 60°N), a fifth shaded by the walls; their soil is the printers' compost. Everyone else eats
+      from **the deep farms**: crops under LEDs (light to food at 1.5%: 8.1 kW a person) with a fifth of
+      the diet from microbial protein grown on hydrogen (15%): 6.6 kW a person, drawn as the people's
+      own power before the dig gets any. Electrosynthetic food (bacterial protein with fats and sugars
+      made from CO₂ and hydrogen) takes 0.7 kW a person once researched. At Kymenlaakso the benches feed
+      a few thousand; the First Centre's 50,000 need some 320 MW for their food. The flows panel shows
+      who the sun feeds and what the rest's food takes.
+    - **Research** (`civic/research`, §11.8): twenty topics in seven fields, each grounded
+      (established, demonstrated, speculative) with its source, a cost in researcher-years and a least
+      time no effort can shorten (the experiments and prototypes take what they take). The researchers
+      are half one in a thousand of the shareholders, more or fewer as Research & Learning trusts the
+      AI; they take one topic at a time, the player's choice (logged as `research <id>`) or the first
+      open one, and move on when its work is done; it is ready when its least time has passed too.
+      Felt now: microbial protein at scale; brighter LEDs and better crops (the deep farms at 4.0 kW a
+      person); electrosynthetic food (0.7 kW); vaccines in a hundred days (pandemics take half);
+      warnings for everyone (the local hazards a fifth fewer); planetary defence (a sixth more asteroids
+      turned aside). Opened for the systems to come: storage in caverns, uranium from the sea, fast
+      breeders, fusion's three steps (a plant's gain above one, breeding tritium, walls that survive
+      the neutrons) and its power plants, recovery to 99%, continuous boring, and the end-game's
+      flywheels, launch accelerators and neutrino signals. The space elevator's cable may prove
+      impossible: the seed decides (a little better than even that it can be made), and the research
+      says so when it ends. The panel on **Y** shows the researchers, the topic in hand, and the tree by
+      field with each topic's grounding, needs, cost, least time and a button to put it next.
+    - **Power** (`civic/works`, `sim/world`, §11.2): two more works of the First Centre's own. A
+      **fission plant** (a 1.1 GW pressurised-water reactor in a cavern, eight years to build, eight at
+      most) burns 200 t of natural uranium a GW-year, as the old fleet does, or 3.3 t once fast
+      breeders are researched; a **fusion plant** (1 GW, ten years) can be proposed once fusion power
+      is researched, and needs no uranium. The plants with no fuel (geothermal, fusion) carry the load
+      first, then the First Centre's reactors, then the old grid. Once **uranium from the sea** is
+      researched, what the old cities' stock lacks comes from the oceans' 4.5 billion tonnes: the old
+      grid no longer goes dark when the stock is spent (and comes back if it already had). Both plants
+      are put to the committees like any work; their teams read them (the rock as containment, the
+      spent fuel's record for a hundred thousand years, tritium counted to the gram). The flows panel
+      gives the plants, whether the reactors breed, and how much of the uranium came from the sea.
+    - **Mines and upkeep** (`sim/mining`): every work now has a **service life** (a geothermal
+      plant's wells 30 years, a fission plant 60, the terraces' benches a century). Once its first
+      life is over it is renewed, steadily, for 60% of its first bill, of which half is recovered
+      without a recycling centre, 90% with one and 99% once recovery is researched. The rest is drawn
+      from the yard, then the old cities' stock; what cannot be found is **owed**, and the works'
+      **condition** falls with the debt (to nothing at ten years of unmet upkeep), and with it what
+      they give: homes, water, air and food. Over geological time only the rock can make good what
+      every renewal loses, so a survey finds the **ore deposits** round the site, drawn from the
+      seed by the USGS grade-tonnage models (banded iron, porphyry copper, laterite bauxite only in the
+      tropics, carbonatite rare earths, sandstone uranium, limestone for cement), each log-normal about
+      its median. A **mine and its mill** (10 Mt of ore a year, 88% recovered) can then be proposed;
+      each takes up the next metal in turn, works its deposits best first, and then the common rock
+      at the crust's own abundances, a far poorer ore. A tenth of the waste rock is crushed for
+      aggregate. Mines draw their power after the people's; the flows panel gives them and the upkeep.
+    - **The rock mass** (`gen/rockmass`): every depth of a column is rated as the profession rates
+      it: Bieniawski's **RMR** (intact strength, RQD, the joints' spacing and condition, water), Hoek's
+      **GSI**, and Barton's **Q**, with the joints drawn from the cell's seed, closing with depth and
+      weathered in the top 30 m. The **stresses**: the weight above (and the sea) down, Sheorey's ratio
+      across, several times the vertical near the surface and near it deep down. From them the rock
+      mass's modulus and strength (Hoek–Diederichs; Hoek–Brown), and its **behaviour**: sound, blocky,
+      weak, spalling and rockburst where the wall stress passes half and two-thirds of the rock's
+      strength (Barton's SRF table), squeezing where an unsupported wall would close by more than 1%
+      (Hoek & Marinos), and creep in rock salt and ice. The selected cell's panel gives it halfway to
+      the buildable level, and the cut-away under the pointer.
+    - **Caverns and tunnels** (`gen/cavern`): the Q-system's design for an opening by its use (the
+      excavation support ratio: 0.8 where people gather, 1.0 for a main line, 1.3 for a store, 1.6
+      for a mine's drive): the span that stands unsupported (2 ESR Q^0.4), the widest that can be
+      held, the bolts' length and spacing, the fibre-reinforced shotcrete, ribs or a cast lining, the
+      roof's pressure, and what a metre of it takes: rock dug, steel and cement.
+    - **Relief cities** (`sim/relief`, §11.10): a relief city for a million people on high ground
+      is put to the committees for a region (I, the world panel), three to a region, and takes three
+      years. Its relief centre trains the region's **community engagement units**, 40 a year up to 400,
+      each reaching 20,000 people a year to warn them honestly and invite them. Of those reached, a
+      share accepts each year: more the more the place struggles, the more it is at risk (its low
+      coast, the sea already taken, the last ten years' disasters), and the more Culture & Learning is
+      trusted; a quarter more once the warnings are honest by research. At most a tenth of a region
+      moves in a year. In a relief city people are out of the local disasters' reach; the world's reach
+      them as they would a developed place. The First Centre takes its new residents from the relief
+      cities first, the fullest first. Those still at the surface at the horizon count as having stayed.
+    - **Crews, skills and training** (`sim/labour`, §11.10, §11.11): seven skills (excavation,
+      construction, power, farming, care, engagement, research). One in twenty of the world's workers
+      in each, by the 2020s' shares of employment, volunteers for the great work. The works need crews
+      to build (a worker-year for every 150 t of the bill, and every 250,000 t bored) and to run (a
+      gigawatt of fission 700, a mine 2,000, a relief city's carers and its engagement units); the dig
+      and the camp count too. A work begun short of a skill takes longer, by its need over what is
+      spare, up to four times, and the AI promises the longer time. **Training centres** train 2,000
+      a year each over a 35-year working life; **standing orders** (H, logged) send them to the skill
+      most short, or evenly.
+    - **Shareholder motions and emergency powers** (`sim/motions`, §7): at a General Meeting the
+      shareholders may table a motion of their own, from what they see: a relief city for a region the
+      disasters or the sea have hit hard, planetary defence when an impactor is found, vaccines when
+      a pandemic comes, power of the First Centre's own before the uranium runs out, a mine when the
+      works are wearing. Carried at half the votes, the AI must answer it by the next meeting: honoured,
+      the meeting's trust rises by 4; ignored, it falls by 6. While an extinction-class threat is known
+      (a twentieth of the world or more), the AI may **act first**: a work begins in a week without the
+      committees, at once costing every committee 4 of its trust, and the next meeting 3 more. Both are
+      in the meeting's panel (U); the works can be begun from the First Centre's and the world's.
+    - **Names and logos (N14):** each of the 24 teams is backed by a named group whose name is built
+      from word parts in the manner of the First Centre's naming tradition (eleven families of
+      traditions, plain ASCII, no real names), followed by its trade word. Each group has a logo drawn
+      from its seed: a frame, a mark, an angle and two colours from its industry's palette (cold for
+      operations, power and command; warm for transit, habitation, culture and the excavations; green
+      for farms and wellness; orange for heat and industry; red kept for alarms). Every logo in a set
+      differs from each earlier one in at least two of those four features, so no two look alike. The
+      logos come out as convex polygons and are drawn in the committees panel (U).
+    - **The star and the planet's clock (N15):** a planet is a handful of numbers (its star's mass and
+      age, its orbit, radius, sea, albedo, greenhouse and tectonics), and the textbook relations give
+      the rest: the star's brightness (L = M^4), size, temperature and main-sequence life (10 billion
+      years times M^-2.5); its brightening, the Sun's curve (Gough 1981) stretched to the star's life;
+      the planet's year, sunlight, equilibrium and surface temperatures, mass (M ~ R^3.7 for rock),
+      gravity and escape velocity; and the stages of the end, set by the sunlight at which Earth's come
+      and moved by the runaway greenhouse's threshold, lower round cooler stars and higher on heavier
+      worlds (Kopparapu et al. 2013, 2014). Earth's numbers give back the years of the stages exactly. A
+      random planet is drawn habitable now, round a star of 0.75 to 1.25 suns, a third to three fifths
+      through its life; the scoreboard (L) shows the one each seed would give. Generating its terrain is
+      the step still to come.
+    - **The orbit ledger's physics (N16):** the numbers of §15.5 and §15.6, worked out in whole numbers
+      in the olap module rather than written down: the orbit that keeps today's sunlight to the horizon
+      and the energy to reach it; a steered asteroid's pass (the turn of its path, the Earth's kick, the
+      energy along its path), the Roche limit and the tides; the passes needed and how often; how far
+      Jupiter moves; the speeds for Departure, the passes they take with one asteroid, and the Earth's
+      Hill sphere at the Jupiter pass, which decides the Moon; the perihelion tug's best, and why it is
+      too slow; the flywheels' mass streams. Tests hold every figure in §15 to within a few percent. The
+      master plan (M) shows the ledger as reckoned for the game's own horizon; the programme itself is
+      to come.
 15. **Random planets**: the same pipeline, without an anchor.
 16. **The OLAP end-game**: flywheels, alignment, accelerators, the orbit, the Founder's papers.
 

@@ -10,6 +10,9 @@
 
 #include "civic/committees.hpp"
 #include "core/text.hpp"
+#include "gen/logo.hpp"
+#include "gen/names.hpp"
+#include "gen/people.hpp"
 #include "sim/dividend.hpp"
 
 #include <algorithm>
@@ -27,6 +30,21 @@ Colour trust_colour(i32 t) { return t >= 60 ? pal::kTeal : t >= 35 ? pal::kAmber
 std::string share(i64 part, i64 whole) {
     if (whole <= 0) return "0%";
     return std::to_string((part * 100 + whole / 2) / whole) + "%";
+}
+
+// A logo's convex parts, fanned into triangles, in a square of side `size` at (x, y).
+void draw_logo(const gen::Logo& logo, float x, float y, float size, DrawList& out) {
+    std::vector<Vtx> tris;
+    const float half = size / 2, cx = x + half, cy = y + half;
+    for (const gen::LogoShape& shape : gen::logo_shapes(logo)) {
+        const Colour c{shape.colour.r, shape.colour.g, shape.colour.b};
+        auto at = [&](usize k) {
+            return Vtx{cx + static_cast<float>(shape.points[k][0]) * half / 1000.0f,
+                       cy - static_cast<float>(shape.points[k][1]) * half / 1000.0f, c};
+        };
+        for (usize k = 1; k + 1 < shape.points.size(); ++k) tris.insert(tris.end(), {at(0), at(k), at(k + 1)});
+    }
+    out.triangles(std::move(tris));
 }
 
 const char* mandate_means(civic::Mandate m) {
@@ -109,6 +127,27 @@ float Interface::draw_meeting(const UiInput& in, float x, float w, float h, Draw
         }
     }
 
+    // the shareholders' motions and the emergency powers (the night's N13)
+    if (!world.motions().empty() || world.emergency_open()) {
+        p.gap();
+        p.heading("The shareholders' motions", std::to_string(world.motions().size()) + " tabled", pal::kTeal);
+        const auto& ms = world.motions();
+        for (usize k = ms.size() > 4 ? ms.size() - 4 : 0; k < ms.size(); ++k) {
+            const sim::Motion& m = ms[k];
+            p.para("Term " + group_thousands(m.meeting) + ": " + sim::motion_text(m) + ", " + std::to_string(m.support_pct) +
+                       "% for it; " + sim::motion_state_name(m.state) +
+                       (m.state == sim::MotionState::Open ? ", to be answered by the next meeting" : ""),
+                   m.state == sim::MotionState::Open ? pal::kAmber : m.state == sim::MotionState::Ignored ? pal::kAlarm : pal::kDim, 1);
+        }
+        if (world.emergency_open())
+            p.para("An extinction-class threat is known: the AI may act first, under emergency powers, and explain to the "
+                   "meeting after (the First Centre's panel, and the world's for a relief city). Each use costs every "
+                   "committee 4 of its trust, and the meeting 3 more.",
+                   pal::kAlarm, 1);
+        else if (world.emergency_uses() > 0)
+            p.para("Emergency powers used " + std::to_string(world.emergency_uses()) + " times this term.", pal::kAmber, 1);
+    }
+
     // the committees
     p.gap();
     p.heading("The committees", "their trust, " + std::to_string(trust.mean()) + " on the whole", trust_colour(trust.mean()));
@@ -125,6 +164,39 @@ float Interface::draw_meeting(const UiInput& in, float x, float w, float h, Draw
                         std::to_string(world.standing()[k]) + ")";
         p.para(line, pal::kDim, 1);
     }
+
+    // the named groups behind the teams, each with its logo (the night's N14)
+    p.gap();
+    p.heading("The groups behind the teams", std::to_string(teams.size()));
+    gen::Tradition tradition = gen::Tradition::English;
+    if (earth_ && centre_) {
+        const planet::Earth& e = earth_->data();
+        tradition = gen::tradition_of(e.countries[e.country[centre_->anchor_index]].code);
+    }
+    p.para(std::string("Founded where the First Centre is, their names in the manner of ") + gen::tradition_name(tradition) +
+               " names.",
+           pal::kDim);
+    std::vector<gen::Industry> industries;
+    for (const auto& t : teams) industries.push_back(static_cast<gen::Industry>(t.committee));
+    const std::vector<gen::Logo> logos = gen::distinct_logos(world.seed().child("team-logos"), industries);
+    std::vector<std::string> names;
+    for (const gen::TeamGroup& group : gen::team_groups(world.seed(), industries, tradition)) names.push_back(group.name);
+    const usize rows = (teams.size() + 1) / 2;
+    p.canvas(64, static_cast<float>(rows) * 3.2f, [teams, logos, names, s](Rect r, DrawList& d) {
+        const float cell_w = r.w / 2, cell_h = r.h / static_cast<float>((teams.size() + 1) / 2);
+        const float g8 = DrawList::kGlyph * s;
+        for (usize k = 0; k < teams.size(); ++k) {
+            const float cx = r.x + static_cast<float>(k % 2) * cell_w, cy = r.y + static_cast<float>(k / 2) * cell_h;
+            const float size = cell_h * 0.85f;
+            draw_logo(logos[k], cx, cy + (cell_h - size) / 2, size, d);
+            d.text(cx + size + g8 * 0.6f, cy + cell_h * 0.18f, teams[k].name, pal::kText, s);
+            // the group's name, smaller until it fits its column
+            const float room = cell_w - size - g8 * 1.2f;
+            float scale = s * 0.75f;
+            while (scale > s * 0.5f && DrawList::text_width(names[k], scale) > room) scale *= 0.92f;
+            d.text(cx + size + g8 * 0.6f, cy + cell_h * 0.18f + g8 * 1.2f, names[k], pal::kDim, scale);
+        }
+    });
 
     p.place(&panel_states_["meeting"], panel_room(w, h));
     const Rect r = p.draw(in, out, x, g * 4.4f, g * 30, w * 0.4f, s, pal::kTeal);

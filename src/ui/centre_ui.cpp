@@ -356,6 +356,10 @@ float Interface::draw_first_centre(const UiInput& in, float w, float h, DrawList
             {Work::CompostPrinter, "compost printer", "compost printers", "A compost printer"},
             {Work::Roof, "roof stage", "roof stages", "A roof stage"},
             {Work::Tunnel, "tunnel", "tunnels", "The first tunnel"},
+            {Work::Fission, "fission plant", "fission plants", "Fission"},
+            {Work::Fusion, "fusion plant", "fusion plants", "Fusion"},
+            {Work::Mine, "mine", "mines", "A mine"},
+            {Work::TrainingCentre, "training centre", "training centres", "Training"},
         };
         std::string line;
         for (const Kind& k : kList)
@@ -368,7 +372,7 @@ float Interface::draw_first_centre(const UiInput& in, float w, float h, DrawList
                            civic::stage_name(o->stage),
                        pal::kAmber, 1);
         // in rows: the ground, the power and heat; the people's; the later questions
-        static constexpr usize kRows[] = {5, 5, 2};
+        static constexpr usize kRows[] = {5, 5, 6};
         usize at = 0;
         for (usize n : kRows) {
             std::vector<Panel::Button> row;
@@ -376,6 +380,19 @@ float Interface::draw_first_centre(const UiInput& in, float w, float h, DrawList
                 const Work k = kList[at].work;
                 row.push_back({kList[at].button, world.can_propose(k), [this, k] { propose_work(k); }, false});
             }
+            p.buttons(std::move(row));
+        }
+        // emergency powers (the night's N13): act first, explain after
+        if (world.emergency_open()) {
+            p.para("An extinction-class threat is known: the AI may begin a work at once, without the committees, and "
+                   "answer for it at the next General Meeting.",
+                   pal::kAlarm);
+            std::vector<Panel::Button> row;
+            for (const Work k : {Work::Roof, Work::AirPlant, Work::Waterworks, Work::Geothermal, Work::Terraces})
+                row.push_back({std::string("Act first: ") + std::string(civic::work_info(k).tag), world.can_propose(k), [this, k] {
+                                   if (const u32 id = session_->propose_emergency(k))
+                                       status("Emergency powers: proposal " + std::to_string(id) + " begins in a week. The meeting will judge it.");
+                               }, false});
             p.buttons(std::move(row));
         }
         const i32 levels = world.terrace_levels();

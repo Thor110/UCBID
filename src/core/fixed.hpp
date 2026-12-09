@@ -75,4 +75,15 @@ constexpr Fixed clamp(Fixed v, Fixed lo, Fixed hi) { return v < lo ? lo : (hi < 
 constexpr Fixed min(Fixed a, Fixed b) { return a < b ? a : b; }
 constexpr Fixed max(Fixed a, Fixed b) { return a < b ? b : a; }
 
+// e^(−x), exactly the same everywhere: x ≥ 0 (1 below it; 0 from 40 up).
+Fixed exp_neg(Fixed x);
+// e^x for |x| < 21: through exp_neg, inverted when x is positive.
+Fixed exp_fixed(Fixed x);
+// A whole square root, rounded down.
+i64 isqrt(i64 v);
+// ln(x) for x > 0, exactly the same everywhere.
+Fixed ln_fixed(Fixed x);
+// x^y for x > 0, through ln and exp: |y ln x| under 21.
+Fixed pow_fixed(Fixed x, Fixed y);
+
 } // namespace ucbid

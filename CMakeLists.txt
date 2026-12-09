@@ -46,7 +46,11 @@ ucbid_module(gen
     src/gen/pit.cpp
     src/gen/track.cpp
     src/gen/shapes.cpp
-    src/gen/architecture.cpp)
+    src/gen/architecture.cpp
+    src/gen/rockmass.cpp
+    src/gen/cavern.cpp
+    src/gen/logo.cpp
+    src/gen/star.cpp)
 target_link_libraries(ucbid_gen PUBLIC ucbid_core ucbid_planet ucbid_civic)
 
 ucbid_module(sim
@@ -57,7 +61,14 @@ ucbid_module(sim
     src/sim/people.cpp
     src/sim/dividend.cpp
     src/sim/horizon.cpp
-    src/sim/score.cpp)
+    src/sim/score.cpp
+    src/sim/hazards.cpp
+    src/sim/demography.cpp
+    src/sim/food.cpp
+    src/sim/mining.cpp
+    src/sim/relief.cpp
+    src/sim/labour.cpp
+    src/sim/motions.cpp)
 target_link_libraries(ucbid_sim PUBLIC ucbid_core ucbid_planet ucbid_civic)
 
 ucbid_module(civic
@@ -65,10 +76,11 @@ ucbid_module(civic
     src/civic/proposal.cpp
     src/civic/sites.cpp
     src/civic/trust.cpp
+    src/civic/research.cpp
     src/civic/works.cpp)
 target_link_libraries(ucbid_civic PUBLIC ucbid_core ucbid_olap)
 
-ucbid_module(olap src/olap/grid.cpp)
+ucbid_module(olap src/olap/grid.cpp src/olap/orbit.cpp)
 target_link_libraries(ucbid_olap PUBLIC ucbid_core)
 
 ucbid_module(record
@@ -100,6 +112,8 @@ ucbid_module(ui
     src/ui/architecture_ui.cpp
     src/ui/scoreboard_ui.cpp
     src/ui/meeting_ui.cpp
+    src/ui/world_ui.cpp
+    src/ui/research_ui.cpp
     src/ui/plan_ui.cpp
     src/ui/site_ui.cpp
     src/ui/tutorial_ui.cpp

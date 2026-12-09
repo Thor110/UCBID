@@ -27,6 +27,7 @@
 // (step 13) is the game's horizon in whole years, set at the start: "@0 horizon 1000000000".
 // "dismissal" (step 14) is what the General Meeting's dismissal of the AI means, chosen at the start:
 // "@0 dismissal ends" (the game ends) or "@0 dismissal succeeds" (a new AI takes over, the default).
+// "research" (the night's N5) puts a topic of the research tree next, by its id: "@0 research fusion_gain".
 #pragma once
 
 #include "core/seed.hpp"
@@ -37,7 +38,7 @@
 
 namespace ucbid::record {
 
-enum class Verb { Note, Transfer, Jump, Propose, Withdraw, Site, Horizon, Dismissal, End };
+enum class Verb { Note, Transfer, Jump, Propose, Withdraw, Site, Horizon, Dismissal, Research, Orders, End };
 
 struct Entry {
     GameSeconds time = 0;
@@ -45,7 +46,7 @@ struct Entry {
     i64 a = 0, b = 0, c = 0; // transfer: from, to, people. jump: requested, ran. propose, withdraw: the id.
                              // horizon: its years. dismissal: 1 if it ends the game, 0 if not.
     std::string text;        // note: the text. propose: the pit's draft and its figures (civic::pit_to_text),
-                             // or another work's kind ("kind=grid_tie"). site: the site's id.
+                             // or another work's kind ("kind=grid_tie"). site: the site's id. research: the topic's id. orders: "shortest" or "even".
 };
 
 struct DecisionLog {

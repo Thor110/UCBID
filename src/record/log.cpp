@@ -15,6 +15,8 @@ const char* verb_name(Verb v) {
     case Verb::Site: return "site";
     case Verb::Horizon: return "horizon";
     case Verb::Dismissal: return "dismissal";
+    case Verb::Research: return "research";
+    case Verb::Orders: return "orders";
     case Verb::End: return "end";
     }
     return "?";
@@ -45,6 +47,8 @@ std::string DecisionLog::to_text() const {
         case Verb::Site: s += " " + e.text; break;
         case Verb::Horizon: s += " " + std::to_string(e.a); break;
         case Verb::Dismissal: s += e.a ? " ends" : " succeeds"; break;
+        case Verb::Research: s += " " + e.text; break;
+        case Verb::Orders: s += " " + e.text; break;
         case Verb::End: break;
         }
         s += "\n";
@@ -124,6 +128,15 @@ bool DecisionLog::parse(const std::string& text, DecisionLog& out, std::string* 
                 if (words.size() != 3 || (words[2] != "ends" && words[2] != "succeeds"))
                     return fail(error, ln, "dismissal needs: ends or succeeds");
                 e.a = words[2] == "ends" ? 1 : 0;
+            } else if (verb == "research") {
+                e.verb = Verb::Research;
+                if (words.size() != 3) return fail(error, ln, "research needs: the topic's id");
+                e.text = std::string(words[2]);
+            } else if (verb == "orders") {
+                e.verb = Verb::Orders;
+                if (words.size() != 3 || (words[2] != "shortest" && words[2] != "even"))
+                    return fail(error, ln, "orders needs: shortest or even");
+                e.text = std::string(words[2]);
             } else if (verb == "end") {
                 e.verb = Verb::End;
             } else {

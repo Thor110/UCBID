@@ -33,11 +33,18 @@ public:
     // What the General Meeting's dismissal of the AI means (step 14): at the start, before anything is
     // proposed. The debate logs it only when the player chooses that dismissal ends the game.
     bool set_dismissal_ends(bool ends);
+    // Where the trained go, the standing orders (the night's N12).
+    bool set_orders(sim::Orders o);
+    // Puts a topic of the research tree next (the night's N5).
+    bool research(u8 topic);
     // The First Centre's pit put to the committees (step 7): its id, or 0 if refused.
     u32 propose(const civic::PitDraft& draft, const civic::PitFacts& facts);
     // Another work put to the committees (step 8), logged as "kind=sea_loop": its id, or 0 if refused.
     u32 propose_work(civic::Work kind);
     u32 propose_line(const civic::LineFacts& facts); // a section of ring line (step 11)
+    u32 propose_relief(i32 region);                  // a relief city, logged as "kind=relief_city region=3"
+    // A work begun at once under emergency powers (the night's N13), logged with " emergency" after it.
+    u32 propose_emergency(civic::Work kind, i32 region = -1);
     bool withdraw(u32 id);
     // How long until an open proposal next moves on by itself (assessed, decided, begun, done), or 0.
     GameSeconds until_next_stage() const;

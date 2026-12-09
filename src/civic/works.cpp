@@ -120,6 +120,42 @@ const std::array<WorkInfo, kWorks> kWorkList{{
      bill({{M::Steel, 60'000}, {M::Cement, 40'000}, {M::Aggregate, 200'000}, {M::Copper, 4'000}, {M::Aluminium, 3'000},
            {M::Polymers, 2'000}}),
      20'000},
+    {"fission", "a fission plant", "fission plant",
+     "a pressurised-water reactor of 1.1 GW in a cavern of its own, cooled by the sea or the rock: the First Centre's "
+     "own, its fuel the old cities' uranium (or the sea's, once researched)",
+     8 * kYear, 8, on({0, 3, 4, 7, 8, 10}),
+     bill({{M::Steel, 65'000}, {M::Cement, 90'000}, {M::Aggregate, 600'000}, {M::Copper, 1'500}, {M::Aluminium, 200},
+           {M::Polymers, 1'000}}),
+     400'000},
+    {"fusion", "a fusion plant", "fusion plant",
+     "a fusion plant of 1 GW, once the research has made one: its fuel deuterium from water and tritium bred from "
+     "lithium in its walls",
+     10 * kYear, 8, on({0, 3, 6, 7, 8, 10}),
+     bill({{M::Steel, 80'000}, {M::Cement, 100'000}, {M::Aggregate, 500'000}, {M::Copper, 10'000}, {M::Aluminium, 2'000},
+           {M::Polymers, 2'000}, {M::RareEarths, 200}}),
+     500'000},
+    {"mine", "a mine and its mill", "mine",
+     "a mine and its mill, 10 million tonnes of ore a year, its metal made beside it and its tailings pasted back "
+     "into the workings: it takes up the deposit the First Centre most lacks, and the common rock when they are gone",
+     5 * kYear, 8, on({0, 3, 4, 6, 9, 10}),
+     bill({{M::Steel, 40'000}, {M::Cement, 30'000}, {M::Aggregate, 150'000}, {M::Copper, 2'000}, {M::Aluminium, 1'000},
+           {M::Polymers, 1'000}}),
+     2'000'000},
+    {"relief_city", "a relief city on high ground", "relief city",
+     "a relief city for a million people, on high and safe ground in a region at risk: quick to build, with a relief "
+     "centre that trains its community engagement units, who go out to invite the region's people to it and warn "
+     "them honestly of what is coming. Temporary by design: its people move on into the underground as it opens",
+     3 * kYear, 64, on({2, 4, 5, 8, 10, 11}),
+     bill({{M::Steel, 300'000}, {M::Cement, 500'000}, {M::Aggregate, 3'000'000}, {M::Copper, 10'000},
+           {M::Aluminium, 20'000}, {M::Glass, 40'000}, {M::Polymers, 30'000}}),
+     0},
+    {"training_centre", "a training centre", "training centre",
+     "a training centre, 2,000 people a year through its courses: crews for the excavations, the plants, the farms "
+     "and the care of the people, sent where the standing orders say",
+     2 * kYear, 6, on({2, 7, 8, 11}),
+     bill({{M::Steel, 20'000}, {M::Cement, 50'000}, {M::Aggregate, 200'000}, {M::Copper, 1'000}, {M::Glass, 5'000},
+           {M::Polymers, 2'000}}),
+     0},
 }};
 
 } // namespace

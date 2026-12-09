@@ -1,5 +1,7 @@
 #include "record/replay.hpp"
 
+#include "core/text.hpp"
+
 namespace ucbid::record {
 
 Session::Session(Seed seed, i32 regions, JobSystem* jobs)
@@ -52,12 +54,32 @@ bool Session::set_horizon_years(i64 years) {
     return true;
 }
 
+bool Session::set_orders(sim::Orders o) {
+    if (!world_.set_orders(o)) return false;
+    Entry e;
+    e.time = world_.time();
+    e.verb = Verb::Orders;
+    e.text = sim::orders_id(o);
+    log_.entries.push_back(std::move(e));
+    return true;
+}
+
 bool Session::set_dismissal_ends(bool ends) {
     if (!world_.set_dismissal_ends(ends)) return false;
     Entry e;
     e.time = world_.time();
     e.verb = Verb::Dismissal;
     e.a = ends ? 1 : 0;
+    log_.entries.push_back(std::move(e));
+    return true;
+}
+
+bool Session::research(u8 topic) {
+    if (!world_.choose_research(topic)) return false;
+    Entry e;
+    e.time = world_.time();
+    e.verb = Verb::Research;
+    e.text = std::string(civic::topics()[topic].id);
     log_.entries.push_back(std::move(e));
     return true;
 }
@@ -94,6 +116,31 @@ u32 Session::propose_line(const civic::LineFacts& facts) {
     e.verb = Verb::Propose;
     e.a = id;
     e.text = "kind=ring_line " + civic::line_to_text(facts);
+    log_.entries.push_back(std::move(e));
+    return id;
+}
+
+u32 Session::propose_relief(i32 region) {
+    const u32 id = world_.propose_relief(region);
+    if (!id) return 0;
+    Entry e;
+    e.time = world_.time();
+    e.verb = Verb::Propose;
+    e.a = id;
+    e.text = "kind=relief_city region=" + std::to_string(region);
+    log_.entries.push_back(std::move(e));
+    return id;
+}
+
+u32 Session::propose_emergency(civic::Work kind, i32 region) {
+    const u32 id = world_.propose_emergency(kind, region);
+    if (!id) return 0;
+    Entry e;
+    e.time = world_.time();
+    e.verb = Verb::Propose;
+    e.a = id;
+    e.text = "kind=" + std::string(civic::work_info(kind).id) +
+             (kind == civic::Work::ReliefCity ? " region=" + std::to_string(region) : std::string()) + " emergency";
     log_.entries.push_back(std::move(e));
     return id;
 }
@@ -183,6 +230,28 @@ std::optional<Session> Session::replay(const DecisionLog& log, std::string* erro
                     return fail("a proposal at " + std::to_string(e.time) + " is not possible in this world");
                 break;
             }
+            if (e.text.size() > 10 && e.text.compare(e.text.size() - 10, 10, " emergency") == 0) {
+                const std::string_view body = std::string_view(e.text).substr(0, e.text.size() - 10);
+                civic::Work kind = civic::Work::Count;
+                i32 region = -1;
+                if (body.rfind("kind=relief_city region=", 0) == 0) {
+                    const auto r = parse_i64(body.substr(24));
+                    if (!r || *r < 0 || *r > 1'000'000) return fail("a proposal at " + std::to_string(e.time) + " cannot be read");
+                    kind = civic::Work::ReliefCity;
+                    region = static_cast<i32>(*r);
+                } else if (body.rfind("kind=", 0) == 0) {
+                    kind = civic::work_by_id(body.substr(5));
+                }
+                if (kind == civic::Work::Count || kind == civic::Work::Pit || s.propose_emergency(kind, region) != static_cast<u32>(e.a))
+                    return fail("an emergency work at " + std::to_string(e.time) + " is not possible in this world");
+                break;
+            }
+            if (e.text.rfind("kind=relief_city region=", 0) == 0) {
+                const auto r = parse_i64(std::string_view(e.text).substr(24));
+                if (!r || *r < 0 || *r > 1'000'000 || s.propose_relief(static_cast<i32>(*r)) != static_cast<u32>(e.a))
+                    return fail("a proposal at " + std::to_string(e.time) + " is not possible in this world");
+                break;
+            }
             if (e.text.rfind("kind=", 0) == 0) {
                 const civic::Work kind = civic::work_by_id(std::string_view(e.text).substr(5));
                 if (kind == civic::Work::Count || kind == civic::Work::Pit)
@@ -213,6 +282,16 @@ std::optional<Session> Session::replay(const DecisionLog& log, std::string* erro
             if (!s.set_dismissal_ends(e.a != 0))
                 return fail("the choice of what dismissal means, at " + std::to_string(e.time) + ", is not possible in this world");
             break;
+        case Verb::Orders:
+            if (!s.set_orders(e.text == "even" ? sim::Orders::Even : sim::Orders::Shortest))
+                return fail("the standing orders set at " + std::to_string(e.time) + " are not possible in this world");
+            break;
+        case Verb::Research: {
+            const u8 topic = civic::topic_by_id(e.text);
+            if (topic == civic::kNone || !s.research(topic))
+                return fail("the research chosen at " + std::to_string(e.time) + " is not possible in this world");
+            break;
+        }
         case Verb::Withdraw:
             if (!s.withdraw(static_cast<u32>(e.a)))
                 return fail("a withdrawal at " + std::to_string(e.time) + " is not possible in this world");

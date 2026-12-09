@@ -13,6 +13,7 @@
 #include "core/text.hpp"
 #include "gen/geology.hpp"
 #include "gen/pit.hpp"
+#include "gen/cavern.hpp"
 #include "gen/track.hpp"
 #include "core/time.hpp"
 #include "olap/grid.hpp"
@@ -764,6 +765,10 @@ TEST("pit", "the First Centre: Kymenlaakso, Finland, in the Fennoscandian Shield
     CHECK_EQ(fc->design.depth_dm, 5000);
     const double gt = static_cast<double>(fc->design.tonnes) / 1e9;
     CHECK(gt > 85 && gt < 105); // §6: about 96 billion tonnes at 500 m
+    // the shield's rock mass (the night's N8, N9): good rock, its halls as wide as the Gjøvik hall
+    const gen::RockMass m = gen::rock_mass_at(fc->column, geology().seeds(fc->anchor_index).cell, 300);
+    CHECK(m.rock_mass && m.rmr_class <= 2);
+    CHECK(gen::design_support(m, gen::Opening::Hall, 300, 200).feasible);
 }
 
 TEST("pit", "the game: G flies to the First Centre, N shows the plan, the cut-away goes through it") {

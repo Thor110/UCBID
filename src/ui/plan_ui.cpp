@@ -8,6 +8,8 @@
 #include "civic/sites.hpp"
 #include "core/text.hpp"
 #include "olap/grid.hpp"
+#include "olap/orbit.hpp"
+#include "sim/horizon.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -197,6 +199,53 @@ float Interface::draw_master_plan(const UiInput& in, float x, float w, float h, 
             ++shown;
         }
         if (shown == 0) p.para("Every way on from the stations reached is built or under way.", pal::kDim);
+    }
+
+    // the orbit ledger, as the Research committee reckons it before the far end-game is begun (§15.5, §15.6)
+    {
+        p.gap();
+        p.heading("The orbit ledger", "reckoned, not begun");
+        auto au = [](i64 micro) {
+            std::string f = std::to_string(micro % 1'000'000 / 1000);
+            while (f.size() < 3) f.insert(f.begin(), '0');
+            return std::to_string(micro / 1'000'000) + "." + f + " AU";
+        };
+        auto joules = [](i64 zj) { // ZJ as "5.9e31 J"
+            int e = 21;
+            i64 m = zj;
+            while (m >= 100) m /= 10, ++e;
+            return std::to_string(m / 10) + "." + std::to_string(m % 10) + "e" + std::to_string(e + 1) + " J";
+        };
+        const GameSeconds horizon = world.horizon();
+        const i64 years = horizon / kYear;
+        const olap::Asteroid a;
+        const olap::WidenedPlan wp = olap::widened_plan(years, sim::sun_brightness_ppm(horizon), a);
+        p.para("To keep today's sunlight to the horizon (" + group_thousands(years / 1'000'000) +
+                   " million years), the Earth must move out to " + au(wp.target_micro_au) + ": " + joules(wp.energy_zj) +
+                   " added to its orbit.",
+               pal::kText, 1);
+        p.para("The perihelion tug cannot do it: moving the whole Earth across its radius every orbit would take " +
+                   group_thousands(olap::tug_years(wp.energy_zj, 1000) / 1'000'000) + " million years.",
+               pal::kDim, 1);
+        p.para("Steered gravity assists can: a 10^19 kg asteroid passing at " + group_thousands(a.pass_km) + " km gives the Earth " +
+                   std::to_string(wp.pass.kick_ums / 10'000) + "." + std::to_string(wp.pass.kick_ums / 1000 % 10) + " cm/s a pass, so " + group_thousands(wp.passes) +
+                   " passes, one every " + group_thousands(wp.years_between) + " years; Jupiter moves " +
+                   au(wp.jupiter_inward_micro_au) + " inwards to pay for it.",
+               pal::kText, 1);
+        p.para("Every pass is of extinction class: inside the Roche limit (" + group_thousands(wp.pass.roche_solid_km) + " to " +
+                   group_thousands(wp.pass.roche_rubble_km) + " km), with tides " + std::to_string(wp.pass.tide_milli / 1000) +
+                   " times the Moon's.",
+               wp.pass.inside_roche ? pal::kAmber : pal::kDim, 1);
+        const olap::DeparturePlan dp = olap::departure_plan(a, 6'000'000, 10, wp.years_between);
+        p.para("Departure: " + std::to_string(dp.to_jupiter_mms / 1'000'000) + "." + std::to_string(dp.to_jupiter_mms / 100'000 % 10) +
+                   " km/s to stretch the orbit to Jupiter's, " + group_thousands(dp.passes) + " passes with this asteroid (" +
+                   group_thousands(dp.years / 1'000'000) + " million years): a fleet or far bigger bodies are needed. At the "
+                   "Jupiter pass the Earth holds only " + group_thousands(dp.hill_km) + " km round it: " +
+                   (dp.moon_kept ? "the Moon is kept." : "the Moon is lost."),
+               pal::kDim, 1);
+        p.para("The flywheels steer: mass streams in the rings at 7.9 km/s need " +
+                   group_thousands(olap::stream_mass_pt(1000, 7'900'000)) + " petatonnes to change the day by a thousandth.",
+               pal::kDim, 1);
     }
 
     p.place(&panel_states_["plan"], panel_room(w, h));

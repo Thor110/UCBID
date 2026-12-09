@@ -85,7 +85,7 @@ inline usize index(Material m) { return static_cast<usize>(m); }
 // and air plants, the roof's stages and the first tunnel.
 enum class Work : u8 {
     Pit, GridTie, SeaLoop, Recycling, CompostPrinter,
-    Survey, Placing, Terraces, Waterworks, AirPlant, Roof, Tunnel, RingLine, Geothermal, Count
+    Survey, Placing, Terraces, Waterworks, AirPlant, Roof, Tunnel, RingLine, Geothermal, Fission, Fusion, Mine, ReliefCity, TrainingCentre, Count
 };
 constexpr usize kWorks = static_cast<usize>(Work::Count);
 
@@ -154,6 +154,13 @@ constexpr i64 kHeatPerPerson = 100; // W
 constexpr i64 kGridStartW = 2'000'000'000;
 constexpr i64 kGridTieW = 3'000'000'000;
 constexpr i64 kGeothermalW = 1'000'000'000; // a deep geothermal plant's (step 14)
+// Power of its own (the night's N6): a fission plant of 1.1 GW (a pressurised-water reactor's), burning
+// 200 t of natural uranium a GW-year, or 3.3 t once fast breeders are researched (sixty times the
+// energy from the same uranium); a fusion plant of 1 GW once fusion is researched, its fuel deuterium
+// from water and tritium bred from lithium, a few hundred kilograms a year.
+constexpr i64 kFissionW = 1'100'000'000;
+constexpr i64 kFusionW = 1'000'000'000;
+constexpr i64 kBreederTonnesPerGWYearTenths = 33; // 3.3 t
 constexpr i64 kUraniumTonnesPerGWYear = 200;
 constexpr i64 kCampCoolingW = 100'000'000;
 constexpr i64 kPitCoolingWPerM2 = 25;

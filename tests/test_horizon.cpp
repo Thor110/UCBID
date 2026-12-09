@@ -203,10 +203,18 @@ TEST("horizon", "power of its own (step 14): a geothermal plant outlasts the ura
     // the deep rock's first: the old grid's fuel only for what it cannot give
     CHECK(w.flows().fuel_tpy < fuel_before);
     CHECK_EQ(w.flows().fuel_tpy, mul_div(std::max<i64>(w.flows().demand_w - civic::kGeothermalW, 0), civic::kUraniumTonnesPerGWYear, 1'000'000'000));
+    // and mines for the works' upkeep (the night's N7 and N10): over geological time only the rock can
+    // make good what every renewal loses, once the old cities' stock is gone
+    for (int k = 0; k < 5; ++k) { // steel, cement, copper, aluminium, rare earths
+        CHECK(s.propose_work(civic::Work::Mine) != 0);
+        for (int year = 0; year < 20 && w.open_proposal(civic::Work::Mine); ++year) run(s, kYear);
+    }
+    CHECK_EQ(w.works_count(civic::Work::Mine), 5);
     const i64 residents = w.site().residents;
     run(s, kYear * 1000);
     CHECK(w.site().residents == residents); // no one leaves
     run(s, kYear * 500'000'000);
+    CHECK(w.condition_permille() >= 990); // the mines keep the works up
     CHECK(w.ending() == Ending::LongWait);
     CHECK_EQ(w.time(), kDefaultHorizon);
     CHECK_EQ(w.sustained_people(), residents);

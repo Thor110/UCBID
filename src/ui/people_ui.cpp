@@ -183,6 +183,28 @@ float Interface::draw_people(const UiInput& in, float x, float w, float h, DrawL
         p.para(world.regions().empty() ? "No one yet." : "Select a place on land to meet its people.", pal::kDim);
     }
 
+    // the great work's crews (the night's N12)
+    {
+        const sim::World::Labour l = world.labour();
+        p.gap();
+        p.heading("The great work's crews", group_thousands(l.workers) + " of working age", pal::kTeal);
+        for (usize k = 0; k < sim::kSkills; ++k) {
+            const bool short_of = l.need[k] > l.have[k];
+            if (l.need[k] == 0 && l.trained[k] == 0) continue;
+            p.text(std::string(sim::skill_name(static_cast<sim::Skill>(k))) + ": " + group_thousands(l.need[k]) + " needed, " +
+                       group_thousands(l.have[k]) + " there" + (l.trained[k] > 0 ? " (" + group_thousands(l.trained[k]) + " trained)" : std::string()),
+                   short_of ? pal::kAmber : pal::kText, 1);
+        }
+        p.para(std::to_string(world.works_count(civic::Work::TrainingCentre)) + " training centres; the trained go " +
+                   sim::orders_name(world.orders()) + ". A work begun short of a skill takes longer, up to four times.",
+               pal::kDim, 1);
+        const sim::Orders other = world.orders() == sim::Orders::Even ? sim::Orders::Shortest : sim::Orders::Even;
+        p.buttons({{std::string("Send the trained ") + sim::orders_name(other), world.ending() == sim::Ending::None,
+                    [this, other] {
+                        if (session_->set_orders(other)) status(std::string("Standing orders: the trained go ") + sim::orders_name(other));
+                    }, false}});
+    }
+
     p.place(&panel_states_["people"], panel_room(w, h));
     const Rect r = p.draw(in, out, x, g * 4.4f, g * 30, w * 0.4f, s, pal::kTeal);
     panels_.push_back(r);

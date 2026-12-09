@@ -16,6 +16,7 @@
 
 #include "core/random.hpp"
 #include "core/text.hpp"
+#include "gen/star.hpp"
 #include "sim/score.hpp"
 
 #include <algorithm>
@@ -347,6 +348,29 @@ float Interface::draw_scoreboard(const UiInput& in, float x, float w, float h, D
     if (sc.stages < stages.size()) {
         const GameSeconds when = stages[sc.stages].years * kYear;
         p.text("Next: " + std::string(stages[sc.stages].title) + (when > sc.horizon ? ", after the horizon" : ", in " + format_duration(when - sc.time)),
+               pal::kDim, 1);
+    }
+    {
+        // the clock from the physics (gen/star.hpp; the night's N15): Earth's, and a planet from this seed
+        auto myr = [](i64 years) { return group_thousands(years / 1'000'000) + " million years"; };
+        auto celsius = [](i64 dk) {
+            const i64 c = dk - 2732;
+            return std::string(c < 0 ? "-" : "") + std::to_string(std::abs(c) / 10) + "." + std::to_string(std::abs(c) % 10) + " C";
+        };
+        const gen::PlanetClock earth = gen::planet_clock(gen::earth_params());
+        p.para("From the physics: a " + gen::star_class(earth.star_kelvin) + " star of " + std::to_string(earth.star_kelvin) +
+                   " K, " + myr(earth.left_myr * 1'000'000) + " left on the main sequence; an average " +
+                   celsius(earth.surface_dk) + " at the surface; the oceans lost in " + myr(earth.stage_years[2]) + ".",
+               pal::kDim, 1);
+        const gen::PlanetParams other = gen::random_params(world.seed());
+        const gen::PlanetClock oc = gen::planet_clock(other);
+        auto milli = [](i64 m) { return std::to_string(m / 1000) + "." + std::to_string(m % 1000 / 100); };
+        p.para("A planet from this seed (not yet playable): " + gen::planet_name(world.seed()) + ", round a " +
+                   gen::star_class(oc.star_kelvin) + " star of " + milli(other.star_milli) + " suns; its year " +
+                   std::to_string(oc.year_days_milli / 1000) + " days, its gravity " + milli(oc.gravity_milli) + " g, " +
+                   celsius(oc.surface_dk) + " on average, " + std::to_string(other.water_permille / 10) +
+                   "% sea; its land plants would fail in " + myr(oc.stage_years[0]) + ", its oceans in " +
+                   myr(oc.stage_years[2]) + ".",
                pal::kDim, 1);
     }
     p.heading("The AI's trust", std::to_string(sc.trust) + " of 100",

@@ -58,6 +58,11 @@ Dividend region_dividend(const World& world, usize region) {
     d.people = g.population;
     Rng rng(world.seed().child("dividend").child(static_cast<u64>(region)));
     for (usize m = 0; m < kMeasures; ++m) d.score[m] = static_cast<i32>(rng.between(kRegionRange[m].lo, kRegionRange[m].hi));
+    // development (sim/hazards.hpp): its health, schooling and homes, above or below the middle
+    const i32 dev = (g.profile.development - 700) / 10;
+    d.score[static_cast<usize>(Measure::Health)] = clamp100(d.score[static_cast<usize>(Measure::Health)] + dev);
+    d.score[static_cast<usize>(Measure::Learning)] = clamp100(d.score[static_cast<usize>(Measure::Learning)] + dev);
+    d.score[static_cast<usize>(Measure::Housing)] = clamp100(d.score[static_cast<usize>(Measure::Housing)] + dev / 2);
     // crowding: past three fifths of what it can carry, the room runs out
     const i64 full = g.capacity > 0 ? g.population * 100 / g.capacity : 100;
     const i64 p = std::max<i64>(0, full - 60);

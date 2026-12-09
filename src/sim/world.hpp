@@ -24,10 +24,17 @@
 #include "core/seed.hpp"
 #include "core/time.hpp"
 #include "civic/proposal.hpp"
+#include "civic/research.hpp"
 #include "civic/sites.hpp"
 #include "civic/trust.hpp"
+#include "sim/demography.hpp"
 #include "sim/dividend.hpp"
+#include "sim/food.hpp"
+#include "sim/hazards.hpp"
+#include "sim/labour.hpp"
+#include "sim/motions.hpp"
 #include "sim/horizon.hpp"
+#include "sim/mining.hpp"
 #include "sim/site.hpp"
 
 #include <array>
@@ -51,6 +58,39 @@ struct Region {
     i64 capacity = 0;      // what the region can carry, for now
     Fixed growth_per_year; // how fast it closes the gap, per year
     Cohorts cohorts;       // its people by age (sim/people.hpp), since step 10
+    RegionProfile profile; // its coast, climate, ground and development (sim/hazards.hpp)
+    i64 sea_permille = 0;  // of what it could carry, given up to the sea so far
+    // its demography (sim/demography.hpp): development at the start (the profile's rises from it), and
+    // now its fertility (children per woman, thousandths) and life expectancy (tenths of a year)
+    i32 development_start = 700;
+    i32 tfr_milli = kReplacementTfr;
+    i32 life_tenths = 730;
+    // its relief cities' people (sim/relief.hpp; the night's N11), apart from its own: on high ground,
+    // out of the local disasters' reach
+    i64 relief = 0;
+    Cohorts relief_cohorts;
+    i64 relief_rem = 0;   // what the last step left below a person
+    i64 relieved = 0;     // all who have come to them
+};
+
+// A mine at work (the night's N10): which deposit it works (-1: the common rock), for what metal, and
+// what its last step left below a whole tonne.
+struct Mine {
+    u32 proposal = 0;
+    i32 deposit = -1;
+    civic::Material metal = civic::Material::Steel;
+    i64 ore_rem = 0, metal_rem = 0;
+    bool operator==(const Mine&) const = default;
+};
+
+// A disaster that struck: kept, the last 64, for the risk register.
+struct Disaster {
+    GameSeconds time = 0;
+    Hazard hazard = Hazard::Earthquake;
+    i32 region = -1; // -1 for the world
+    i64 deaths = 0;
+    i64 saved = 0;   // by the warnings
+    bool operator==(const Disaster&) const = default;
 };
 
 class World {
@@ -81,6 +121,31 @@ public:
     // printer); its id, or 0 if one of its kind is already open or the First Centre has all it can take.
     u32 propose_work(civic::Work kind);
     bool can_propose(civic::Work kind) const;
+    // A relief city in a region (the night's N11): at most kReliefPerRegion a region, one in committee at
+    // a time. Its id, or 0.
+    u32 propose_relief(i32 region);
+    bool can_propose_relief(i32 region) const;
+    i32 relief_cities(i32 region) const;          // in service
+    i64 engagement_units(i32 region) const;       // trained by its relief centres
+    i64 willing_permille(i32 region) const;       // of those the units reach, who come in a year
+    i64 relief_people() const;                    // in every relief city
+    // The great work's crews (sim/labour.hpp; the night's N12): by skill, what the works need now (the
+    // dig's, the camp's, those being built and those in service), and who there is: the volunteers and
+    // the trained. Standing orders say where the trained go.
+    struct Labour {
+        Skills need{}, have{}, trained{};
+        i64 workers = 0; // of working age, the world over
+    };
+    Labour labour() const;
+    Orders orders() const { return orders_; }
+    bool set_orders(Orders o);
+    // Shareholder motions and emergency powers (sim/motions.hpp; the night's N13): the motions tabled
+    // (the last 64), whether an extinction-class threat is known, and a work begun at once under the
+    // powers it gives (with a region for a relief city). Its id, or 0.
+    const std::vector<Motion>& motions() const { return motions_; }
+    bool emergency_open() const;
+    u32 propose_emergency(civic::Work kind, i32 region = -1);
+    i32 emergency_uses() const { return emergency_uses_; } // since the last meeting
     // A section of ring line (step 11), along an arc of the OLAP grid, with the AI's figures for it
     // (gen::track_for). It must start from a station the network reaches: the First Centre's, or the
     // far end of a line in service; and its arc must not already be built or open. Its id, or 0.
@@ -147,6 +212,48 @@ public:
     const std::vector<civic::Meeting>& meetings() const { return meetings_; }
     u32 ai() const { return ai_; } // 1 for the first AI; one more for each that succeeded a dismissed one
 
+    // The hazards (sim/hazards.hpp): what each has taken, the threats detected and coming, the last
+    // disasters, and the sea.
+    const std::array<i64, kHazards>& hazard_lost() const { return hazard_lost_; }
+    const std::vector<Threat>& threats() const { return threats_; }
+    const std::vector<Disaster>& disasters() const { return disasters_; }
+    const SeaScenario& sea() const { return sea_; }
+    i64 sea_rise_mm() const { return sim::sea_rise_mm(sea_, time_); }
+
+    // Food (sim/food.hpp): how many the sunlit benches feed; whether the rest eat electrosynthetic food.
+    i64 sun_fed() const;
+    bool electrosynthetic_food() const { return researched(civic::Effect::Electrosynthetic); }
+    i64 deep_food_w() const; // a person's, by what has been researched
+    // The uranium burned for so much drawn from the old grid and from the First Centre's reactors, in
+    // hundredths of a tonne a GW-year times the watts.
+    i64 fuel_rate(i64 legacy_w, i64 fission_w) const;
+
+
+    // Research (civic/research.hpp; the night's N5): the work done on each topic (thousandths of a
+    // researcher-year), when it began and when it is (or will be) ready; the topic chosen to be next.
+    bool choose_research(u8 topic);            // logged; false if it is done or unknown
+    u8 research_pick() const { return research_pick_; }
+    u8 research_now() const;                   // what the researchers work on now, or kNone
+    i64 researchers() const;
+    bool research_open(u8 topic, GameSeconds at) const; // its needs ready by then
+    bool research_ready(u8 topic) const { return research_ready_[topic] >= 0 && research_ready_[topic] <= time_; }
+    bool researched(civic::Effect e) const;
+    const std::array<i64, civic::kTopics>& research_done() const { return research_done_; }
+    const std::array<GameSeconds, civic::kTopics>& research_ready_at() const { return research_ready_; }
+    bool cable_possible() const { return cable_possible_; }
+
+    // Mines and upkeep (sim/mining.hpp; the night's N7 and N10): the deposits round the site (known
+    // once it has a survey), what has been taken from each, the mines at work; the works' upkeep a
+    // year, what of it is owed, and their condition (thousandths: what they give, of what they could).
+    std::vector<Deposit> deposits() const { return deposits_for(seed_, site_index_); }
+    bool deposits_known() const { return works_count(civic::Work::Survey) > 0; }
+    const std::vector<i64>& mined() const { return mined_; }
+    const std::vector<Mine>& mines() const { return mines_; }
+    civic::Tonnes upkeep_tpy() const;
+    const civic::Tonnes& upkeep_debt() const { return upkeep_debt_; }
+    i64 condition_permille() const;
+    i64 mines_w() const; // the mines' power, at full work
+
     // A digest of everything that makes up the state: equal digests, equal worlds.
     u64 state_hash() const;
 
@@ -182,6 +289,30 @@ private:
     i32 last_wellbeing_ = 0;
     u32 ai_ = 1;
     bool dismissal_ends_ = false;
+    // the night's hazards
+    std::array<i64, kHazards> hazard_lost_{};
+    std::vector<Threat> threats_;
+    std::vector<Disaster> disasters_;
+    SeaScenario sea_;
+    i64 sea_noted_mm_ = 0;
+    // research (the night's N5)
+    std::array<i64, civic::kTopics> research_done_{};
+    std::array<GameSeconds, civic::kTopics> research_started_{};
+    std::array<GameSeconds, civic::kTopics> research_ready_{};
+    u8 research_pick_ = civic::kNone;
+    bool cable_possible_ = false;
+    // mines and upkeep (the night's N7 and N10)
+    std::vector<i64> mined_;   // ore taken, by deposit
+    std::vector<Mine> mines_;
+    // the trained (the night's N12), and where they go
+    Skills trained_{}; // in millionths of a person
+    Orders orders_ = Orders::Shortest;
+    // shareholder motions and emergency powers (the night's N13)
+    std::vector<Motion> motions_;
+    i32 emergency_uses_ = 0;
+    civic::Tonnes upkeep_debt_{};
+    civic::Tonnes upkeep_carry_{};
+    bool upkeep_warned_ = false;
 
     civic::Proposal new_proposal(civic::Work kind) const;
     void file(civic::Proposal p);
@@ -195,8 +326,9 @@ private:
     // tutorial's end, at `now`; and when that next needs doing by itself.
     Keeps keeps() const;
     void reckon(GameSeconds now, std::vector<Event>& events);
-    i64 grid_w() const;   // what the legacy grid gives, at the site, with its ties
-    i64 life_w(i64 people) const; // what that many people take: their homes, water and air
+    i64 grid_w() const;   // what the legacy grid gives, at the site, with its ties, and the First Centre's own
+    i64 life_w(i64 people) const; // what that many people take: their homes, water, air and food
+    i64 base_w_per_person() const; // their homes, water and air alone
     i32 opened(civic::Work kind) const; // in service, or open
     i64 draw_legacy(civic::Material m, i64 tonnes);
     i64 take(civic::Material m, i64 tonnes); // from the yard, then the legacy stock
@@ -209,6 +341,29 @@ private:
     void trust_of(const civic::Proposal& p, i32 by);
     void trust_of(std::initializer_list<u8> committees, i32 by);
     void reckon_meeting(std::vector<Event>& events);
+    // The global hazards over a step from `from` to now: threats detected, and those that strike.
+    void reckon_threats(GameSeconds from, std::vector<Event>& events);
+    void strike(const Threat& t, std::vector<Event>& events);
+    void note_disaster(const Disaster& d);
+    void reckon_sea(std::vector<Event>& events);
+    void reckon_research(GameSeconds from, std::vector<Event>& events);
+    void open_mine(u32 proposal, GameSeconds now, std::vector<Event>& events);
+    i32 next_deposit(civic::Material metal) const; // the best unworked deposit of a metal, or -1
+    // The mines' and the upkeep's part of integrating from `from` to `to`, at `share` (thousandths) of
+    // the mines' power.
+    void work_mines(GameSeconds from, GameSeconds to, i64 share, std::vector<Event>& events);
+    // The relief cities' part of a step (the night's N11): the units invite, and people come.
+    void reckon_relief(GameSeconds from, GameSeconds to, std::vector<Event>& events);
+    // The training centres' part of a step.
+    void reckon_training(GameSeconds dt);
+    // At a meeting: the open motion judged (and the emergency powers' cost), and a new one tabled.
+    void judge_motions(std::vector<Event>& events);
+    void table_motion(u32 term, i32 mood, std::vector<Event>& events);
+    bool honoured(const Motion& m) const;
+    // The crews a work would find spare, were it to begin now (all but its own).
+    Skills spare_for(u32 id) const;
+    void keep_up(GameSeconds from, GameSeconds to, std::vector<Event>& events);
+    u8 research_at(GameSeconds t) const; // the topic to work on at t, or kNone
 };
 
 } // namespace ucbid::sim

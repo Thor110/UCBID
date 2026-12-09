@@ -154,6 +154,8 @@ private:
     float draw_architecture(const UiInput& in, float x, float w, float h, DrawList& out); // its right edge, or 0
     float draw_scoreboard(const UiInput& in, float x, float w, float h, DrawList& out);   // its right edge, or 0
     float draw_meeting(const UiInput& in, float x, float w, float h, DrawList& out);      // its right edge, or 0
+    float draw_world(const UiInput& in, float x, float w, float h, DrawList& out);        // its right edge, or 0
+    float draw_research(const UiInput& in, float x, float w, float h, DrawList& out);     // its right edge, or 0
     const gen::Building& building_shown();
     const gen::Track* track(u8 arc, u8 from); // worked out once, from the Earth anchor; null without it
     u32 propose_line(u8 arc, u8 from);
@@ -258,6 +260,9 @@ private:
     int horizon_pick_ = 0;                  // and the horizon chosen with it, of sim::horizon_presets()
     bool dismissal_ends_pick_ = false;      // and whether dismissal ends the game (step 14)
     bool meeting_open_ = false;             // the committees and the General Meeting (U, step 14)
+    bool world_open_ = false;               // the world: its regions and their hazards (I)
+    int world_region_ = 0;                  // the region it shows in full
+    bool research_open_ = false;            // the research tree (Y)
     bool score_open_ = false;               // the scoreboard and the time-lapse (L)
     bool ending_shown_ = false;             // the ending has opened the scoreboard once
     i64 lapse_at_ = -1;                     // the snapshot shown, by index; -1: the latest

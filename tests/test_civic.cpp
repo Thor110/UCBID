@@ -892,7 +892,11 @@ TEST("sim", "the tutorial, end to end: from the site to the first 50,000 on thei
     const sim::Flows fl = w.flows();
     CHECK(fl.residents <= fl.keeps.least());
     CHECK_EQ(fl.to_rock_w, i64{0});
-    CHECK(fl.life_w == fl.residents * (kWattsPerPerson + water_w_per_person(site_info(kDefaultSite)) + kAirWPerPerson));
+    CHECK(fl.life_w == fl.residents * (kWattsPerPerson + water_w_per_person(site_info(kDefaultSite)) + kAirWPerPerson) + fl.food_w);
+    // the food (the night's N4): the sunlit benches feed a few thousand at Kymenlaakso's 60°N, the deep
+    // farms the rest, at 6.6 kW a person, less once the research has made it cheaper
+    CHECK(fl.sun_fed > 1000 && fl.sun_fed < fl.residents);
+    CHECK_EQ(fl.food_w, (fl.residents - fl.sun_fed) * w.deep_food_w()); // by what has been researched (N5)
     CHECK(w.site().farmed_t > 0);
     // it replays to the same world
     std::string error;
@@ -900,12 +904,15 @@ TEST("sim", "the tutorial, end to end: from the site to the first 50,000 on thei
     CHECK(again.has_value());
     if (again) CHECK_EQ(hex_u64(again->world().state_hash()), hex_u64(w.state_hash()));
 
-    // and when the legacy uranium is spent, the grid goes dark and the people leave for want of power
+    // and when the legacy uranium is spent, the research has long since found uranium in the sea (the
+    // night's N5 and N6): the old grid's reactors burn it, and the people stay
     std::vector<sim::Event> ev;
     sim::World later = w;
-    for (int i = 0; i < 4'000 && !later.site().fuel_spent; ++i) later.step(10 * kYear, ev);
+    for (int i = 0; i < 4'000 && later.legacy_total(Material::Uranium) > 0; ++i) later.step(10 * kYear, ev);
     later.step(kYear, ev);
-    CHECK(later.site().fuel_spent);
-    CHECK_EQ(later.site().residents, i64{0});
-    CHECK(any_event(ev, "leave the First Centre: it is short of power"));
+    CHECK_EQ(later.legacy_total(Material::Uranium), i64{0});
+    CHECK(later.researched(civic::Effect::SeawaterUranium));
+    CHECK(!later.site().fuel_spent);
+    CHECK(later.site().sea_uranium_t > 0);
+    CHECK_EQ(later.site().residents, w.site().residents);
 }

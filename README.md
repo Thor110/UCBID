@@ -47,13 +47,23 @@ or lost, and the scoreboard, opened by the whole reign's time-lapse from the sna
 full committee set, every committee's trust in the AI, and the General Meeting every five years,
 whose shareholders' votes (those who understood the question) widen or narrow the AI's mandate, set
 the term's priorities, and can dismiss it; with the First Centre's own power, deep geothermal, so
-that the default game can end in the Long Wait. See
-**[docs/BUILDING.md](docs/BUILDING.md)** to build it.
+that the default game can end in the Long Wait.
+
+Beneath those, the procedural building blocks for realism: each region's geography and society; the
+hazards from their real event rates, with warnings; births and deaths through the demographic
+transition; food from real yields and nutrition; a grounded research tree; power from fission,
+seawater uranium, fusion and storage; the works' service lives and upkeep; mines on generated deposits;
+the rock mass (RMR, GSI and Q from each column, with the in-situ stresses) and support designed for
+every cavern; relief cities and their community engagement units; labour by skill, with crews and
+training; shareholders' motions and the AI's emergency powers; generated names and logos for the named
+groups; a planet's star, orbit and clock from physics, for random planets; and the orbit ledger's
+physics for the OLAP end-game. See **[docs/BUILDING.md](docs/BUILDING.md)** to build it.
 
 - **[docs/DESIGN.md](docs/DESIGN.md)**: the design document.
 - **[docs/BUILDING.md](docs/BUILDING.md)**: building, the programs, the layout, where the game keeps its files.
 - **[docs/DATA-LICENCES.md](docs/DATA-LICENCES.md)**: every dataset and library, and its licence.
 - **[docs/IDEAS.md](docs/IDEAS.md)**: every idea, built or not, with its status, and the findings worked out so far.
+- **[docs/CLAUDE-IDEAS.md](docs/CLAUDE-IDEAS.md)**: Claude's own assumptions and suggestions, for review.
 
 ## Licence
 

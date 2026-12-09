@@ -549,6 +549,84 @@ void geothermal_case(Assessment& a, const Proposal& p) {
     }
 }
 
+// A fission or fusion plant (the night's N6).
+void reactor_case(Assessment& a, const Proposal& p) {
+    const SiteFigures& site = p.site;
+    const bool fusion = p.kind == Work::Fusion;
+    auto say = [&](std::string line) { a.reasons.push_back(std::move(line)); };
+    a.risk = (fusion ? 30 : 20) + p.facts.knowledge * 6;
+    a.benefit = 70;
+    switch (a.team) {
+    case kDeepBore: say(fusion ? "In a cavern, deep: if its walls fail, the rock holds what they held." : "A reactor in a cavern 300 m down: the rock is its containment."); a.benefit = 80; break;
+    case kShallowFirst: say("A cavern for a reactor is a cavern for nothing else: dig it once, and right."); break;
+    case kOldFleet:
+        if (!fusion && site.uranium_t > 0) say("New reactors on the old fuel: build them, and they burn what the old plants would have.");
+        else say("When the old plants stop, something must take their load.");
+        a.benefit = 80;
+        break;
+    case kDeepSink: say("A gigawatt of power is two of heat: the sea loops or the rock must carry it."); break;
+    case kAquiferGuard: say("Its cooling water kept from the aquifer, and watched."); break;
+    case kClosedLoop: say(fusion ? "Its tritium kept in its own loop, and counted to the gram." : "Its spent fuel kept, and its plutonium counted: a loop like any other."); break;
+    case kProveIt: say(fusion ? "Run it a year at half power before it carries anyone." : "Publish its every reading, as the old fleet's were."); break;
+    case kBuildToLearn: a.benefit = 85; say(fusion ? "The first fusion plant to carry a city: the experiment of the age." : "Build one, run it, then build the rest."); break;
+    case kTwoOfEverything: a.benefit = 85; say("Another feed of our own, beside the deep rock's."); break;
+    case kWatchTheSky: a.benefit = 80; say("Power under the rock, that no storm and no impact can cut."); break;
+    case kCareClose: say("The people near it trained, and the medicine for an accident stored beside it."); break;
+    case kOpenRecord: say("Every dose to every worker, in the open record."); break;
+    case kArchive: say(fusion ? "Its designs kept for whoever comes after." : "Where the spent fuel lies, written down for a hundred thousand years."); break;
+    case kSeedVault: say("Nothing of the farms near its cooling water."); break;
+    case kDaylight: say("No one need live within sight of it: the cavern is far from the homes."); break;
+    case kEveryTonne: say("Its cavern's rock to the yard, and used: a reactor's cavern is a million tonnes."); break;
+    case kLegacyFirst: say("Its steel from the old cities' plants, cut up and melted down."); break;
+    default: say("It is power the First Centre will need."); break;
+    }
+}
+
+// A mine and its mill (the night's N10).
+void mine_case(Assessment& a, const Proposal& p) {
+    auto say = [&](std::string line) { a.reasons.push_back(std::move(line)); };
+    a.risk = 15 + p.facts.knowledge * 6;
+    a.benefit = 65;
+    switch (a.team) {
+    case kDeepBore: say("Mine it from below, by shafts from the First Centre's own floor: no scar on the surface."); break;
+    case kShallowFirst: say("The shallowest of the ore first: the cheapest tonne is the nearest."); break;
+    case kOldFleet: say("Ten million tonnes of ore a year is hundreds of megawatts: count it before the dig's."); break;
+    case kDeepSink: say("The smelters' heat is the mine's biggest: carry it to the sea or the towers."); break;
+    case kAquiferGuard: say("No workings through the aquifer; the tailings kept dry and sealed."); break;
+    case kClosedLoop: say("Its water round again, and its tailings back where the ore came from."); break;
+    case kEveryTonne: a.benefit = 85; say("Every renewal loses metal: only the rock can make it good. This is the loop closed."); break;
+    case kLegacyFirst: say("The old cities' stock first, while it lasts; then this."); break;
+    case kRewild: say("Underground, and the tailings back in the ground: the land above left alone."); break;
+    case kWorkFirst: a.benefit = 80; say("The works need metal for as long as there are works: start now."); break;
+    case kTwoOfEverything: say("A second source of every metal, beside the old cities' stock."); break;
+    case kWatchTheSky: say("Metal from below the reach of what falls."); break;
+    default: say("The works will need its metal."); break;
+    }
+}
+
+// A relief city (the night's N11).
+void relief_case(Assessment& a, const Proposal& p) {
+    auto say = [&](std::string line) { a.reasons.push_back(std::move(line)); };
+    (void)p;
+    a.risk = 10;
+    a.benefit = 75;
+    switch (a.team) {
+    case kLightSpace: say("Low and open, every home with its window: people will stay where they can see the sky."); break;
+    case kDensity: a.benefit = 85; say("A million under cover in three years: prefabricated, close together, quick."); break;
+    case kAquiferGuard: say("Its wells away from the coast's salt, and its waste kept out of the groundwater."); break;
+    case kClosedLoop: say("Its water and its waste on loops of their own from the first day."); break;
+    case kDeepFarms: say("Its food grown beside it, not shipped in from the coasts it is leaving."); break;
+    case kSeedVault: a.benefit = 80; say("A year's food stored before the first people come."); break;
+    case kDaylight: say("Somewhere to live in the sun while the deep homes are dug."); break;
+    case kCareClose: a.benefit = 85; say("A clinic for every street, and the relief centre's first aid trained in the first year."); break;
+    case kTwoOfEverything: a.benefit = 90; say("High ground is the second home: the coasts will not all hold."); break;
+    case kWatchTheSky: say("Away from the sea's reach, and ready to take people when a warning comes."); break;
+    case kOpenRecord: a.benefit = 85; say("Invite, never order; and tell them honestly what is coming: then they will come."); break;
+    case kArchive: say("Every family's records brought with them, and kept."); break;
+    default: say("Somewhere safe to go while the underground opens."); break;
+    }
+}
+
 std::vector<Assessment> assess_work(const Proposal& p, Seed world) {
     static constexpr i32 kLean[kTeamCount] = {-30, 40, 20, -20, -10, 30, 30, 10, 20, -20, 30, -30, -20, 20,
                                               10, 30, 30, -20, 20, 10, 30, -10, 0, 20};
@@ -583,6 +661,35 @@ std::vector<Assessment> assess_work(const Proposal& p, Seed world) {
         }
         if (kind == Work::Geothermal) {
             geothermal_case(a, p);
+            out.push_back(std::move(a));
+            continue;
+        }
+        if (kind == Work::TrainingCentre) {
+            switch (t) {
+            case kProveIt: say("Train the surveyors and the engineers first: they decide what the rest build."); break;
+            case kBuildToLearn: a.benefit = 80; say("Train on the works themselves: every crew teaches the next."); break;
+            case kCareClose: a.benefit = 80; say("Nurses and first aiders before anything: every crew needs them."); break;
+            case kDaylight: say("Classrooms with windows: people learn better in the light."); break;
+            case kOpenRecord: a.benefit = 85; say("Everyone towards what they are best at, and told why."); break;
+            case kArchive: say("The old world's skills written down as they are taught, before they are lost."); break;
+            case kLightSpace: case kDensity: say("Its people housed beside it, close to the works they will join."); break;
+            default: say("Skilled crews are what the works lack longest."); break;
+            }
+            out.push_back(std::move(a));
+            continue;
+        }
+        if (kind == Work::ReliefCity) {
+            relief_case(a, p);
+            out.push_back(std::move(a));
+            continue;
+        }
+        if (kind == Work::Mine) {
+            mine_case(a, p);
+            out.push_back(std::move(a));
+            continue;
+        }
+        if (kind == Work::Fission || kind == Work::Fusion) {
+            reactor_case(a, p);
             out.push_back(std::move(a));
             continue;
         }

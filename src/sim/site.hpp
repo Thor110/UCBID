@@ -60,6 +60,8 @@ struct Site {
     // since step 11
     i64 line_spoil_t = 0;        // the ring lines' spoil, placed along them
     GameSeconds round_at = -1;   // when the first line round the planet was complete
+    // since the night's N6
+    i64 sea_uranium_t = 0;       // uranium taken from the sea, once researched
     bool operator==(const Site&) const = default;
 };
 
@@ -96,6 +98,17 @@ struct Flows {
     Keeps keeps;
     i32 surveys = 0, placings = 0, terraces = 0, waterworks = 0, air_plants = 0, roofs = 0, tunnels = 0;
     i32 geothermal = 0; // since step 14
+    // food (the night's N4)
+    i64 sun_fed = 0;       // the people the sunlit benches feed
+    i64 food_w = 0;        // what the rest's food takes, of life_w
+    // power of its own (the night's N6)
+    i32 fission = 0, fusion = 0;
+    i64 fission_w = 0;     // what the fission plants give, while they have fuel
+    i64 free_w = 0;        // what needs no uranium: the geothermal and fusion plants
+    // mines and upkeep (the night's N7 and N10)
+    i64 mines_w = 0;       // the mines' power, as far as there is power for them
+    i64 mines_share = 0;   // thousandths of their full work
+    i64 condition = 1000;  // the works', thousandths
 };
 
 } // namespace ucbid::sim

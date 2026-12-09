@@ -6,6 +6,7 @@
 #include "core/text.hpp"
 #include "core/time.hpp"
 #include "view/look.hpp"
+#include "gen/cavern.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -24,6 +25,15 @@ Colour colour_of(view::Rgb c, float a = 1) {
 }
 
 std::string metres(i64 m) { return group_thousands(m) + " m"; }
+
+// Barton's Q, from thousandths: "0.03", "4.2", "35"
+std::string q_text(i64 q_milli) {
+    char buf[32];
+    if (q_milli < 100) std::snprintf(buf, sizeof buf, "%.3f", static_cast<double>(q_milli) / 1000.0);
+    else if (q_milli < 10'000) std::snprintf(buf, sizeof buf, "%.1f", static_cast<double>(q_milli) / 1000.0);
+    else std::snprintf(buf, sizeof buf, "%lld", static_cast<long long>((q_milli + 500) / 1000));
+    return buf;
+}
 
 std::string km_text(i64 m) {
     char buf[32];
@@ -110,6 +120,23 @@ std::vector<std::string> Interface::geology_lines(u32 i) {
     lines.push_back("Heat flow " + std::to_string(c->heat_flow) + " mW/m2 (inferred)");
     lines.push_back("Buildable to " + metres(c->buildable_m) + ", where the rock is " + std::to_string(gen::kBuildableC) +
                     "\xC2\xB0" "C");
+    // the rock mass halfway to the buildable level (the night's N8 and N9)
+    {
+        const i32 at = std::max(c->buildable_m / 2, 100);
+        const gen::RockMass m = gen::rock_mass_at(*c, geology_->seeds(i).cell, at);
+        if (m.rock_mass) {
+            const gen::Support hall = gen::design_support(m, gen::Opening::Hall, 300, 200);
+            char buf[160];
+            std::snprintf(buf, sizeof buf, "At %s: RMR %d (%s), Q %s, %s", metres(at).c_str(), m.rmr,
+                          gen::rmr_class_name(m.rmr_class), q_text(m.q_milli).c_str(), gen::behaviour_name(m.behaviour));
+            lines.emplace_back(buf);
+            std::snprintf(buf, sizeof buf, "Stress %d MPa down, %d across; halls span up to %d m", (m.sv_kpa + 500) / 1000,
+                          (m.sh_kpa + 500) / 1000, hall.most_dm / 10);
+            lines.emplace_back(buf);
+        } else {
+            lines.push_back("At " + metres(at) + ": " + gen::rock_info(m.rock).name + ", " + gen::behaviour_about(m.behaviour));
+        }
+    }
     if (!e.plate.empty()) {
         lines.push_back("Plate " + e.plates[e.plate[i]].name);
         const planet::EarthBoundary& b = e.boundaries[e.edge[i]];
@@ -437,8 +464,15 @@ void Interface::draw_cut_away(const UiInput& in, float w, float h, DrawList& out
             what = "the First Centre's pit, dug " + metres((pit_here + 5) / 10) + " deep here";
         else if (depth < 0) what = alt < 0 && c.water_m > 0 ? "the sea, " + metres(static_cast<i64>(-alt)) + " down" : "the air";
         else if (const gen::Layer* l = c.layer_at(depth); l)
+        {
             what = metres(depth) + " down: " + gen::rock_info(l->rock).name + " (" + gen::provenance_name(l->provenance) +
                    "), " + celsius(c.temperature_mc(depth)) + (depth > c.buildable_m ? ", past the buildable level" : "");
+            if (k < section_.index.size()) {
+                const gen::RockMass m = gen::rock_mass_at(c, geology_->seeds(section_.index[k]).cell, depth);
+                if (m.rock_mass)
+                    what += "; RMR " + std::to_string(m.rmr) + ", Q " + q_text(m.q_milli) + ", " + gen::behaviour_name(m.behaviour);
+            }
+        }
         out.fill({px0 + cw * static_cast<float>(k), py0, cw, py1 - py0}, {255, 255, 255, 30});
         const float wy = panel.y + g * 1.5f;
         out.text(panel.x + g, wy, what, pal::kText, ts);

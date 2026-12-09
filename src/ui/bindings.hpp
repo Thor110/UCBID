@@ -22,7 +22,7 @@ enum class Action {
     MoveForward, MoveBack, MoveLeft, MoveRight, TurnLeft, TurnRight, TiltUp, TiltDown, ZoomIn, ZoomOut,
     Globe, Views,
     View1, View2, View3, View4, View5, View6, View7, View8, View9, View10, View11,
-    CutAway, FirstCentre, PitPlan, Proposals, Flows, People, MasterPlan, Architecture, Meeting, Tutorial, Ledger, DecisionLog, QuickSave, QuickLoad, Screenshot, Menu,
+    CutAway, FirstCentre, PitPlan, Proposals, Flows, People, MasterPlan, Architecture, Meeting, World, Research, Tutorial, Ledger, DecisionLog, QuickSave, QuickLoad, Screenshot, Menu,
     // the mouse (§18.3): what each button does on the globe and close up
     TurnGlobe, OrbitCamera, Select, ContextMenu,
     Count

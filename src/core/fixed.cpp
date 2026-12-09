@@ -141,4 +141,69 @@ std::string Fixed::to_string(int decimals) const {
     return s;
 }
 
+Fixed exp_neg(Fixed x) {
+    if (x <= Fixed::zero()) return Fixed::one();
+    if (x >= Fixed::from_int(40)) return Fixed::zero();
+    // halve until small, a Taylor series, then square back
+    i32 halvings = 0;
+    Fixed y = x;
+    while (y > Fixed::ratio(1, 16)) {
+        y = Fixed::from_raw(y.raw() / 2);
+        ++halvings;
+    }
+    const Fixed y2 = y * y, y3 = y2 * y, y4 = y3 * y;
+    Fixed e = Fixed::one() - y + Fixed::from_raw(y2.raw() / 2) - Fixed::from_raw(y3.raw() / 6) + Fixed::from_raw(y4.raw() / 24);
+    for (i32 i = 0; i < halvings; ++i) e = e * e;
+    return e;
+}
+
+Fixed exp_fixed(Fixed x) {
+    if (x <= Fixed::zero()) return exp_neg(-x);
+    return Fixed::one() / exp_neg(x);
+}
+
+i64 isqrt(i64 v) {
+    if (v <= 0) return 0;
+    i64 r = static_cast<i64>(1) << ((64 - __builtin_clzll(static_cast<u64>(v))) / 2 + 1);
+    for (;;) {
+        const i64 n = (r + v / r) / 2;
+        if (n >= r) break;
+        r = n;
+    }
+    while (r * r > v) --r;
+    while ((r + 1) * (r + 1) <= v) ++r;
+    return r;
+}
+
+Fixed ln_fixed(Fixed x) {
+    if (x <= Fixed::zero()) return Fixed::from_int(-64);
+    // x = m 2^k, m in [1, 2)
+    i64 raw = x.raw();
+    i32 k = 0;
+    while (raw >= 2 * Fixed::kOne) {
+        raw >>= 1;
+        ++k;
+    }
+    while (raw < Fixed::kOne) {
+        raw <<= 1;
+        --k;
+    }
+    const Fixed m = Fixed::from_raw(raw);
+    // ln m = 2 atanh((m − 1) / (m + 1)), z at most a third
+    const Fixed z = (m - Fixed::one()) / (m + Fixed::one());
+    const Fixed z2 = z * z;
+    Fixed term = z, sum = Fixed::zero();
+    for (i64 n = 1; n <= 13; n += 2) {
+        sum += Fixed::from_raw(term.raw() / n);
+        term = term * z2;
+    }
+    static const Fixed kLn2 = Fixed::ratio(693'147'181, 1'000'000'000);
+    return Fixed::from_raw(sum.raw() * 2) + Fixed::from_raw(kLn2.raw() * k);
+}
+
+Fixed pow_fixed(Fixed x, Fixed y) {
+    if (x <= Fixed::zero()) return Fixed::zero();
+    return exp_fixed(ln_fixed(x) * y);
+}
+
 } // namespace ucbid

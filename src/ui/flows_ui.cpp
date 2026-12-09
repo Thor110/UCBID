@@ -66,13 +66,55 @@ float Interface::draw_flows(const UiInput& in, float x, float w, float h, DrawLi
     p.para("The legacy grid: " + watts(where.grid_w) + " here, and 3 GW more for each tie (" + std::to_string(f.grid_ties) +
                " tied in)",
            pal::kDim);
-    if (f.geothermal > 0)
-        p.para("The First Centre's own: " + std::to_string(f.geothermal) + " geothermal plant" + (f.geothermal == 1 ? "" : "s") +
-                   ", " + watts(f.own_w) + " from the deep rock, with no fuel: drawn before the old grid",
+    if (f.geothermal + f.fission + f.fusion > 0) {
+        std::string own;
+        auto add = [&](i32 n, const char* one, const char* many) {
+            if (n > 0) own += (own.empty() ? "" : ", ") + std::to_string(n) + " " + (n == 1 ? one : many);
+        };
+        add(f.geothermal, "geothermal plant", "geothermal plants");
+        add(f.fission, "fission plant", "fission plants");
+        add(f.fusion, "fusion plant", "fusion plants");
+        p.para("The First Centre's own: " + own + ", " + watts(f.own_w) + (f.fission > 0 && f.fission_w == 0 ? " (its reactors without fuel)" : "") +
+                   ": the plants with no fuel first, then its reactors, then the old grid",
                pal::kTeal);
-    else if (!site.fuel_spent)
+        if (f.fission > 0)
+            p.para(world.researched(civic::Effect::FastReactors) ? "Its reactors breed their fuel: 3.3 t of uranium a GW-year, not 200"
+                                                                 : "Its reactors burn 200 t of uranium a GW-year, as the old fleet's do",
+                   pal::kDim, 1);
+    } else if (!site.fuel_spent)
         p.para("The First Centre has no power of its own yet: when the legacy uranium is spent, the old grid goes dark", pal::kDim);
-    if (f.residents > 0) p.para("The people: " + watts(f.life_w) + " for their homes, water and air, before the dig");
+    if (f.residents > 0) {
+        p.para("The people: " + watts(f.life_w) + " for their homes, water, air and food, before the dig");
+        // food (the night's N4): the sun's benches first, the deep farms' power for the rest
+        const i64 by_sun = std::min(f.sun_fed, f.residents);
+        p.para("Their food: " + group_thousands(by_sun) + " fed from the sunlit benches (" + group_thousands(f.sun_fed) +
+                   " could be, at this latitude); " + group_thousands(f.residents - by_sun) + " from the deep farms, " +
+                   (world.electrosynthetic_food() ? "electrosynthetic food at 0.7 kW a person: " : "crops under LEDs and microbial protein at 6.6 kW a person: ") +
+                   watts(f.food_w),
+               pal::kDim, 1);
+    }
+    // mines and upkeep (the night's N7 and N10)
+    if (!world.mines().empty()) {
+        std::string what;
+        for (const sim::Mine& m : world.mines()) {
+            if (!what.empty()) what += ", ";
+            what += std::string(civic::material_info(m.metal).name) + (m.deposit < 0 ? " (from the common rock)" : "");
+        }
+        p.para("The mines: " + std::to_string(world.mines().size()) + " (" + what + "), " + watts(f.mines_w) +
+                   (f.mines_share < 1000 ? ", held to " + std::to_string(f.mines_share / 10) + "% by the power" : std::string()),
+               pal::kDim);
+    } else if (world.deposits_known()) {
+        p.para("The survey knows " + std::to_string(world.deposits().size()) + " ore deposits within 60 km: none is worked yet", pal::kDim);
+    }
+    {
+        const civic::Tonnes due = world.upkeep_tpy();
+        i64 yearly = 0, owed = 0;
+        for (usize m = 0; m < civic::kMaterialCount; ++m) yearly += due[m], owed += world.upkeep_debt()[m];
+        if (yearly > 0)
+            p.para("Upkeep: " + t_text(yearly) + " a year to renew the works" +
+                       (owed > 0 ? "; " + t_text(owed) + " owed, and the works at " + std::to_string(f.condition / 10) + "%" : std::string()),
+                   owed > 0 ? pal::kAmber : pal::kDim);
+    }
     p.para("The works camp: " + watts(f.camp_w) + "; the dig: " + watts(f.dig_w) +
            (f.pace > 0 ? " at " + pace_text(f.pace) : std::string()) + "; crew " + group_thousands(f.crew));
     if (f.pace_asked > 0 && f.pace < f.pace_asked)
@@ -88,7 +130,9 @@ float Interface::draw_flows(const UiInput& in, float x, float w, float h, DrawLi
         p.para("Fuel: " + (f.fuel_tpy > 0 ? t_text(f.fuel_tpy) : std::string("under 1 t")) + " of uranium a year, of " +
                t_text(uranium) + " left: " + years(uranium, f.fuel_tpy));
     }
-    p.para("Delivered so far: " + group_thousands(site.energy_mwh / 1000) + " GWh, burning " + t_text(site.fuel_t), pal::kDim);
+    p.para("Delivered so far: " + group_thousands(site.energy_mwh / 1000) + " GWh, burning " + t_text(site.fuel_t) +
+               (site.sea_uranium_t > 0 ? ", " + t_text(site.sea_uranium_t) + " of it from the sea" : std::string()),
+           pal::kDim);
 
     // heat
     p.gap();
