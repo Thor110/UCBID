@@ -4,7 +4,7 @@
 the player, as Earth's planning AI, turns a unified Earth into one underground civilisation, and
 puts every planned work to the committees of Earth before it is built.*
 
-**Concept by Edward James Gordon.** Draft 25, 9 December 2026. C++20 and SDL3, the same foundation
+**Concept by Edward James Gordon.** Draft 26, 9 December 2026. C++20 and SDL3, the same foundation
 as the Potentia projects. A state space of its own, complete in itself; Sieve is an optional
 attachment, never a dependency (§16.5).
 
@@ -1405,6 +1405,7 @@ Defaults, all rebindable:
 | Stocks and flows | B |
 | The people and the dividend | H |
 | The master plan: the OLAP grid and the ring lines | M |
+| Architecture: the shape grammars | K |
 | The tutorial | T |
 | The orbit ledger and the scoreboard so far | L |
 | The decision log | O |
@@ -1779,6 +1780,48 @@ Each step finished before the next, unless said.
     the rings, curves and their transitions (§13.2), the track's geometry meshed, the stations'
     caverns, other orientations of the grid at setup, and ring lines' power and heat along the way.*
 12. **Architecture**: the first shape grammars, in the style of §14.
+
+    *Built, 9 December 2026. **The shape grammar** (`gen/shapes`): a rule takes a shape (a box, with a
+    name) and puts in its place smaller shapes for other rules, or finished parts (a box and its
+    finish: board-marked or sprayed concrete, the rock itself, glass or lit glass, steel, light
+    lines, planting, water, paving). Rules split a box along an axis into fixed lengths and shares of
+    the rest, repeat a size along it as often as it fits, inset it, and choose by the seed. All in
+    whole centimetres; each shape has its own seed, from its parent's and its place among its
+    siblings, so a rule's choices never depend on another's or on the order they run in; a limit on
+    the shapes derived ends any rule that feeds itself. A building's brief (its kind, its frontage,
+    depth and height, and the rock round it), its seed and its rules are its whole description, and
+    give the same parts every time. Every rule also knows the massing (level of detail 0: each mass
+    one part, a tenth of the parts or fewer, the same counts). **The first three** (`gen/
+    architecture`): the *terrace block*, the pit's housing: a plinth of workshops (4.5 m, their
+    fronts lit glass behind board-marked piers), then storeys of 3.2 m, each set back 2.4 m from the
+    one below so that every storey has a garden on the roof of the last, behind a parapet with a
+    light line; homes in bays of 6.5 m between concrete fins, their glass lit warm in seven of ten,
+    a winter garden in one of five; a lift core every 30 m in the service strip against the rock; a
+    roof garden of beds and pools. The default, 60 m by 24 m and 21.5 m high, holds 45 homes for
+    about 108 people. The *hall*, a cavern under an elliptical vault: its bays as long as the rock
+    lets the vault span unpropped (12 m in rock of 150 MPa or more, 10 m from 80, 8 m below), a
+    board-marked rib and two massive columns at each, the rock left showing between the ribs where
+    it is sound and sprayed concrete where it is not, a park down the middle (lawns and beds, or
+    pools, by the seed), a light line along the crown and a daylight well of glass in the middle bay.
+    The *station*, glass and steel: two platforms behind glass screen doors either side of two
+    guideways, under a glass roof on steel ribs whose rhythm the seed chooses (4.5, 6 or 7.5 m), steel
+    portals every 15 m and light lines along the platforms' edges; cold glass only, as no one lives
+    there. The tests hold every part within its brief, none overlapping another, the homes
+    following the frontage and the height, each storey stepped back from the one below, the bays
+    following the rock, and the massing counting the same as the detail. **Architecture** (K): a
+    building of each kind drawn in axonometric (the boxes the furthest first: each drawn after the
+    boxes it stands above, in front of or to the left of, where they cover each other on the
+    screen; cold glass drawn so what is behind it shows), with its kind, the rock round it, detail
+    or massing, *Another* for the next seed and *The one before*, and its homes, bays, doors and the
+    volume of each finish. **In the pit**: on every berm of a terrace level in service, a row of
+    terrace blocks, their massing grown by the terrace grammar for the berm's width (less 2 m) and
+    the bench above it: on Kymenlaakso's granite, blocks 9 m deep and two storeys over their
+    workshops, a block to each segment of the pit's mesh, their roofs and their lit fronts; at true
+    scale they show from the camera's height as a fine texture on the walls, until a closer camera
+    comes. Still to come: grammars for the farms, the plants, the shafts and the caverns' services;
+    curved and sloping shapes (the vaults are stepped); the buildings in the world as places the
+    simulation knows, with their homes counted; materials from the parts' volumes; and drawing
+    them with the renderer's lighting.*
 13. **The horizon**: epoch time, the Sun's brightening, events, winning and losing, the score, the
     snapshot stone and the time-lapse (§17.3).
 14. **The full committee set, the General Meeting, trust.**

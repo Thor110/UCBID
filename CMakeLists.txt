@@ -44,7 +44,9 @@ ucbid_module(gen
     src/gen/people.cpp
     src/gen/geology.cpp
     src/gen/pit.cpp
-    src/gen/track.cpp)
+    src/gen/track.cpp
+    src/gen/shapes.cpp
+    src/gen/architecture.cpp)
 target_link_libraries(ucbid_gen PUBLIC ucbid_core ucbid_planet ucbid_civic)
 
 ucbid_module(sim
@@ -92,6 +94,7 @@ ucbid_module(ui
     src/ui/proposal_ui.cpp
     src/ui/flows_ui.cpp
     src/ui/people_ui.cpp
+    src/ui/architecture_ui.cpp
     src/ui/plan_ui.cpp
     src/ui/site_ui.cpp
     src/ui/tutorial_ui.cpp

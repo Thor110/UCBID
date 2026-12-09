@@ -57,6 +57,7 @@ constexpr ActionInfo kInfos[] = {
     {A::Flows, "flows", "Stocks and flows", kGame, {"B", ""}},
     {A::People, "people", "The people and the dividend", kGame, {"H", ""}},
     {A::MasterPlan, "master_plan", "The master plan: the OLAP grid and the ring lines", kGame, {"M", ""}},
+    {A::Architecture, "architecture", "Architecture: the shape grammars", kGame, {"K", ""}},
     {A::Tutorial, "tutorial", "The tutorial", kGame, {"T", ""}},
     {A::Ledger, "ledger", "The orbit ledger and the scoreboard", kGame, {"L", ""}},
     {A::DecisionLog, "decision_log", "The decision log", kGame, {"O", ""}},

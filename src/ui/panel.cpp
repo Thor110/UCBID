@@ -61,6 +61,14 @@ void Panel::buttons(std::vector<Button> row) {
     items_.push_back(std::move(i));
 }
 
+void Panel::canvas(float w, float h, std::function<void(Rect, DrawList&)> paint) {
+    Item i;
+    i.kind = Item::Kind::Canvas;
+    i.cw = w, i.chh = h;
+    i.paint = std::move(paint);
+    items_.push_back(std::move(i));
+}
+
 void Panel::bar(double fraction, std::string label) {
     Item i;
     i.kind = Item::Kind::Bar;
@@ -237,6 +245,7 @@ Rect Panel::draw(const UiInput& in, DrawList& out, float x, float y, float min_w
             h = ch + g * 0.2f;
             break;
         case Item::Kind::Bar: w = g * 12 + DrawList::text_width(i.text, ts); break;
+        case Item::Kind::Canvas: w = i.cw * g, h = i.chh * g + g * 0.4f; break;
         }
     };
 
@@ -386,6 +395,13 @@ Rect Panel::draw(const UiInput& in, DrawList& out, float x, float y, float min_w
             out.fill({r.x, r.y, r.w * static_cast<float>(i.fraction), r.h}, pal::kTeal);
             out.outline(r, pal::kLine);
             out.text(r.x + r.w + g, ly, i.text, pal::kText, ts);
+            break;
+        }
+        case Item::Kind::Canvas: {
+            const Rect r{left, ly + g * 0.2f, std::min(i.cw * g, panel.w - g * 2 - (scrolls ? bar_w : 0)), i.chh * g};
+            out.fill(r, faded(pal::kNight, 0.95f));
+            if (i.paint) i.paint(r, out);
+            out.outline(r, pal::kLine);
             break;
         }
         }

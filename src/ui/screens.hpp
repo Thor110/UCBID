@@ -9,6 +9,7 @@
 #include "civic/proposal.hpp"
 #include "gen/geology.hpp"
 #include "gen/pit.hpp"
+#include "gen/architecture.hpp"
 #include "gen/track.hpp"
 #include "planet/earth.hpp"
 #include "planet/grid.hpp"
@@ -150,6 +151,8 @@ private:
     // the master plan: the OLAP grid and the ring lines (plan_ui.cpp, step 11)
     float draw_master_plan(const UiInput& in, float x, float w, float h, DrawList& out); // its right edge, or 0
     void draw_rings(const view::Frame& f, DrawList& out) const;
+    float draw_architecture(const UiInput& in, float x, float w, float h, DrawList& out); // its right edge, or 0
+    const gen::Building& building_shown();
     const gen::Track* track(u8 arc, u8 from); // worked out once, from the Earth anchor; null without it
     u32 propose_line(u8 arc, u8 from);
     // the opening debate, where the First Centre starts (site_ui.cpp, step 9)
@@ -239,6 +242,12 @@ private:
     bool people_open_ = false;              // the people and the dividend (H)
     bool plan_open_ = false;                // the master plan (M)
     std::map<u16, gen::Track> tracks_;      // the ring lines' routes, by arc and the station bored from
+    bool arch_open_ = false;                // architecture: the shape grammars (K)
+    gen::BuildingKind arch_kind_ = gen::BuildingKind::Terrace;
+    int arch_rock_ = 0;                     // the rock round it: strong, fair or weak
+    int arch_lod_ = 1;                      // in detail, or the massing
+    u64 arch_number_ = 0;                   // which of its kind: its seed's address
+    std::optional<std::pair<u64, gen::Building>> arch_building_; // the one shown, by its key
     u64 people_from_ = 0;                   // the first of the people shown close up, by index
     planet::CellId people_cell_ = planet::kNoCell; // the place they were shown for
     bool tutorial_open_ = true;             // the tutorial (T)

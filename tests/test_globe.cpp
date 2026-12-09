@@ -321,6 +321,34 @@ TEST("view", "the spoil heap holds the spoil, at its angle of rest and no higher
     CHECK(view::heap_for(0).height_km == 0);
 }
 
+TEST("view", "the terrace blocks on the pit's berms: a block a segment, its roof and its front") {
+    view::PitShape s;
+    s.centre = view::unit_from(1.06, 0.46);
+    s.east = view::normalise(view::cross(view::V3{0, 0, 1}, s.centre));
+    s.north = view::cross(s.centre, s.east);
+    s.rings = {{5.0, 0, {}}, {4.99, 0.015, {}}, {4.98, 0.015, {}}};
+    std::vector<view::PitTri> bare, housed;
+    view::pit_mesh(s, 48, bare);
+    s.terraces.push_back({4.99, 0.015, 0.009, 0.011});
+    view::pit_mesh(s, 48, housed);
+    CHECK_EQ(housed.size(), bare.size() + 48 * 4);
+    usize roofs = 0, fronts = 0;
+    for (usize i = bare.size(); i < housed.size(); ++i) {
+        const view::PitTri& t = housed[i];
+        CHECK(t.in_pit);
+        CHECK(std::fabs(view::length(t.normal) - 1) < 1e-9);
+        // the roofs face the sky; the fronts face the pit's centre, across the berm
+        if (view::dot(t.normal, s.centre) > 0.99) ++roofs;
+        else ++fronts;
+        for (const view::V3& p : t.p) {
+            const double depth_km = (1 - view::length(p)) * view::kEarthRadiusKm;
+            CHECK(depth_km > 0.003 && depth_km < 0.0151); // between the berm and the blocks' tops
+        }
+    }
+    CHECK_EQ(roofs, usize{96});
+    CHECK_EQ(fronts, usize{96});
+}
+
 TEST("view", "the pit's mesh: closed rings, faces turned to the air, the heap beside") {
     view::PitShape s;
     s.centre = view::unit_from(1.06, 0.46);
@@ -551,4 +579,77 @@ TEST("view", "the master plan: M opens it, with the rings and where the network 
     dl.clear();
     ui.frame(in, ctx, 1920, 1080, dl, req);
     CHECK(!shows("The master plan"));
+}
+
+TEST("view", "architecture: K opens it, draws a building, grows another; K closes it") {
+    ui::Settings s;
+    ui::Bindings b;
+    ui::Interface ui(s, b);
+    ui.set_grid(&grid());
+    record::Session session(Seed{7}, 16);
+    ui.set_session(&session);
+    ui.show(ui::Interface::Screen::Game);
+    ui::UiContext ctx;
+    ui::DrawList dl;
+    ui::UiRequests req;
+    ui::UiInput in;
+    in.real_ms = 16;
+    auto shows = [&](std::string_view what) {
+        for (const ui::DrawCmd& c : dl.commands())
+            if (c.kind == ui::DrawCmd::Kind::Text && c.text.find(what) != std::string::npos) return true;
+        return false;
+    };
+    auto find = [&](std::string_view what) -> const ui::DrawCmd* {
+        for (const ui::DrawCmd& c : dl.commands())
+            if (c.kind == ui::DrawCmd::Kind::Text && c.text == what) return &c;
+        return nullptr;
+    };
+    auto triangles = [&] {
+        usize n = 0;
+        for (const ui::DrawCmd& c : dl.commands())
+            if (c.kind == ui::DrawCmd::Kind::Triangles) n += c.verts.size();
+        return n;
+    };
+    ui.frame(in, ctx, 1920, 1080, dl, req);
+    CHECK(!shows("Architecture"));
+    const usize before = triangles();
+    in.pressed = {"K"};
+    dl.clear();
+    ui.frame(in, ctx, 1920, 1080, dl, req);
+    in.pressed.clear();
+    CHECK(shows("Architecture: the shape grammars"));
+    CHECK(shows("terrace block 1"));
+    CHECK(shows("45 homes"));
+    CHECK(triangles() > before + 3000); // the building, in axonometric
+    // another of the kind
+    const ui::DrawCmd* another = find("Another");
+    CHECK(another != nullptr);
+    if (another) {
+        in.mouse_x = another->rect.x + 2, in.mouse_y = another->rect.y + 2;
+        in.left_click = true;
+        dl.clear();
+        ui.frame(in, ctx, 1920, 1080, dl, req);
+        in.left_click = false;
+        dl.clear();
+        ui.frame(in, ctx, 1920, 1080, dl, req);
+        CHECK(shows("terrace block 2"));
+    }
+    // a hall
+    const ui::DrawCmd* hall = find("hall");
+    CHECK(hall != nullptr);
+    if (hall) {
+        in.mouse_x = hall->rect.x + 2, in.mouse_y = hall->rect.y + 2;
+        in.left_click = true;
+        dl.clear();
+        ui.frame(in, ctx, 1920, 1080, dl, req);
+        in.left_click = false;
+        dl.clear();
+        ui.frame(in, ctx, 1920, 1080, dl, req);
+        CHECK(shows("hall 1"));
+        CHECK(shows("bays of 12 m"));
+    }
+    in.pressed = {"K"};
+    dl.clear();
+    ui.frame(in, ctx, 1920, 1080, dl, req);
+    CHECK(!shows("Architecture"));
 }

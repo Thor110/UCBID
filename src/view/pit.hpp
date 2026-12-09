@@ -22,6 +22,14 @@ struct PitRing {
     Rgb colour; // of the face or berm from the ring before down to this one
 };
 
+// A row of terrace blocks along a berm (§6; step 12): their massing, from the terrace grammar, standing
+// against the face above. One block a segment, with a gap between: their tops and the fronts that face
+// the pit's centre, lit warm where people live.
+struct PitTerrace {
+    double outer_km = 0, depth_km = 0; // the berm's outer edge and its level
+    double deep_km = 0, height_km = 0; // the blocks' depth from the face, and their height
+};
+
 struct PitShape {
     V3 centre{1, 0, 0}, east{0, 1, 0}, north{0, 0, 1}; // the site, and the ground's directions there
     double rim_km = 5;           // the design's rim (drawn as the plan's footprint, dug or not)
@@ -30,6 +38,7 @@ struct PitShape {
     double heap_offset_km = 0;   // from the pit's centre to the heap's
     double heap_base_km = 0, heap_top_km = 0, heap_height_km = 0;
     Rgb heap_colour;
+    std::vector<PitTerrace> terraces; // the housing on the terrace levels in service
     u64 key = 0; // changes whenever any of the above does
 };
 

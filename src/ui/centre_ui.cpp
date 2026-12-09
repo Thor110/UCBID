@@ -8,6 +8,7 @@
 
 #include "core/text.hpp"
 #include "core/time.hpp"
+#include "gen/architecture.hpp"
 #include "view/pit.hpp"
 
 #include <algorithm>
@@ -105,7 +106,9 @@ void Interface::update_pit() {
         pit_dug_dm_ = gen::depth_for_tonnes(design, fc.column, tonnes);
         pit_spoil_ = gen::pit_spoil(design, fc.column, pit_dug_dm_);
     }
-    const u64 key = (static_cast<u64>(pit_dug_dm_) << 8 | static_cast<u64>(layer_) << 1 | (pit_plan_ ? 1 : 0)) + 1;
+    const i32 housed = pit_plan_ ? 0 : session_->world().works_count(civic::Work::Terraces); // terrace levels in service
+    const u64 key = (static_cast<u64>(pit_dug_dm_) << 16 | static_cast<u64>(housed) << 8 | static_cast<u64>(layer_) << 1 |
+                     (pit_plan_ ? 1 : 0)) + 1;
     if (!pit_shape_ || pit_shape_->key != key) {
         auto shape = std::make_shared<view::PitShape>();
         const planet::LatLng ll = grid_->centre_latlng(fc.cell);
@@ -122,9 +125,28 @@ void Interface::update_pit() {
             }
         };
         i32 last = 0;
-        for (const gen::ProfilePoint& p : gen::pit_profile(design, pit_dug_dm_)) {
+        const auto profile = gen::pit_profile(design, pit_dug_dm_);
+        for (const gen::ProfilePoint& p : profile) {
             shape->rings.push_back({p.radius_dm / 10000.0, p.depth_dm / 10000.0, colour(p.rock, p.provenance, (last + p.depth_dm) / 2)});
             last = p.depth_dm;
+        }
+        // the housing on the terrace levels in service: on each berm of a level's 100 m of wall, a row of
+        // terrace blocks, their massing grown by the terrace grammar for the berm's width and the bench
+        // above it (step 12)
+        for (usize i = 2; i < profile.size(); ++i) {
+            const gen::ProfilePoint &face_top = profile[i - 2], &toe = profile[i - 1], &crest = profile[i];
+            if (crest.depth_dm != toe.depth_dm || crest.radius_dm >= toe.radius_dm) continue; // not a berm
+            const i32 level = (toe.depth_dm - 1) / (civic::kTerraceEveryM * 10);
+            if (level >= housed) continue;
+            gen::Brief brief = gen::default_brief(gen::BuildingKind::Terrace);
+            brief.depth_cm = std::min(brief.depth_cm, (toe.radius_dm - crest.radius_dm) * 10 - 200);
+            brief.height_cm = std::min(brief.height_cm, (toe.depth_dm - face_top.depth_dm) * 10);
+            brief.rock_mpa = gen::rock_info(toe.rock).strength;
+            if (brief.depth_cm < 900 || brief.height_cm < gen::kPlinthCm + gen::kStoreyCm + gen::kRoofCm) continue;
+            const gen::Building mass =
+                gen::design_building(brief, session_->world().seed().child("terraces").child(static_cast<u64>(i)), 0);
+            shape->terraces.push_back({toe.radius_dm / 10000.0, toe.depth_dm / 10000.0, mass.bounds.d / 100'000.0,
+                                       mass.bounds.h / 100'000.0});
         }
         // the heap: all the spoil so far (none of it is used until there is building to use it), coloured
         // as the rock most of it came from

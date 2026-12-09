@@ -66,6 +66,18 @@ void pit_mesh(const PitShape& s, int segments, std::vector<PitTri>& out) {
         const Rgb floor{f.colour.r * 0.9f, f.colour.g * 0.9f, f.colour.b * 0.9f};
         revolve(0, 0, f.radius_km, -f.depth_km, 0, -f.depth_km, floor, true);
     }
+    // the terrace blocks: a block a segment, a tenth of it left as the gap between them
+    for (const PitTerrace& t : s.terraces) {
+        const double ro = t.outer_km, ri = t.outer_km - t.deep_km, top = t.depth_km - t.height_km;
+        const Rgb roof{0.62f, 0.62f, 0.58f}, front{0.86f, 0.64f, 0.34f};
+        for (int j = 0; j < segments; ++j) {
+            const double a0 = (j + 0.05) * step, a1 = (j + 0.95) * step, am = (j + 0.5) * step;
+            auto at = [&](double r, double h, double a) { return pit_point_at(s, r * std::cos(a), r * std::sin(a), h); };
+            const V3 radial = s.east * std::cos(am) + s.north * std::sin(am);
+            quad(at(ro, top, a0), at(ro, top, a1), at(ri, top, a1), at(ri, top, a0), s.centre, roof, true);
+            quad(at(ri, top, a0), at(ri, top, a1), at(ri, t.depth_km, a1), at(ri, t.depth_km, a0), radial * -1.0, front, true);
+        }
+    }
     // the heap: its sides, and its flat top
     if (s.heap_height_km > 0 && s.heap_base_km > 0) {
         Rgb side = s.heap_colour;

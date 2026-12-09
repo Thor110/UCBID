@@ -39,6 +39,9 @@ public:
     void buttons(std::vector<Button> row);
     // A bar filled to a fraction, with a label beside it.
     void bar(double fraction, std::string label);
+    // A space `w` by `h` glyphs for a drawing: `paint` draws it into the rectangle it is given, when it is in
+    // view.
+    void canvas(float w, float h, std::function<void(Rect, DrawList&)> paint);
 
     // Kept within `room` (the screen between the bars), moved and scrolled by `state`, which the caller
     // keeps between frames.
@@ -51,7 +54,7 @@ public:
 
 private:
     struct Item {
-        enum class Kind { Title, Text, Heading, Gap, Choices, Buttons, Bar } kind = Kind::Text;
+        enum class Kind { Title, Text, Heading, Gap, Choices, Buttons, Bar, Canvas } kind = Kind::Text;
         std::string text, right;
         Colour colour = palette::kText, right_colour = palette::kDim;
         int indent = 0;
@@ -62,6 +65,8 @@ private:
         std::function<void(int)> pick;
         std::vector<Button> row;
         double fraction = 0;
+        float cw = 0, chh = 0; // canvas: its size in glyphs
+        std::function<void(Rect, DrawList&)> paint;
     };
     std::vector<Item> items_;
     usize wrap_ = 84;

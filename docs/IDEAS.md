@@ -108,7 +108,7 @@ the roadmap step that built it).
 | 4.33 | Smooth panning in the game | Edward, 9 Dec 2026 | **built** (9 Dec 2026: each new cell's colours from one look at its neighbourhood, about five times faster; new cells limited to 6 ms a frame, their parents drawn meanwhile, so panning never waits for the detail) |
 | 4.14 | The best strategy, the speedrun: move people from the coastal cities to high ground in the first centuries | Edward, 9 Dec 2026 | designed (§11.10) |
 | 4.15 | No wild science fiction; fusion allowed, as it is becoming real | Edward, 9 Dec 2026 | designed (§11.8) |
-| 4.11 | Brutalist, with futurism; warm where people live, cold where machines work | Edward; the moodboard | designed (§14) |
+| 4.11 | Brutalist, with futurism; warm where people live, cold where machines work | Edward; the moodboard | designed (§14); **built** in part (step 12, 9 Dec 2026: the first shape grammars, a terrace block, a cavern hall and a maglev station, in board-marked concrete, the rock, lit and cold glass, steel and light lines; K to see them; the terrace blocks on the pit's berms) |
 
 ## 5. Time, endings and score
 
