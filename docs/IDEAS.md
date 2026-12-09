@@ -39,6 +39,7 @@ thought can be reviewed and walked back. The design itself is [DESIGN.md](DESIGN
 | 1.11 | The Open Source World Order: fairness in ownership, participation by interest, protection against manipulation, education and understanding; votes validated by a randomised questionnaire | Edward, *Open Source World Order* v1.0 (Potentia `Pages/order.pdf`) | designed (§3): the General Meeting and shareholder proposals |
 | 1.12 | The Earth certificate: an open, cryptographically secure ID, verified by ten random verified people; doubts trigger re-verification; marks only negative | Edward, *Open Source Cryptographically Secure Digital ID System* v1.0 (the same paper) | designed (§3) as the share register |
 | 1.14 | Start the game around 2121 or 2126, so there has been some technological progress, keeping things as realistic as possible | Edward, 9 Dec 2026 | proposed (§3): 2126; today's Earth carried forward by published projections; only the technology today's trends make likely; the century between as backstory |
+| 1.15 | A space elevator being built at the start; Japan has a plan for one | Edward, 9 Dec 2026 | proposed (§3, §11.8): Obayashi's 2012 concept, aimed at 2050, is real; its cable material does not yet exist, so a speculative research line; a lunar elevator works with today's fibres |
 | 1.13 | The ID system's kick-start: a single anchor, live on stream, verifying the first people ten at a time until a thousand can fan out | the same paper | idea (a possible scene for the lore of how the share register began) |
 
 ## 2. The opening
@@ -183,6 +184,7 @@ thought can be reviewed and walked back. The design itself is [DESIGN.md](DESIGN
 | 7.2 | A state space of its own; Sieve optional, perhaps later for packing | Edward, 9 Dec 2026; Potentia's standing rule | designed (§16.5) |
 | 7.3 | Every licence compatible with AGPL; releasable as a real product | Edward, 9 Dec 2026 | designed (§19, DATA-LICENCES.md) |
 | 7.4 | No outside contributors: Edward and Claude only; store SDKs worked out later | Edward, 9 Dec 2026 | designed (§19) |
+| 7.6 | No real company's names, logos or trademarks in the game; real organisations named in the documents as sources only | Claude, 9 Dec 2026 | designed (§19) |
 | 7.5 | Deliveries as a single .zip to extract over the repository's root; Claude never pushes | Edward, 9 Dec 2026 | standing practice |
 
 ---

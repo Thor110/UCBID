@@ -4,7 +4,7 @@
 the player, as Earth's planning AI, turns a unified Earth into one underground civilisation, and
 puts every planned work to the committees of Earth before it is built.*
 
-**Concept by Edward James Gordon.** Draft 12, 9 December 2026. C++20 and SDL3, the same foundation
+**Concept by Edward James Gordon.** Draft 13, 9 December 2026. C++20 and SDL3, the same foundation
 as the Potentia projects. A state space of its own, complete in itself; Sieve is an optional
 attachment, never a dependency (§16.5).
 
@@ -110,6 +110,10 @@ The simulation should be truthful about all of this, and show where its numbers 
     station in orbit, fleets of automated tunnel-boring machines, advanced fission; fusion at most in
     its first demonstration plants (§11.8). Each starting technology names the real one of 2026 it
     grew from.
+  - **A space elevator under construction** (proposed; Edward, 9 December 2026): the century's great
+    unfinished project, grown from the plan a Japanese builder published in 2012 for an elevator by
+    2050 (§11.8). At the start its sea port on the equator and its first test lines exist; whether
+    the cable can ever be finished is a research question the game does not answer in advance.
   - **The century between is the backstory**, told in the archive, not played.
 - **The guiding principle** (Edward, 9 December 2026): **all companies become one, and all industries
   merge**. The old firms, teams and groups, alone or together, still exist as named groups, the
@@ -663,6 +667,23 @@ in the game: energy out exceeding the whole plant's energy in, steady operation,
 lithium, and materials that survive the neutrons. How long it lasts, and what problems it brings, are
 part of the simulation. Ideas that are physics but not yet engineering (the neutrino alignment network,
 §15.3) are marked speculative in the tree.
+
+**The space elevator** (Edward, 9 December 2026). Obayashi Corporation's concept (2012) is a 96,000 km
+cable from a floating port on the equator to a counterweight, with climbers carrying people and cargo
+to a station at geostationary height, aimed at 2050. The plan is real; the material is not yet: carbon
+nanotubes have been made centimetres long, and the cable needs tens of thousands of kilometres of a
+material stronger than any made in bulk. The company itself calls 2050 an aim, not a promise. So in the
+game:
+
+- the project is **under way at the start** (§3), with its port and test lines, as a speculative line
+  in the research tree whose deciding step is the cable's material;
+- **an elevator on the Moon** needs no new material (fibres made today, such as Zylon, are strong
+  enough in the Moon's weaker gravity, as Penoyre and Sandford's "spaceline" study of 2019 shows), so it is a
+  demonstrated-physics option once there is a presence on the Moon, if the Moon is kept;
+- if the Earth's elevator is ever finished, launch costs fall by orders of magnitude, and every space
+  programme, the asteroid fleet (§15.6) above all, becomes cheaper. Whether the material can be made is
+  not decided by the game's designers in advance; how the research line resolves is an open question
+  (§22).
 
 ### 11.9 Events
 
@@ -1438,6 +1459,9 @@ the built works), so they match the game's own Earth. NASA's Blue Marble and Bla
   references only, never shipped.
 - **Credits** in the game for every dataset and library, as their licences require.
 - **The name**: UCBID is a codename; the released title needs a trademark search.
+- **Real organisations** are named in this document as sources (NASA, Obayashi, the IPCC and
+  others), but the game itself shows no real company's names, logos or trademarks: in the story every
+  company has merged into Earth plc, and their descendants appear as its named groups (§3).
 
 ## 20. Roadmap
 
@@ -1595,6 +1619,9 @@ Each step finished before the next, unless said.
 - **The start in 2126, proposed** (Edward, 9 December 2026): a century on, for the fall, the merger
   and the first technology to happen; today's Earth carried forward by published projections; the
   technology only what today's trends make likely (§3).
+- **A space elevator under construction at the start, proposed** (Edward, 9 December 2026): a real plan,
+  awaiting a material that does not yet exist; a speculative research line; a lunar elevator possible
+  with today's materials (§3, §11.8).
 - **The emblem and the opening** (Edward, 9 December 2026): the OLAP logo, the Earth inside a gear,
   is the game's emblem; the game opens on the Earth spinning into it (§14, §18.4).
 - **Unrest seen up close** (Edward, 9 December 2026): rioting, protest and loitering visible when
@@ -1624,6 +1651,8 @@ Each step finished before the next, unless said.
     fate.
 11. **The start year**: 2126 as proposed, or 2121, or another; and which technologies the century
     between is allowed to have brought.
+12. **The space elevator's cable**: whether its research line can succeed, and on what terms, without
+    the game pretending to know whether such a material can be made.
 
 ## 23. Prior art
 
