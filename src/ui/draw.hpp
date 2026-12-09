@@ -1,0 +1,67 @@
+// ui: what the interface asks to be drawn, kept apart from how (DESIGN.md §16.2).
+//
+// The screens fill a DrawList of rectangles and text; the game's renderer draws it with SDL. So the
+// screens can be run and checked without a window. Text is drawn with SDL's built-in 8x8 font for now
+// (no font files to ship or license); the real typeface comes with the interface's look (§14).
+#pragma once
+
+#include "core/types.hpp"
+
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace ucbid::ui {
+
+struct Colour {
+    u8 r = 0, g = 0, b = 0, a = 255;
+};
+
+// The two palettes of §14: cold where machines work, warm where people live; red for alarms.
+namespace palette {
+constexpr Colour kNight{8, 14, 20};          // blue-black: the backdrop
+constexpr Colour kPanel{16, 28, 38, 255};    // panels (opaque: the placeholder text must not show through)
+constexpr Colour kPanelHi{28, 48, 62, 245};  // a highlighted row
+constexpr Colour kLine{44, 86, 100};         // rules and outlines
+constexpr Colour kTeal{64, 196, 200};        // operations, data, command
+constexpr Colour kText{214, 226, 228};       // body text
+constexpr Colour kDim{120, 146, 152};        // secondary text
+constexpr Colour kAmber{232, 168, 72};       // people, transit, the warm side; the selection
+constexpr Colour kAlarm{220, 72, 60};        // alarms
+} // namespace palette
+
+struct Rect {
+    float x = 0, y = 0, w = 0, h = 0;
+    bool contains(float px, float py) const { return px >= x && py >= y && px < x + w && py < y + h; }
+};
+
+struct DrawCmd {
+    enum class Kind { Fill, Outline, Text } kind = Kind::Fill;
+    Rect rect;
+    Colour colour;
+    std::string text;
+    float scale = 1; // text: pixels per font pixel
+};
+
+class DrawList {
+public:
+    static constexpr float kGlyph = 8; // the built-in font's cell, in font pixels
+
+    void clear() { cmds_.clear(); }
+    void fill(Rect r, Colour c) { cmds_.push_back({DrawCmd::Kind::Fill, r, c, {}, 1}); }
+    void outline(Rect r, Colour c) { cmds_.push_back({DrawCmd::Kind::Outline, r, c, {}, 1}); }
+    void text(float x, float y, std::string_view s, Colour c, float scale) {
+        cmds_.push_back({DrawCmd::Kind::Text, {x, y, text_width(s, scale), kGlyph * scale}, c, std::string(s), scale});
+    }
+    void text_centred(Rect r, std::string_view s, Colour c, float scale);
+    void text_right(float right, float y, std::string_view s, Colour c, float scale);
+
+    static float text_width(std::string_view s, float scale);
+
+    const std::vector<DrawCmd>& commands() const { return cmds_; }
+
+private:
+    std::vector<DrawCmd> cmds_;
+};
+
+} // namespace ucbid::ui

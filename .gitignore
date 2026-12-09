@@ -1,0 +1,10 @@
+# Build output
+/out/
+/build/
+/build-*/
+/.fetched/
+CMakeUserPresets.json
+.vs/
+.vscode/
+*.user
+.DS_Store

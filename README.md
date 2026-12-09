@@ -19,8 +19,16 @@ tree lie the exit vectors of the OLAP Initiative, the idea the game grew from.
 
 ## Status
 
-Design stage.
+Roadmap step 2, the skeleton, is built: the module layout, the deterministic core, the clock, the
+long jump, saves and replay, the settings and controls screens, and CI on three systems. The globe
+is step 3. See **[docs/BUILDING.md](docs/BUILDING.md)** to build it.
 
 - **[docs/DESIGN.md](docs/DESIGN.md)**: the design document.
+- **[docs/BUILDING.md](docs/BUILDING.md)**: building, the programs, the layout, where the game keeps its files.
 - **[docs/DATA-LICENCES.md](docs/DATA-LICENCES.md)**: every dataset and library, and its licence.
 - **[docs/IDEAS.md](docs/IDEAS.md)**: every idea, built or not, with its status, and the findings worked out so far.
+
+## Licence
+
+The GNU Affero General Public License, version 3 ([LICENSE](LICENSE)). The datasets and libraries
+keep their own licences, listed in [docs/DATA-LICENCES.md](docs/DATA-LICENCES.md).

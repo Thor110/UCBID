@@ -1478,9 +1478,16 @@ the built works), so they match the game's own Earth. NASA's Blue Marble and Bla
 
 Each step finished before the next, unless said.
 
-1. **This document**, discussed and settled.
+1. **This document**, discussed and settled. *Done (draft 15).*
 2. **Skeleton**: CMake, SDL3 window, the module layout, CI on three platforms, the determinism test;
    the settings file, the first-start detection, rebindable controls and the settings screens (§18).
+   *Built, 9 December 2026 (docs/BUILDING.md): every module of §16.2 with its first code; the
+   fixed-point numbers, hashing, seeds and the counter-based random numbers; the deterministic job
+   system; a stand-in world of regions (people, capacity, rare disasters) to drive the clock, the
+   speeds and the long jump; the decision log, saves and replay; the settings file and screens,
+   rebindable controls, first-start detection and the graphics test; the headless tool and the
+   baker's placeholder; 31 tests, and CI on Windows, Linux and macOS that checks the standard
+   scenario ends in the same state everywhere. Waits on its first run on GitHub's three systems.*
 3. **The globe**: the hexagonal grid, integer addressing, a 3D globe with the mouse and keyboard camera
    (§18.3), the day and night
    sides, and the main menu's Earth (§18.4).

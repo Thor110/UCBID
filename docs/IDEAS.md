@@ -7,7 +7,8 @@ thought can be reviewed and walked back. The design itself is [DESIGN.md](DESIGN
 
 **Statuses**: **designed** (in DESIGN.md, to be built) · **proposed** (in DESIGN.md, not yet agreed) ·
 **open** (undecided) · **idea** (kept, not designed) · **finding** (a result worked out, with numbers) ·
-**revised** / **superseded** (changed or replaced, by the entry named).
+**revised** / **superseded** (changed or replaced, by the entry named) · **built** (in the code, with
+the roadmap step that built it).
 
 ## Index
 
@@ -34,7 +35,7 @@ thought can be reviewed and walked back. The design itself is [DESIGN.md](DESIGN
 | 1.6 | The legacy surplus: the spoils of the capitalist era as starting stock | Edward, 9 Dec 2026 | designed (§11.3) |
 | 1.7 | "Treat the planet as a spaceship, not a litter bin"; a recycling centre on every street | *The OLAP Initiative*, p.2 | designed (§3, §12.1) |
 | 1.8 | The real purpose: save humanity in the long run, from extinction events, and give it a place to thrive while it waits out the end | Edward, 9 Dec 2026 | designed (§2) |
-| 1.9 | The AI's decision log as the save, the story and the audit, as in Potentia's thesis | Claude, 9 Dec 2026 | designed (§7, §16.4) |
+| 1.9 | The AI's decision log as the save, the story and the audit, as in Potentia's thesis | Claude, 9 Dec 2026 | designed (§7, §16.4); **built** (step 2, 9 Dec 2026: the decision log is the save, replayed to rebuild the world; `src/record`) |
 | 1.10 | All companies become one, all industries merge; groups and teams remain as named groups or "businesses"; all land and wealth shared equally, within reason | Edward, 9 Dec 2026 | designed (§3): the committees are the merged industries, their teams the named groups |
 | 1.11 | The Open Source World Order: fairness in ownership, participation by interest, protection against manipulation, education and understanding; votes validated by a randomised questionnaire | Edward, *Open Source World Order* v1.0 (Potentia `Pages/order.pdf`) | designed (§3): the General Meeting and shareholder proposals |
 | 1.12 | The Earth certificate: an open, cryptographically secure ID, verified by ten random verified people; doubts trigger re-verification; marks only negative | Edward, *Open Source Cryptographically Secure Digital ID System* v1.0 (the same paper) | designed (§3) as the share register |
@@ -95,11 +96,11 @@ thought can be reviewed and walked back. The design itself is [DESIGN.md](DESIGN
 | 4.21 | Time controls: pause, real time, ×2 up to ×1,000 | Edward, 9 Dec 2026 | designed (§17.1), with longer scales beyond for the horizon |
 | 4.22 | Views, including the known resources under the Earth, assisting proposals for mines and more | Edward, 9 Dec 2026 | designed (§9.6) |
 | 4.23 | The grid's stations as the junctions of the rail between their intersections, with free space around them | Edward, 9 Dec 2026 | designed (§15.1) |
-| 4.24 | Jump forward by increments (100,000 years, 1 million years, or any amount), as well as the speed controls | Edward, 9 Dec 2026 | designed (§17.2) |
-| 4.25 | All the settings a finished game needs: key controls, graphics settings, resolution detected on the first start | Edward, 9 Dec 2026 | designed (§18) |
+| 4.24 | Jump forward by increments (100,000 years, 1 million years, or any amount), as well as the speed controls | Edward, 9 Dec 2026 | designed (§17.2); **built** (step 2, 9 Dec 2026: the jump panel, its presets and any typed number of years, on the stand-in world; `src/sim/jump`) |
+| 4.25 | All the settings a finished game needs: key controls, graphics settings, resolution detected on the first start | Edward, 9 Dec 2026 | designed (§18); **built** (step 2, 9 Dec 2026: the settings file and screens, rebindable keys and mouse, the first-start detection and graphics test; `src/ui`, `src/app`) |
 | 4.26 | The main menu: the fully built Earth turning round the Sun, day and night, the Sun in view every few turns, night lights, the grid visible from space | Edward, 9 Dec 2026 | designed (§18.4) |
 | 4.27 | The menu's Earth from the player's own latest save, Moon and all, or not | Claude, 9 Dec 2026 | designed (§18.4), as an option |
-| 4.28 | Keys 1 to 9 for the speeds, 0 for normal speed | Edward, 9 Dec 2026 | designed (§17.1, §18.3): ×2, ×5, ×10, ×20, ×50, ×100, ×200, ×500, ×1,000 |
+| 4.28 | Keys 1 to 9 for the speeds, 0 for normal speed | Edward, 9 Dec 2026 | designed (§17.1, §18.3): ×2, ×5, ×10, ×20, ×50, ×100, ×200, ×500, ×1,000; **built** (step 2, 9 Dec 2026) |
 | 4.29 | The mouse turns the globe and pans the map; middle button turns the camera; the wheel zooms | Edward, 9 Dec 2026 | designed (§18.3) |
 | 4.30 | At start-up the Earth spins into the gear of the logo as the title, then everything but the Earth fades into the main menu's background | Edward, 9 Dec 2026 | designed (§18.4): a few seconds, skippable, a simple fade with reduced motion |
 | 4.14 | The best strategy, the speedrun: move people from the coastal cities to high ground in the first centuries | Edward, 9 Dec 2026 | designed (§11.10) |

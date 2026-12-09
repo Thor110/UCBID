@@ -1,0 +1,492 @@
+#include "ui/screens.hpp"
+
+#include "core/text.hpp"
+
+#include <algorithm>
+
+namespace ucbid::ui {
+
+namespace pal = palette;
+
+namespace {
+
+bool has(const UiInput& in, std::string_view name) {
+    return std::find(in.pressed.begin(), in.pressed.end(), name) != in.pressed.end();
+}
+
+std::string speed_label(i64 speed) { return "x" + group_thousands(speed); }
+
+sim::JumpStopsOn stops_from(const std::string& v) {
+    if (v == "critical") return sim::JumpStopsOn::CriticalOnly;
+    if (v == "nothing") return sim::JumpStopsOn::Nothing;
+    return sim::JumpStopsOn::Everything;
+}
+
+std::string bound_text(const std::array<std::string, 2>& slots) {
+    if (slots[0].empty() && slots[1].empty()) return "(none)";
+    if (slots[1].empty()) return slots[0];
+    if (slots[0].empty()) return slots[1];
+    return slots[0] + " or " + slots[1];
+}
+
+} // namespace
+
+Interface::Interface(Settings& settings, Bindings& bindings) : settings_(settings), bindings_(bindings) {}
+
+void Interface::set_session(record::Session* session) {
+    session_ = session;
+    recent_.clear();
+    jump_open_ = false;
+    clock_ = sim::Clock{};
+}
+
+void Interface::show(Screen s) {
+    if (s == Screen::Settings && screen_ != Screen::Settings) settings_return_ = screen_;
+    screen_ = s;
+    menu_row_ = 0;
+    rebinding_ = false;
+}
+
+void Interface::status(const std::string& text) {
+    status_ = text;
+    status_ms_ = 4000;
+}
+
+float Interface::text_scale() const {
+    float s = 2.0f * static_cast<float>(settings_.get_int("interface.ui_scale")) / 100.0f *
+              static_cast<float>(settings_.get_int("interface.text_size")) / 100.0f;
+    if (settings_.get_bool("accessibility.large_text")) s *= 1.25f;
+    return std::max(1.0f, s);
+}
+
+void Interface::frame(const UiInput& in, const UiContext& ctx, float w, float h, DrawList& out, UiRequests& req) {
+    out.clear();
+    out.fill({0, 0, w, h}, pal::kNight);
+    if (status_ms_ > 0) status_ms_ -= in.real_ms;
+    switch (screen_) {
+    case Screen::MainMenu: main_menu(in, w, h, out, req); break;
+    case Screen::Settings: settings_screen(in, ctx, w, h, out, req); break;
+    case Screen::Game: game_screen(in, w, h, out, req); break;
+    }
+    if (!rebinding_)
+        for (const std::string& name : in.pressed)
+            for (Action a : bindings_.actions_for(name))
+                if (a == Action::Screenshot) req.screenshot = true;
+    draw_status(w, h, out);
+}
+
+void Interface::draw_status(float w, float h, DrawList& out) {
+    if (status_ms_ <= 0 || status_.empty()) return;
+    const float s = text_scale();
+    const float bh = DrawList::kGlyph * s * 2;
+    const Rect bar{0, h - bh * 2.6f, w, bh}; // just above the footer of key hints
+    out.fill(bar, pal::kPanel);
+    out.text_centred(bar, status_, pal::kAmber, s);
+}
+
+// ---------------------------------------------------------------- main menu
+
+void Interface::main_menu(const UiInput& in, float w, float h, DrawList& out, UiRequests& req) {
+    const float s = text_scale();
+    const float g = DrawList::kGlyph * s;
+
+    // The Earth turning in space comes with the globe (§18.4, roadmap step 3). Until then: the title.
+    out.text_centred({0, h * 0.16f, w, g * 4}, "UCBID", pal::kTeal, s * 4);
+    out.text_centred({0, h * 0.16f + g * 5, w, g}, "Underground Civilisation Builder Idea", pal::kDim, s);
+
+    struct Item {
+        const char* label;
+        int id;
+    };
+    std::vector<Item> items{{"New game", 0}};
+    if (session_) items.insert(items.begin(), {"Continue", 1});
+    items.push_back({"Settings", 2});
+    items.push_back({"Quit", 3});
+    const int n = static_cast<int>(items.size());
+    menu_row_ = std::clamp(menu_row_, 0, n - 1);
+
+    const float bw = std::max(g * 18, w * 0.22f), bh = g * 2.4f;
+    const float x = (w - bw) / 2, y0 = h * 0.46f;
+    int activate = -1;
+    for (int i = 0; i < n; ++i) {
+        const Rect r{x, y0 + static_cast<float>(i) * (bh + g * 0.6f), bw, bh};
+        if (r.contains(in.mouse_x, in.mouse_y) && (in.mouse_moved || in.left_click)) {
+            menu_row_ = i;
+            if (in.left_click) activate = i;
+        }
+        const bool sel = i == menu_row_;
+        out.fill(r, sel ? pal::kPanelHi : pal::kPanel);
+        out.outline(r, sel ? pal::kAmber : pal::kLine);
+        out.text_centred(r, items[static_cast<usize>(i)].label, sel ? pal::kAmber : pal::kText, s);
+    }
+    if (has(in, "Up")) menu_row_ = (menu_row_ + n - 1) % n;
+    if (has(in, "Down")) menu_row_ = (menu_row_ + 1) % n;
+    if (has(in, "Return") || has(in, "Keypad Enter")) activate = menu_row_;
+    if (has(in, "Escape") && session_) activate = 0; // back into the game
+
+    if (activate >= 0) {
+        switch (items[static_cast<usize>(activate)].id) {
+        case 0: req.new_game = true; break;
+        case 1: show(Screen::Game); break;
+        case 2: show(Screen::Settings); break;
+        case 3: req.quit = true; break;
+        }
+    }
+    out.text(g, h - g * 2, "Concept by Edward James Gordon", pal::kDim, s * 0.75f);
+}
+
+// ---------------------------------------------------------------- settings
+
+std::vector<Interface::Row> Interface::rows_for(const std::string& group) const {
+    std::vector<Row> rows;
+    for (const SettingDef& d : setting_defs())
+        if (group == d.group) rows.push_back({Row::Kind::Setting, std::string(d.group) + "." + d.key});
+    if (group == "controls")
+        for (const ActionInfo& a : action_infos()) rows.push_back({Row::Kind::Binding, {}, a.action});
+    rows.push_back({Row::Kind::Reset, {}});
+    return rows;
+}
+
+void Interface::settings_screen(const UiInput& in, const UiContext& ctx, float w, float h, DrawList& out,
+                                UiRequests& req) {
+    const float s = text_scale();
+    const float g = DrawList::kGlyph * s;
+    const auto groups = setting_groups();
+    const int ng = static_cast<int>(groups.size());
+    group_ = std::clamp(group_, 0, ng - 1);
+    const std::string group = groups[static_cast<usize>(group_)];
+    const auto rows = rows_for(group);
+    const int nr = static_cast<int>(rows.size());
+    row_ = std::clamp(row_, 0, nr - 1);
+
+    auto changed = [&](const std::string& id) {
+        req.settings_changed = true;
+        if (id.rfind("display.", 0) == 0) req.display_changed = true;
+    };
+    auto cycle = [&](const Row& r, int dir) {
+        if (r.kind != Row::Kind::Setting) return;
+        const SettingDef* d = find_setting(r.id);
+        if (!d) return;
+        if (d->kind == SettingKind::Text) {
+            const auto it = ctx.choices.find(r.id);
+            if (it == ctx.choices.end() || it->second.empty()) return;
+            const auto& c = it->second;
+            auto at = std::find(c.begin(), c.end(), settings_.get(r.id));
+            const i64 n = static_cast<i64>(c.size());
+            i64 i = at == c.end() ? 0 : (at - c.begin()) + dir;
+            i = (i % n + n) % n;
+            settings_.set(r.id, c[static_cast<usize>(i)]);
+        } else {
+            settings_.cycle(r.id, dir);
+        }
+        changed(r.id);
+    };
+    auto activate = [&](const Row& r, int slot) {
+        if (r.kind == Row::Kind::Setting) cycle(r, +1);
+        else if (r.kind == Row::Kind::Binding) {
+            rebinding_ = true;
+            rebind_slot_ = slot;
+        } else {
+            settings_.reset_group(group);
+            if (group == "controls") {
+                bindings_.reset();
+                bindings_.store(settings_);
+            }
+            changed(group + ".");
+            status(std::string(group_label(group)) + " settings reset to their defaults.");
+        }
+    };
+
+    // ---- input
+    if (rebinding_) {
+        const Row& r = rows[static_cast<usize>(row_)];
+        if (has(in, "Escape")) rebinding_ = false;
+        else if (has(in, "Backspace")) {
+            bindings_.clear(r.action, rebind_slot_);
+            rebinding_ = false;
+        } else if (!in.pressed.empty()) {
+            const std::string input = in.pressed.front();
+            const auto lost = bindings_.bind(r.action, rebind_slot_, input);
+            rebinding_ = false;
+            if (!lost.empty()) status(input + " was taken from: " + action_info(lost.front()).label);
+        }
+        if (!rebinding_) {
+            bindings_.store(settings_);
+            req.settings_changed = true;
+        }
+    } else {
+        if (has(in, "Escape")) {
+            screen_ = settings_return_;
+            return;
+        }
+        if (has(in, "Up")) row_ = (row_ + nr - 1) % nr;
+        if (has(in, "Down")) row_ = (row_ + 1) % nr;
+        if (has(in, "Tab") || has(in, "PageDown")) group_ = (group_ + 1) % ng, row_ = 0, scroll_ = 0;
+        if (has(in, "PageUp")) group_ = (group_ + ng - 1) % ng, row_ = 0, scroll_ = 0;
+        const Row& r = rows[static_cast<usize>(std::clamp(row_, 0, nr - 1))];
+        if (has(in, "Left")) cycle(r, -1);
+        if (has(in, "Right")) cycle(r, +1);
+        if (has(in, "Return") || has(in, "Keypad Enter")) activate(r, 0);
+    }
+
+    // ---- layout: tabs down the left, rows on the right
+    const float pad = g;
+    const float tab_w = g * 16, tab_h = g * 2.2f;
+    out.text(pad, pad, "Settings", pal::kTeal, s * 2);
+    const float top = pad * 2 + g * 2;
+    for (int i = 0; i < ng; ++i) {
+        const Rect r{pad, top + static_cast<float>(i) * (tab_h + g * 0.4f), tab_w, tab_h};
+        const bool sel = i == group_;
+        if (r.contains(in.mouse_x, in.mouse_y) && in.left_click && !rebinding_) {
+            group_ = i;
+            row_ = 0;
+            scroll_ = 0;
+        }
+        out.fill(r, sel ? pal::kPanelHi : pal::kPanel);
+        out.outline(r, sel ? pal::kAmber : pal::kLine);
+        out.text(r.x + g * 0.8f, r.y + (tab_h - g) / 2, group_label(groups[static_cast<usize>(i)]),
+                 sel ? pal::kAmber : pal::kText, s);
+    }
+
+    const float lx = pad * 2 + tab_w, lw = w - lx - pad;
+    const float row_h = g * 2.0f;
+    const float list_top = top, list_bottom = h - g * 5;
+    const int visible = std::max(1, static_cast<int>((list_bottom - list_top) / row_h));
+    scroll_ -= in.wheel * 3;
+    // keep the selected row in view
+    if (row_ < static_cast<int>(scroll_)) scroll_ = static_cast<float>(row_);
+    if (row_ >= static_cast<int>(scroll_) + visible) scroll_ = static_cast<float>(row_ - visible + 1);
+    scroll_ = std::clamp(scroll_, 0.0f, static_cast<float>(std::max(0, nr - visible)));
+    const int first = static_cast<int>(scroll_);
+
+    const float value_x = lx + lw * 0.55f;
+    for (int i = first; i < std::min(nr, first + visible); ++i) {
+        const Row& r = rows[static_cast<usize>(i)];
+        const Rect rr{lx, list_top + static_cast<float>(i - first) * row_h, lw, row_h - 2};
+        const bool hover = rr.contains(in.mouse_x, in.mouse_y);
+        if (hover && !rebinding_ && (in.left_click || in.right_click)) {
+            row_ = i;
+            if (r.kind == Row::Kind::Binding) {
+                const int slot = in.mouse_x >= value_x + (lw * 0.45f) / 2 ? 1 : 0;
+                if (in.left_click) activate(r, slot);
+            } else if (in.left_click) {
+                activate(r, 0);
+            } else {
+                cycle(r, -1);
+            }
+        }
+        const bool sel = i == row_;
+        out.fill(rr, sel ? pal::kPanelHi : pal::kPanel);
+        if (sel) out.outline(rr, pal::kAmber);
+        const float ty = rr.y + (rr.h - g) / 2;
+        const Colour tc = sel ? pal::kAmber : pal::kText;
+        switch (r.kind) {
+        case Row::Kind::Setting: {
+            const SettingDef* d = find_setting(r.id);
+            out.text(rr.x + g, ty, d->label, tc, s);
+            std::string v = settings_.get(r.id) + d->unit;
+            const bool editable = d->kind != SettingKind::Text || ctx.choices.count(r.id);
+            out.text(value_x, ty, editable ? "< " + v + " >" : v, editable ? pal::kTeal : pal::kDim, s);
+            break;
+        }
+        case Row::Kind::Binding: {
+            const ActionInfo& a = action_info(r.action);
+            out.text(rr.x + g, ty, std::string(a.group) + ": " + a.label, tc, s);
+            if (rebinding_ && sel) {
+                out.text(value_x, ty, std::string("press an input for slot ") + (rebind_slot_ ? "2" : "1") +
+                                          "  (Esc cancels, Backspace clears)",
+                         pal::kAmber, s);
+            } else {
+                out.text(value_x, ty, bound_text(bindings_.inputs(r.action)), pal::kTeal, s);
+            }
+            break;
+        }
+        case Row::Kind::Reset: out.text(rr.x + g, ty, "Reset this page to its defaults", tc, s); break;
+        }
+    }
+
+    const std::string hint = rebinding_ ? "Press the key or mouse button to bind."
+                                        : "Up/Down choose   Left/Right change   Enter set or rebind   "
+                                          "Tab next page   Esc back";
+    out.text(pad, h - g * 2.5f, hint, pal::kDim, s * 0.85f);
+    if (!ctx.renderer.empty()) out.text_right(w - pad, pad, "graphics: " + ctx.renderer, pal::kDim, s * 0.75f);
+}
+
+// ---------------------------------------------------------------- the game
+
+void Interface::run_world(const UiInput& in) {
+    if (!session_) return;
+    if (session_->jumping()) {
+        sim::Event stop{};
+        stop.region = -2;
+        const bool ended =
+            session_->continue_jump(400, stops_from(settings_.get("gameplay.jump_stops_on")), &stop);
+        if (ended && stop.region != -2) status("Jump stopped at " + format_game_time(stop.time) + ": " + stop.text);
+        else if (ended) status("Jump finished: " + format_game_time(session_->world().time()));
+    } else {
+        session_->tick(clock_.advance(in.real_ms));
+    }
+    const std::string pause_on = settings_.get("gameplay.pause_on");
+    for (auto& e : session_->take_events()) {
+        const bool pause = (pause_on == "everything" && e.kind != sim::EventKind::Notice) ||
+                           (pause_on == "critical" && e.kind == sim::EventKind::Critical);
+        if (pause && !clock_.paused()) {
+            clock_.set_paused(true);
+            status("Paused: " + e.text);
+        }
+        recent_.push_front(std::move(e));
+        if (recent_.size() > 12) recent_.pop_back();
+    }
+}
+
+void Interface::game_actions(const UiInput& in, UiRequests& req) {
+    for (const std::string& name : in.pressed) {
+        for (Action a : bindings_.actions_for(name)) {
+            switch (a) {
+            case Action::Pause: clock_.toggle_pause(); break;
+            case Action::Slower: clock_.slower(); break;
+            case Action::Faster: clock_.faster(); break;
+            case Action::SpeedNormal: clock_.set_speed_index(0), clock_.set_paused(false); break;
+            case Action::Jump:
+                if (!session_->jumping()) jump_open_ = true, jump_row_ = 0, jump_typed_.clear();
+                break;
+            case Action::QuickSave: req.quick_save = true; break;
+            case Action::QuickLoad: req.quick_load = true; break;
+            case Action::Menu:
+                if (session_->jumping()) {
+                    session_->cancel_jump();
+                    status("Jump cancelled at " + format_game_time(session_->world().time()));
+                } else {
+                    show(Screen::MainMenu);
+                }
+                break;
+            default:
+                if (a >= Action::Speed1 && a <= Action::Speed9) {
+                    clock_.set_speed_index(static_cast<int>(a) - static_cast<int>(Action::Speed1) + 1);
+                    clock_.set_paused(false);
+                }
+                break;
+            }
+        }
+    }
+}
+
+void Interface::jump_panel(const UiInput& in, float w, float h, DrawList& out) {
+    const float s = text_scale();
+    const float g = DrawList::kGlyph * s;
+    const auto& presets = sim::Jump::presets();
+    const int n = static_cast<int>(presets.size()) + 1; // + the typed amount
+    jump_row_ = std::clamp(jump_row_, 0, n - 1);
+
+    for (const std::string& name : in.pressed) {
+        if (name.size() == 1 && name[0] >= '0' && name[0] <= '9' && jump_typed_.size() < 10) {
+            jump_typed_ += name;
+            jump_row_ = n - 1;
+        }
+    }
+    if (has(in, "Backspace") && !jump_typed_.empty()) jump_typed_.pop_back();
+    if (has(in, "Up")) jump_row_ = (jump_row_ + n - 1) % n;
+    if (has(in, "Down")) jump_row_ = (jump_row_ + 1) % n;
+    bool go = has(in, "Return") || has(in, "Keypad Enter");
+    if (has(in, "Escape")) {
+        jump_open_ = false;
+        return;
+    }
+
+    const float pw = g * 30, rh = g * 2;
+    const float ph = rh * static_cast<float>(n + 2);
+    const Rect panel{(w - pw) / 2, (h - ph) / 2, pw, ph};
+    out.fill(panel, pal::kPanel);
+    out.outline(panel, pal::kTeal);
+    out.text(panel.x + g, panel.y + g * 0.6f, "Jump forward by", pal::kTeal, s);
+    for (int i = 0; i < n; ++i) {
+        const Rect r{panel.x + g, panel.y + rh * static_cast<float>(i + 1), pw - g * 2, rh - 2};
+        if (r.contains(in.mouse_x, in.mouse_y) && (in.mouse_moved || in.left_click)) {
+            jump_row_ = i;
+            if (in.left_click) go = true;
+        }
+        const bool sel = i == jump_row_;
+        if (sel) out.fill(r, pal::kPanelHi);
+        const std::string label =
+            i < n - 1 ? format_duration(presets[static_cast<usize>(i)])
+                      : "Type an amount: " + (jump_typed_.empty() ? std::string("_") : jump_typed_) + " years";
+        out.text(r.x + g * 0.5f, r.y + (rh - g) / 2, label, sel ? pal::kAmber : pal::kText, s);
+    }
+    out.text(panel.x + g, panel.y + ph - rh * 0.8f, "Enter to jump, Esc to close", pal::kDim, s * 0.8f);
+
+    if (go) {
+        GameSeconds amount = 0;
+        if (jump_row_ < n - 1) amount = presets[static_cast<usize>(jump_row_)];
+        else if (const auto y = parse_i64(jump_typed_); y && *y > 0 && *y <= 2000000000) amount = *y * kYear;
+        if (amount > 0) {
+            session_->start_jump(amount);
+            jump_open_ = false;
+        }
+    }
+}
+
+void Interface::game_screen(const UiInput& in, float w, float h, DrawList& out, UiRequests& req) {
+    if (!session_) {
+        show(Screen::MainMenu);
+        return;
+    }
+    // The jump panel takes the keys while it is open; it is drawn last, over everything else. A panel
+    // opened this frame sees no input until the next, so the key that opened it does nothing more.
+    const bool panel_was_open = jump_open_;
+    if (!panel_was_open) game_actions(in, req);
+    if (screen_ != Screen::Game) return;
+    run_world(in);
+
+    const float s = text_scale();
+    const float g = DrawList::kGlyph * s;
+    const sim::World& world = session_->world();
+
+    // top bar: the date, the speed, the people
+    const Rect bar{0, 0, w, g * 2.6f};
+    out.fill(bar, pal::kPanel);
+    out.text(g, g * 0.8f, format_game_time(world.time()), pal::kText, s);
+    std::string speed = session_->jumping() ? "JUMPING"
+                        : clock_.paused()   ? "PAUSED"
+                                            : speed_label(clock_.speed());
+    out.text(g * 22, g * 0.8f, speed, clock_.paused() ? pal::kAlarm : pal::kAmber, s);
+    out.text_right(w - g, g * 0.8f, "people: " + group_thousands(world.total_population()), pal::kTeal, s);
+
+    // the world itself arrives with the globe (roadmap step 3)
+    out.text_centred({0, h * 0.4f, w, g}, "The globe comes in roadmap step 3.", pal::kDim, s);
+    out.text_centred({0, h * 0.4f + g * 1.6f, w, g},
+                     "Seed " + hex_u64(world.seed().value) + "   state " + hex_u64(world.state_hash()), pal::kDim,
+                     s * 0.75f);
+
+    if (const sim::Jump* j = session_->jump()) {
+        const Rect track{w * 0.25f, h * 0.55f, w * 0.5f, g * 1.2f};
+        out.outline(track, pal::kLine);
+        const float f = static_cast<float>(static_cast<double>(j->done()) / static_cast<double>(j->requested()));
+        out.fill({track.x, track.y, track.w * f, track.h}, pal::kTeal);
+        out.text_centred({0, track.y + g * 2, w, g},
+                         "Jumping " + format_duration(j->requested()) + "   Esc cancels", pal::kText, s);
+    }
+
+    // events, newest first
+    float y = bar.h + g;
+    out.text(w - g * 44, y, "Events", pal::kTeal, s);
+    if (recent_.empty()) out.text(w - g * 44, y + g * 1.4f, "Nothing yet.", pal::kDim, s * 0.75f);
+    for (const sim::Event& e : recent_) {
+        y += g * 1.4f;
+        const Colour c = e.kind == sim::EventKind::Critical ? pal::kAlarm
+                         : e.kind == sim::EventKind::Warning ? pal::kAmber
+                                                             : pal::kText;
+        out.text(w - g * 44, y, format_game_time(e.time) + "  " + e.text, c, s * 0.75f);
+    }
+
+    out.text(g, h - g * 1.8f,
+             "Space pause   0-9 speed   J jump   F5 save   F9 load   Esc menu", pal::kDim, s * 0.8f);
+
+    if (jump_open_) {
+        UiInput quiet;
+        quiet.mouse_x = in.mouse_x;
+        quiet.mouse_y = in.mouse_y;
+        jump_panel(panel_was_open ? in : quiet, w, h, out);
+    }
+}
+
+} // namespace ucbid::ui

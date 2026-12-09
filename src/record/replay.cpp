@@ -1,0 +1,110 @@
+#include "record/replay.hpp"
+
+namespace ucbid::record {
+
+Session::Session(Seed seed, i32 regions, JobSystem* jobs)
+    : world_(sim::World::create(seed, regions)), jobs_(jobs) {
+    log_.seed = seed;
+    log_.regions = regions;
+}
+
+void Session::tick(i64 ticks) {
+    for (i64 i = 0; i < ticks; ++i) world_.step(sim::kCloseTick, events_, jobs_);
+}
+
+void Session::note(const std::string& text) {
+    Entry e;
+    e.time = world_.time();
+    e.verb = Verb::Note;
+    e.text = text;
+    log_.entries.push_back(std::move(e));
+}
+
+bool Session::transfer(i32 from, i32 to, i64 people) {
+    if (!world_.transfer(from, to, people)) return false;
+    Entry e;
+    e.time = world_.time();
+    e.verb = Verb::Transfer;
+    e.a = from;
+    e.b = to;
+    e.c = people;
+    log_.entries.push_back(e);
+    return true;
+}
+
+void Session::start_jump(GameSeconds amount) {
+    if (jump_) return;
+    jump_.emplace(amount);
+    jump_started_ = world_.time();
+}
+
+bool Session::continue_jump(usize max_steps, sim::JumpStopsOn stops, sim::Event* stop_event) {
+    if (!jump_) return true;
+    const auto outcome = jump_->run(world_, max_steps, stops, events_, stop_event, jobs_);
+    if (outcome == sim::Jump::Outcome::Running) return false;
+    end_jump();
+    return true;
+}
+
+void Session::cancel_jump() {
+    if (jump_) end_jump();
+}
+
+void Session::end_jump() {
+    Entry e;
+    e.time = jump_started_;
+    e.verb = Verb::Jump;
+    e.a = jump_->requested();
+    e.b = jump_->done();
+    log_.entries.push_back(e);
+    jump_.reset();
+}
+
+DecisionLog Session::save() const {
+    DecisionLog l = log_;
+    Entry e;
+    e.time = world_.time();
+    e.verb = Verb::End;
+    l.entries.push_back(e);
+    return l;
+}
+
+std::vector<sim::Event> Session::take_events() {
+    std::vector<sim::Event> out;
+    out.swap(events_);
+    return out;
+}
+
+std::optional<Session> Session::replay(const DecisionLog& log, std::string* error, JobSystem* jobs) {
+    Session s(log.seed, log.regions, jobs);
+    s.log_.anchor = log.anchor;
+    auto fail = [&](const std::string& why) -> std::optional<Session> {
+        if (error) *error = why;
+        return std::nullopt;
+    };
+    for (const Entry& e : log.entries) {
+        // close ticks up to the entry's time
+        while (s.world_.time() + sim::kCloseTick <= e.time) s.world_.step(sim::kCloseTick, s.events_, jobs);
+        if (s.world_.time() != e.time)
+            return fail("the log's entry at " + std::to_string(e.time) + " falls between ticks");
+        switch (e.verb) {
+        case Verb::Note: s.note(e.text); break;
+        case Verb::Transfer:
+            if (!s.transfer(static_cast<i32>(e.a), static_cast<i32>(e.b), e.c))
+                return fail("a transfer at " + std::to_string(e.time) + " is not possible in this world");
+            break;
+        case Verb::Jump: {
+            sim::Jump j(e.a);
+            if (!j.run_to(s.world_, e.b, s.events_, jobs))
+                return fail("a jump at " + std::to_string(e.time) + " does not match its steps");
+            s.log_.entries.push_back(e);
+            break;
+        }
+        case Verb::End: break;
+        }
+    }
+    s.events_.clear();
+    return s;
+}
+
+} // namespace ucbid::record

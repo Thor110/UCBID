@@ -1,0 +1,59 @@
+// record: a game in progress, recorded as it goes, and replay from a log (DESIGN.md §16.4).
+//
+// Session is the one way the game (and the headless tool) changes a world: every decision goes through
+// it, so every decision is in the log, and replaying the log gives back the same world, digest for
+// digest.
+#pragma once
+
+#include "record/log.hpp"
+#include "sim/clock.hpp"
+#include "sim/jump.hpp"
+
+#include <optional>
+
+namespace ucbid::record {
+
+class Session {
+public:
+    Session(Seed seed, i32 regions, JobSystem* jobs = nullptr);
+
+    const sim::World& world() const { return world_; }
+    const DecisionLog& log() const { return log_; }
+
+    // Runs `ticks` close ticks (one game minute each).
+    void tick(i64 ticks);
+
+    // Decisions.
+    void note(const std::string& text);
+    bool transfer(i32 from, i32 to, i64 people);
+
+    // Jumping forward: start one, run it a little each frame, cancel it. The jump is logged when it ends.
+    bool jumping() const { return jump_.has_value(); }
+    const sim::Jump* jump() const { return jump_ ? &*jump_ : nullptr; }
+    void start_jump(GameSeconds amount);
+    // Runs up to max_steps; returns true when the jump has ended (finished, stopped or cancelled).
+    bool continue_jump(usize max_steps, sim::JumpStopsOn stops, sim::Event* stop_event = nullptr);
+    void cancel_jump();
+
+    // The log as it would be saved now (with an "end" entry at the current time).
+    DecisionLog save() const;
+
+    // Events since the last call.
+    std::vector<sim::Event> take_events();
+
+    // Rebuilds a session from a saved log. False, with the reason, if the log does not replay.
+    static std::optional<Session> replay(const DecisionLog& log, std::string* error = nullptr,
+                                         JobSystem* jobs = nullptr);
+
+private:
+    void end_jump();
+
+    sim::World world_;
+    DecisionLog log_;
+    std::optional<sim::Jump> jump_;
+    GameSeconds jump_started_ = 0;
+    std::vector<sim::Event> events_;
+    JobSystem* jobs_;
+};
+
+} // namespace ucbid::record

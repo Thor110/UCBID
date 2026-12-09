@@ -1,0 +1,111 @@
+#include "record/log.hpp"
+
+#include "core/text.hpp"
+
+namespace ucbid::record {
+
+namespace {
+const char* verb_name(Verb v) {
+    switch (v) {
+    case Verb::Note: return "note";
+    case Verb::Transfer: return "transfer";
+    case Verb::Jump: return "jump";
+    case Verb::End: return "end";
+    }
+    return "?";
+}
+
+bool fail(std::string* error, usize line, const std::string& why) {
+    if (error) *error = "line " + std::to_string(line) + ": " + why;
+    return false;
+}
+} // namespace
+
+std::string DecisionLog::to_text() const {
+    std::string s;
+    s += "ucbid-log " + std::to_string(kFormat) + "\n";
+    s += "seed " + hex_u64(seed.value) + "\n";
+    s += "anchor " + anchor + "\n";
+    s += "regions " + std::to_string(regions) + "\n";
+    for (const Entry& e : entries) {
+        s += "@" + std::to_string(e.time) + " " + verb_name(e.verb);
+        switch (e.verb) {
+        case Verb::Note: s += " " + e.text; break;
+        case Verb::Transfer:
+            s += " " + std::to_string(e.a) + " " + std::to_string(e.b) + " " + std::to_string(e.c);
+            break;
+        case Verb::Jump: s += " " + std::to_string(e.a) + " " + std::to_string(e.b); break;
+        case Verb::End: break;
+        }
+        s += "\n";
+    }
+    return s;
+}
+
+bool DecisionLog::parse(const std::string& text, DecisionLog& out, std::string* error) {
+    out = DecisionLog{};
+    const auto lines = split_lines(text);
+    bool have_header = false;
+    GameSeconds last = 0;
+    for (usize n = 0; n < lines.size(); ++n) {
+        const usize ln = n + 1;
+        const std::string_view line = trim(lines[n]);
+        if (line.empty() || line[0] == '#') continue;
+        const auto words = split_words(line);
+        if (!have_header) {
+            if (words.size() != 2 || words[0] != "ucbid-log") return fail(error, ln, "not a UCBID decision log");
+            const auto v = parse_i64(words[1]);
+            if (!v || *v != kFormat) return fail(error, ln, "log format " + std::string(words[1]) + " is not known");
+            have_header = true;
+            continue;
+        }
+        if (words[0] == "seed" && words.size() == 2) {
+            const auto v = parse_hex_u64(words[1]);
+            if (!v) return fail(error, ln, "bad seed");
+            out.seed = Seed{*v};
+        } else if (words[0] == "anchor" && words.size() == 2) {
+            out.anchor = std::string(words[1]);
+        } else if (words[0] == "regions" && words.size() == 2) {
+            const auto v = parse_i64(words[1]);
+            if (!v || *v < 1 || *v > 1000000) return fail(error, ln, "bad region count");
+            out.regions = static_cast<i32>(*v);
+        } else if (words[0].size() > 1 && words[0][0] == '@' && words.size() >= 2) {
+            Entry e;
+            const auto t = parse_i64(words[0].substr(1));
+            if (!t || *t < last) return fail(error, ln, "bad or out-of-order time");
+            e.time = last = *t;
+            const std::string_view verb = words[1];
+            auto num = [&](usize i, i64& v) {
+                if (i >= words.size()) return false;
+                const auto p = parse_i64(words[i]);
+                if (!p) return false;
+                v = *p;
+                return true;
+            };
+            if (verb == "note") {
+                e.verb = Verb::Note;
+                const usize at = line.find("note");
+                e.text = std::string(trim(line.substr(at + 4)));
+            } else if (verb == "transfer") {
+                e.verb = Verb::Transfer;
+                if (words.size() != 5 || !num(2, e.a) || !num(3, e.b) || !num(4, e.c))
+                    return fail(error, ln, "transfer needs: from to people");
+            } else if (verb == "jump") {
+                e.verb = Verb::Jump;
+                if (words.size() != 4 || !num(2, e.a) || !num(3, e.b) || e.b < 0 || e.b > e.a)
+                    return fail(error, ln, "jump needs: requested ran");
+            } else if (verb == "end") {
+                e.verb = Verb::End;
+            } else {
+                return fail(error, ln, "unknown entry '" + std::string(verb) + "'");
+            }
+            out.entries.push_back(std::move(e));
+        } else {
+            return fail(error, ln, "not understood: " + std::string(line));
+        }
+    }
+    if (!have_header) return fail(error, 1, "empty file");
+    return true;
+}
+
+} // namespace ucbid::record
