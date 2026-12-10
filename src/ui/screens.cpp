@@ -600,15 +600,6 @@ void Interface::game_screen(const UiInput& in, float w, float h, DrawList& out, 
     if (w - g - DrawList::text_width(seed_line, s * 0.6f) > views_end + g)
         out.text_right(w - g, bar.h + g * 0.4f, seed_line, faded(pal::kDim, 0.8f), s * 0.6f);
 
-    if (const sim::Jump* j = session_->jump()) {
-        const Rect track{w * 0.25f, h * 0.55f, w * 0.5f, g * 1.2f};
-        out.outline(track, pal::kLine);
-        const float f = static_cast<float>(static_cast<double>(j->done()) / static_cast<double>(j->requested()));
-        out.fill({track.x, track.y, track.w * f, track.h}, pal::kTeal);
-        out.text_centred({0, track.y + g * 2, w, g},
-                         "Jumping " + format_duration(j->requested()) + "   Esc cancels", pal::kText, s);
-    }
-
     panels_.clear();
     // the tutorial at the top right (step 9), and under it the events, newest first (where the proposal
     // card goes, when it is open)
@@ -689,6 +680,19 @@ void Interface::game_screen(const UiInput& in, float w, float h, DrawList& out, 
         quiet.mouse_x = in.mouse_x;
         quiet.mouse_y = in.mouse_y;
         jump_panel(panel_was_open ? in : quiet, w, h, out);
+    }
+
+    // a jump under way: drawn last, on a box of its own, so it shows over every panel and the tutorial
+    if (const sim::Jump* j = session_->jump()) {
+        const Rect track{w * 0.25f, h * 0.55f, w * 0.5f, g * 1.2f};
+        const Rect box{track.x - g, track.y - g, track.w + g * 2, track.h + g * 4};
+        out.fill(box, pal::kPanel);
+        out.outline(box, pal::kTeal);
+        out.outline(track, pal::kLine);
+        const float f = static_cast<float>(static_cast<double>(j->done()) / static_cast<double>(j->requested()));
+        out.fill({track.x, track.y, track.w * f, track.h}, pal::kTeal);
+        out.text_centred({0, track.y + g * 2, w, g},
+                         "Jumping " + format_duration(j->requested()) + "   Esc cancels", pal::kText, s);
     }
 }
 
