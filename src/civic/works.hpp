@@ -86,7 +86,8 @@ inline usize index(Material m) { return static_cast<usize>(m); }
 // and air plants, the roof's stages and the first tunnel.
 enum class Work : u8 {
     Pit, GridTie, SeaLoop, Recycling, CompostPrinter,
-    Survey, Placing, Terraces, Waterworks, AirPlant, Roof, Tunnel, RingLine, Geothermal, Fission, Fusion, Mine, ReliefCity, TrainingCentre, Count
+    Survey, Placing, Terraces, Waterworks, AirPlant, Roof, Tunnel, RingLine, Geothermal, Fission, Fusion, Mine, ReliefCity, TrainingCentre,
+    Accelerator, FlywheelHall, Asteroid, ColonyShip, Count // the far end-game's (roadmap 16, §15)
 };
 constexpr usize kWorks = static_cast<usize>(Work::Count);
 

@@ -48,6 +48,8 @@ const char* ending_name(Ending e) {
     case Ending::Lost: return "Lost";
     case Ending::LongWait: return "The Long Wait";
     case Ending::Dismissed: return "Dismissed";
+    case Ending::WidenedOrbit: return "The Widened Orbit";
+    case Ending::Departure: return "Departure";
     }
     return "?";
 }

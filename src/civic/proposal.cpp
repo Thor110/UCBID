@@ -627,6 +627,66 @@ void relief_case(Assessment& a, const Proposal& p) {
     }
 }
 
+// The far end-game's works (roadmap 16, DESIGN.md §15): what the teams say of the space programme.
+void space_case(Assessment& a, const Proposal& p) {
+    auto say = [&](std::string line) { a.reasons.push_back(std::move(line)); };
+    a.benefit = 60;
+    switch (p.kind) {
+    case Work::Accelerator:
+        a.risk = 35;
+        switch (a.team) {
+        case kWatchTheSky: a.risk = 50; say("It can throw a payload with no engine to see: every launch on the open record, and its paths cleared with the other stations'."); break;
+        case kTwoOfEverything: a.benefit = 75; say("A way off the planet is the last second home."); break;
+        case kProveIt: say("Throw test masses for years before anything that matters."); break;
+        case kBuildToLearn: a.benefit = 80; say("Build it and launch: the asteroids cannot be reached from the drawing board."); break;
+        case kOpenRecord: say("Every launch announced to the shareholders before it goes, and what it carried after."); break;
+        case kEveryTonne: say("Its ramp is the spoil heap: the yard's rock made into the mountain it climbs."); break;
+        case kTrunkLines: say("Its power from the trunk lines, not from the homes'."); break;
+        default: say("The first step off the Earth."); break;
+        }
+        break;
+    case Work::FlywheelHall:
+        a.risk = 30;
+        switch (a.team) {
+        case kDeepBore: a.benefit = 75; say("A wheel two kilometres across wants the soundest rock there is, and deep."); break;
+        case kShallowFirst: say("The biggest cavern ever dug: prove the span in smaller halls first."); break;
+        case kProveIt: say("The OLAP papers' arithmetic is right; spin it slowly a decade before it steers anything."); break;
+        case kWatchTheSky: say("A wheel's energy is a bomb's if it fails: the hall far from the homes."); break;
+        case kOldFleet: say("Flywheels store power today; this one stores it too, between the steering."); break;
+        case kArchive: say("The Founder's papers asked for it: write down what it does, and what it does not."); break;
+        default: say("The steering wheel: it turns the Earth's face, not its path."); break;
+        }
+        break;
+    case Work::Asteroid:
+        a.risk = 60;
+        switch (a.team) {
+        case kWatchTheSky: a.risk = 80; say("A body of extinction class, sent past us every 7,700 years for ever: one error ends everything."); break;
+        case kTwoOfEverything: say("Two crews on it, and two of every engine: it must never be without a hand on it."); break;
+        case kProveIt: a.benefit = 70; say("Gravity assists are known physics; the scale is not. Steer a small one first."); break;
+        case kBuildToLearn: a.benefit = 85; say("Without it the Sun wins: begin, and learn on the way."); break;
+        case kCareClose: say("Its crews live there for generations: their care goes with them."); break;
+        case kOpenRecord: say("Every pass, and every near miss, on the open record."); break;
+        case kClosedLoop: say("Its own rock is its propellant: nothing brought up from the Earth that need not be."); break;
+        default: say("Jupiter's energy, given to the Earth a pass at a time."); break;
+        }
+        break;
+    case Work::ColonyShip:
+        a.risk = 70;
+        switch (a.team) {
+        case kOpenRecord: a.risk = 80; say("Who goes, and who stays: chosen in the open, or not at all."); break;
+        case kCareClose: say("Ten thousand people for a thousand years: a hospital and a school that never stop."); break;
+        case kSeedVault: a.benefit = 80; say("Every seed and every strain aboard: a second vault, going somewhere."); break;
+        case kDeepFarms: say("Its farms must feed it for millennia: the deep farms' methods, smaller."); break;
+        case kTwoOfEverything: a.benefit = 85; say("Humanity in two places, one of them not here."); break;
+        case kArchive: say("All we know aboard: whoever arrives must not start again."); break;
+        case kDaylight: say("Thousands of years without a sun: light it like a day."); break;
+        default: say("A few go to the stars; the rest are left here, and they will judge it."); break;
+        }
+        break;
+    default: break;
+    }
+}
+
 std::vector<Assessment> assess_work(const Proposal& p, Seed world) {
     static constexpr i32 kLean[kTeamCount] = {-30, 40, 20, -20, -10, 30, 30, 10, 20, -20, 30, -30, -20, 20,
                                               10, 30, 30, -20, 20, 10, 30, -10, 0, 20};
@@ -685,6 +745,11 @@ std::vector<Assessment> assess_work(const Proposal& p, Seed world) {
         }
         if (kind == Work::Mine) {
             mine_case(a, p);
+            out.push_back(std::move(a));
+            continue;
+        }
+        if (kind == Work::Accelerator || kind == Work::FlywheelHall || kind == Work::Asteroid || kind == Work::ColonyShip) {
+            space_case(a, p);
             out.push_back(std::move(a));
             continue;
         }

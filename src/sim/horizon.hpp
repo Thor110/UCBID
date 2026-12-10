@@ -50,8 +50,10 @@ const std::array<EndStage, 4>& end_stages();
 
 // Dismissed (step 14): the General Meeting dismissed the AI, and the player chose at the start that
 // dismissal ends the game; it is a loss.
-enum class Ending : u8 { None, Lost, LongWait, Dismissed };
-const char* ending_name(Ending e); // "Lost", "The Long Wait", "Dismissed"
+// The far end-game's two (roadmap 16, §15.5, §15.6): the orbit widened so the planet stays habitable past
+// the horizon; and Departure, the planet thrown out of its star's system with everyone on it.
+enum class Ending : u8 { None, Lost, LongWait, Dismissed, WidenedOrbit, Departure };
+const char* ending_name(Ending e); // "Lost", "The Long Wait", "Dismissed", "The Widened Orbit", "Departure"
 
 // What the lives lost were lost to (§5): the weather, the sea and the other disasters; the stages of
 // the end; and, at the horizon, those who stayed at the surface.

@@ -30,6 +30,8 @@
 // "research" (the night's N5) puts a topic of the research tree next, by its id: "@0 research fusion_gain".
 // "planet" (roadmap 15) makes the game's planet a random one, by its numbers (gen::planet_to_text), and each
 // "place" after it is one of its sites (civic::place_to_text), all at the start: "@0 planet name=... ".
+// "aim" (roadmap 16) is the asteroid programme's, chosen before its first pass: "@... aim depart" (stretch
+// the orbit towards Jupiter and leave) or "aim widen" (widen it to keep the sunlight; the default).
 #pragma once
 
 #include "core/seed.hpp"
@@ -40,7 +42,7 @@
 
 namespace ucbid::record {
 
-enum class Verb { Note, Transfer, Jump, Propose, Withdraw, Site, Horizon, Dismissal, Research, Orders, Planet, Place, End };
+enum class Verb { Note, Transfer, Jump, Propose, Withdraw, Site, Horizon, Dismissal, Research, Orders, Planet, Place, Aim, End };
 
 struct Entry {
     GameSeconds time = 0;

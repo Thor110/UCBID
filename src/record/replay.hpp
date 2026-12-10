@@ -36,6 +36,8 @@ public:
     // What the General Meeting's dismissal of the AI means (step 14): at the start, before anything is
     // proposed. The debate logs it only when the player chooses that dismissal ends the game.
     bool set_dismissal_ends(bool ends);
+    // The asteroid programme's aim (roadmap 16): before its first pass.
+    bool set_aim(olap::Aim aim);
     // Where the trained go, the standing orders (the night's N12).
     bool set_orders(sim::Orders o);
     // Puts a topic of the research tree next (the night's N5).

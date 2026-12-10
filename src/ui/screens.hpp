@@ -24,6 +24,8 @@
 
 namespace ucbid::ui {
 
+class Panel;
+
 struct UiInput {
     float mouse_x = 0, mouse_y = 0;
     bool mouse_moved = false; // the pointer moved this frame: only then does hovering change a selection
@@ -151,6 +153,7 @@ private:
     // the people and the dividend (people_ui.cpp, step 10)
     float draw_people(const UiInput& in, float x, float w, float h, DrawList& out); // its right edge, or 0
     // the master plan: the OLAP grid and the ring lines (plan_ui.cpp, step 11)
+    void draw_programme(Panel& p, const sim::World& world);
     float draw_master_plan(const UiInput& in, float x, float w, float h, DrawList& out); // its right edge, or 0
     void draw_rings(const view::Frame& f, DrawList& out) const;
     float draw_architecture(const UiInput& in, float x, float w, float h, DrawList& out); // its right edge, or 0

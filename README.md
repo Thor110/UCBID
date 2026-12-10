@@ -57,8 +57,9 @@ the rock mass (RMR, GSI and Q from each column, with the in-situ stresses) and s
 every cavern; relief cities and their community engagement units; labour by skill, with crews and
 training; shareholders' motions and the AI's emergency powers; generated names and logos for the named
 groups; random planets, playable from the main menu, each with its own star, clock and surface (its
-plates, sea floor, mountains and sites made from its seed); and the orbit ledger's physics for the
-OLAP end-game. See **[docs/BUILDING.md](docs/BUILDING.md)** to build it.
+plates, sea floor, mountains and sites made from its seed); and the OLAP end-game as play: launch
+accelerators, a flywheel hall, steered asteroids that widen the orbit or stretch it to Jupiter,
+colony ships, and the endings they lead to. See **[docs/BUILDING.md](docs/BUILDING.md)** to build it.
 
 - **[docs/DESIGN.md](docs/DESIGN.md)**: the design document.
 - **[docs/BUILDING.md](docs/BUILDING.md)**: building, the programs, the layout, where the game keeps its files.

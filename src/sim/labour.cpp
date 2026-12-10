@@ -69,6 +69,8 @@ Skills build_crew(Work w, const civic::WorkAtSite& at) {
     case Work::ReliefCity: split(85, 5, 0, 10, Skill::Care); break;
     case Work::Survey: c[idx(Skill::Research)] += 50; c[idx(Skill::Excavation)] += 100; break;
     case Work::TrainingCentre: split(90, 0, 0, 10, Skill::Research); break;
+    case Work::Accelerator: case Work::FlywheelHall: split(50, 20, 30, 0, Skill::Power); break;
+    case Work::Asteroid: case Work::ColonyShip: split(50, 30, 0, 20, Skill::Research); break;
     default: split(100, 0, 0, 0, Skill::Construction); break;
     }
     return c;
@@ -91,6 +93,9 @@ Skills run_crew(Work w) {
     case Work::Mine: c[idx(Skill::Excavation)] = 2'000; c[idx(Skill::Power)] = 300; break;
     case Work::ReliefCity: c[idx(Skill::Care)] = 5'000; break;
     case Work::TrainingCentre: c[idx(Skill::Research)] = 100; c[idx(Skill::Care)] = 50; break;
+    case Work::Accelerator: c[idx(Skill::Power)] = 400; c[idx(Skill::Research)] = 100; break;
+    case Work::FlywheelHall: c[idx(Skill::Power)] = 300; break;
+    case Work::Asteroid: c[idx(Skill::Power)] = 500; c[idx(Skill::Research)] = 300; c[idx(Skill::Care)] = 100; break; // its standing crew
     default: break;
     }
     return c;

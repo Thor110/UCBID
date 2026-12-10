@@ -137,6 +137,121 @@ void Interface::draw_rings(const view::Frame& f, DrawList& out) const {
     }
 }
 
+namespace {
+std::string au_text(i64 micro) { // "1.023094 AU"
+    std::string f = std::to_string(micro % 1'000'000);
+    while (f.size() < 6) f.insert(f.begin(), '0');
+    return std::to_string(micro / 1'000'000) + "." + f + " AU";
+}
+std::string reach_text(i64 micro) { // a small distance in km, a large one in AU
+    return micro < 1000 ? group_thousands(micro * 149'598) + " km" : au_text(micro);
+}
+} // namespace
+
+// The space programme (roadmap 16, DESIGN.md §15.4 to §15.8): its works, its aim, and the orbit ledger
+// as it stands.
+void Interface::draw_programme(Panel& p, const sim::World& world) {
+    using civic::Work;
+    p.gap();
+    p.heading("The space programme", world.passes() > 0 ? "under way" : world.asteroids() > 0 ? "an asteroid in place" : "the far end-game",
+              world.passes() > 0 ? pal::kTeal : pal::kDim);
+    p.para("Not needed to win: a set of endings for a civilisation that has secured itself and has time to reach "
+           "further. Steering first, moving second.",
+           pal::kDim);
+    auto count = [&](Work k, const char* one, const char* many) {
+        const i32 n = world.works_count(k);
+        return std::to_string(n) + " " + (n == 1 ? one : many);
+    };
+    p.para(count(Work::Accelerator, "launch accelerator", "launch accelerators") + ", " +
+               count(Work::FlywheelHall, "flywheel hall", "flywheel halls") + ", " +
+               count(Work::Asteroid, "steered asteroid", "steered asteroids") + ", " +
+               count(Work::ColonyShip, "colony ship", "colony ships") + " launched",
+           pal::kText);
+    for (const Work k : {Work::Accelerator, Work::FlywheelHall, Work::Asteroid, Work::ColonyShip})
+        if (const civic::Proposal* o = world.open_proposal(k))
+            p.text("Proposal " + std::to_string(o->id) + ", " + std::string(civic::work_info(k).name) + ": " +
+                       (o->stage == civic::Stage::Construction ? "done by " + date_text(o->next_time())
+                                                               : std::string(civic::stage_name(o->stage))),
+                   pal::kAmber, 1);
+    p.buttons({{"An accelerator", world.can_propose(Work::Accelerator), [this] { propose_work(Work::Accelerator); }, false},
+               {"A flywheel hall", world.can_propose(Work::FlywheelHall), [this] { propose_work(Work::FlywheelHall); }, false},
+               {"An asteroid", world.can_propose(Work::Asteroid), [this] { propose_work(Work::Asteroid); }, false},
+               {"A colony ship", world.can_propose(Work::ColonyShip), [this] { propose_work(Work::ColonyShip); }, false}});
+    // what each still waits for
+    std::vector<std::string> waits;
+    if (!world.researched(civic::Effect::MassDrivers)) waits.push_back("the accelerators wait for their research");
+    if (!world.researched(civic::Effect::Flywheels)) waits.push_back("the flywheels for theirs");
+    if (world.works_count(Work::Tunnel) == 0) waits.push_back("both for the first tunnel");
+    if (world.works_count(Work::Accelerator) == 0) waits.push_back("an asteroid and a colony ship for an accelerator");
+    if (!world.researched(civic::Effect::PlanetaryDefence)) waits.push_back("an asteroid for the planetary defence's art of steering one");
+    if (world.works_count(Work::Fission) + world.works_count(Work::Fusion) == 0) waits.push_back("and for reactors to push it");
+    if (world.works_count(Work::Fusion) == 0) waits.push_back("a colony ship for a fusion plant to drive it");
+    if (!waits.empty()) {
+        std::string line;
+        for (const std::string& wt : waits) line += (line.empty() ? "" : "; ") + wt;
+        line[0] = static_cast<char>(line[0] - 'a' + 'A');
+        p.para(line + ".", pal::kDim, 1);
+    }
+
+    // the aim, settled at the first pass
+    const bool settled = world.passes() > 0 || world.ending() != sim::Ending::None;
+    p.choices("Aim", {"Widen the orbit", "Stretch it to Jupiter"}, world.aim() == olap::Aim::Depart ? 1 : 0, [this, settled](int k) {
+        if (settled || !session_) return;
+        const olap::Aim aim = k == 1 ? olap::Aim::Depart : olap::Aim::Widen;
+        if (session_->set_aim(aim)) status(std::string("The programme's aim: ") + olap::aim_name(aim));
+    });
+    p.para(world.aim() == olap::Aim::Widen
+               ? "The Widened Orbit: the passes spread round the orbit, only as many as keep today's sunlight as the "
+                 "star brightens. The planet stays green past the horizon."
+               : "Departure: every pass at the near end, stretching the far end out to Jupiter's orbit, where Jupiter "
+                 "throws the Earth out of the solar system. The sunlight falls and the oceans freeze on the way; the "
+                 "Moon is expected to be lost; a flywheel hall must turn the Earth's face for the pass.",
+           pal::kDim, 1);
+    if (settled) p.para("The orbit's shape was settled at the first pass.", pal::kDim, 1);
+
+    // the ledger as it stands (§15.5)
+    if (world.asteroids() == 0 && world.passes() == 0) return;
+    const olap::OrbitNow o = world.orbit();
+    const olap::Pass pass = sim::World::asteroid_pass();
+    const i64 now_years = world.time() / kYear, left_years = std::max<i64>(0, (world.horizon() - world.time()) / kYear);
+    p.heading("The ledger", group_thousands(world.passes()) + " passes made");
+    if (world.aim() == olap::Aim::Widen) {
+        const i64 target = olap::constant_sunlight_orbit(world.sun_ppm());
+        const i64 at_horizon = olap::kick_for_sunlight(world.sun_ppm_at(world.horizon()));
+        const i64 still = pass.useful_ums > 0 ? std::max<i64>(0, (at_horizon - world.kick_ums()) / pass.useful_ums) : 0;
+        p.text("The orbit now " + au_text(o.a_micro_au) + ", against " + au_text(target) + " to keep today's sunlight", pal::kText, 1);
+        p.text("Still needed by the horizon: " + group_thousands(still) + " passes, one every " +
+                   (still > 0 ? group_thousands(left_years / still) : std::string("-")) + " years; the asteroids make one every " +
+                   (world.asteroids() > 0 ? group_thousands(olap::kPassEveryYears / world.asteroids()) : std::string("-")) + " years",
+               still > 0 && world.asteroids() > 0 && olap::kPassEveryYears / world.asteroids() > left_years / std::max<i64>(still, 1)
+                   ? pal::kAlarm
+                   : pal::kText,
+               1);
+    } else {
+        const i64 want = olap::kick_for_far_end(olap::kJupiterFarMicroAu);
+        const i64 still = pass.useful_ums > 0 ? std::max<i64>(0, (want - world.kick_ums()) / pass.useful_ums) : 0;
+        p.text("The orbit from 1 AU out to " + au_text(o.far_micro_au) + ", against Jupiter's 6 AU", pal::kText, 1);
+        p.text("Still needed: " + group_thousands(still) + " passes; at " + group_thousands(world.asteroids()) + " asteroids, " +
+                   (world.asteroids() > 0 ? group_thousands(still * olap::kPassEveryYears / world.asteroids() / 1'000'000) + " million years"
+                                          : std::string("never")) +
+                   " (" + group_thousands(left_years / 1'000'000) + " million to the horizon)",
+               pal::kText, 1);
+        if (world.oceans_frozen()) p.text("The oceans are frozen: the sea stations can be built on the ice", pal::kTeal, 1);
+    }
+    p.text("The sunlight: " + sim::brightness_text(world.sunlight_ppm()) + " of the start's, the star " + sim::brightness_text(world.sun_ppm()) +
+               " as bright",
+           pal::kText, 1);
+    p.text("Each pass: a " + std::to_string(world.impact_ppb()) + " in a billion chance of striking; " +
+               group_thousands(world.near_misses()) + " near misses so far",
+           world.near_misses() > 0 ? pal::kAmber : pal::kDim, 1);
+    p.text("Jupiter " + reach_text(olap::jupiter_inward_micro_au(o)) + " nearer the Sun for paying; the Moon " +
+               (world.ending() == sim::Ending::Departure ? "lost to Jupiter" : "still with us"),
+           pal::kDim, 1);
+    (void)now_years;
+    if (world.colonists() > 0)
+        p.text(group_thousands(world.colonists()) + " people gone to the stars in the colony ships", pal::kText, 1);
+}
+
 float Interface::draw_master_plan(const UiInput& in, float x, float w, float h, DrawList& out) {
     if (!plan_open_ || !session_) return 0;
     const float s = text_scale();
@@ -160,6 +275,8 @@ float Interface::draw_master_plan(const UiInput& in, float x, float w, float h, 
         p.para("The first line round the planet: complete since " + date_text(world.site().round_at), pal::kTeal);
     if (world.site().line_spoil_t > 0)
         p.para("Their spoil, placed along them: " + group_thousands(world.site().line_spoil_t / 1'000'000) + " Mt", pal::kDim);
+
+    draw_programme(p, world);
 
     // under way
     if (open > 0) {
@@ -206,7 +323,7 @@ float Interface::draw_master_plan(const UiInput& in, float x, float w, float h, 
     // the orbit ledger, as the Research committee reckons it before the far end-game is begun (§15.5, §15.6)
     {
         p.gap();
-        p.heading("The orbit ledger", "reckoned, not begun");
+        p.heading("The orbit ledger", world.passes() > 0 ? "as first reckoned" : "reckoned, not begun");
         auto au = [](i64 micro) {
             std::string f = std::to_string(micro % 1'000'000 / 1000);
             while (f.size() < 3) f.insert(f.begin(), '0');

@@ -10,6 +10,14 @@
 namespace ucbid::sim {
 
 namespace {
+std::string au_text(i64 micro_au) { // "1.023094 AU"
+    std::string frac = std::to_string(micro_au % 1'000'000);
+    while (frac.size() < 6) frac.insert(frac.begin(), '0');
+    return std::to_string(micro_au / 1'000'000) + "." + frac + " AU";
+}
+} // namespace
+
+namespace {
 // In a step longer than this, the local hazards' events before its last century are only counted: the
 // region has had time to recover from them (it closes most of its gap to what it can carry in that
 // time), so only the last century's are taken from its people.
@@ -166,6 +174,7 @@ void World::step(GameSeconds dt, std::vector<Event>& events, JobSystem* jobs) {
     reckon_sea(events);
     reckon_research(from, events);
     reckon_threats(from, events);
+    reckon_programme(from, events);
     reckon_horizon(from, events);
     if (ending_ == Ending::None) reckon_meeting(events);
 }
@@ -657,7 +666,7 @@ void World::reckon_horizon(GameSeconds from, std::vector<Event>& events) {
     if (stone && snapshots_.empty()) snapshot(Moment::Founding);
     // the stages of the end (§5.1), each at its time: what the surface can carry falls, and those it can
     // no longer carry are lost
-    while (stages_passed_ < end_stages().size() && time_ >= stage_years(stages_passed_) * kYear) {
+    while (ending_ == Ending::None && stages_passed_ < end_stages().size() && stage_due(stages_passed_)) {
         const EndStage& st = end_stages()[stages_passed_];
         i64 gone = 0;
         for (Region& g : regions_) {
@@ -704,11 +713,20 @@ void World::reckon_horizon(GameSeconds from, std::vector<Event>& events) {
     const i64 alive = total_population() + site_.residents;
     if (alive <= 0) {
         ending_ = Ending::Lost;
-    } else if (time_ >= horizon_) {
+    } else if (time_ >= horizon_ && ending_ == Ending::None) {
+        if (kick_ums_ > 0 && aim_ == olap::Aim::Widen && stages_passed_ == 0) {
+            // the Widened Orbit (§15.5): the surface still green at the horizon, and staying so
+            end_with(Ending::WidenedOrbit,
+                     "The horizon, and the planet still green: " + std::to_string(passes_) +
+                         " asteroid passes have widened its orbit to " + au_text(orbit().a_micro_au) +
+                         ", and its sunlight is what it was. The Widened Orbit: no one need be lost to the star",
+                     events);
+            return;
+        }
         lost_[static_cast<usize>(Loss::Stayed)] += total_population();
         ending_ = sustained_people() > 0 ? Ending::LongWait : Ending::Lost;
     }
-    if (ending_ != Ending::None) {
+    if (ending_ != Ending::None && ended_at_ < 0) {
         ended_at_ = time_;
         std::string text = alive <= 0 ? "Humanity has died out. The game is lost"
                            : ending_ == Ending::LongWait
@@ -718,6 +736,132 @@ void World::reckon_horizon(GameSeconds from, std::vector<Event>& events) {
                                      " people at the surface have nowhere to go. The game is lost";
         events.push_back({time_, EventKind::Critical, -1, std::move(text)});
         if (stone) snapshot(Moment::Ending);
+    }
+}
+
+bool World::stage_due(u8 stage) const {
+    // by the calendar while the orbit is as it was (so the Earth's games run as they always have); once
+    // the asteroids have moved it, by the sunlight, against the star's at the stage's time
+    if (kick_ums_ == 0) return time_ >= stage_years(stage) * kYear;
+    return sunlight_ppm() >= sun_ppm_at(stage_years(stage) * kYear);
+}
+
+void World::end_with(Ending e, std::string text, std::vector<Event>& events) {
+    ending_ = e;
+    ended_at_ = time_;
+    events.push_back({time_, EventKind::Critical, -1, std::move(text)});
+    if (site_.sustained_at >= 0) snapshot(Moment::Ending);
+}
+
+bool World::set_aim(olap::Aim aim) {
+    if (ending_ != Ending::None || passes_ > 0) return false; // the shape is settled at the first pass
+    aim_ = aim;
+    return true;
+}
+
+void World::reckon_programme(GameSeconds from, std::vector<Event>& events) {
+    if (ending_ != Ending::None) return;
+    // the passes due from every asteroid in service
+    i64 due = 0;
+    for (const civic::Proposal& p : proposals_)
+        if (p.kind == civic::Work::Asteroid && p.stage == civic::Stage::InService) due += olap::passes_due(p.finished, from, time_);
+    const olap::Pass pass = asteroid_pass();
+    if (due > 0 && pass.useful_ums > 0) {
+        i64 made = due;
+        if (aim_ == olap::Aim::Widen) {
+            // only as many as keep today's sunlight a hundred thousand years ahead
+            const i64 want = olap::kick_for_sunlight(sun_ppm_at(time_ + olap::kLeadYears * kYear));
+            const i64 lack = want - kick_ums_;
+            made = lack <= 0 ? 0 : std::min(due, (lack + pass.useful_ums - 1) / pass.useful_ums);
+        }
+        if (made > 0) {
+            Rng rng(seed_.child("passes").child(steps_));
+            // a strike: the chance of at least one among them, n p for the small n p here
+            const i64 chance = std::min<i64>(1'000'000'000, made * impact_ppb());
+            if (static_cast<i64>(rng.below(1'000'000'000)) < chance) {
+                i64 gone = site_.residents;
+                site_.cohorts.take(site_.residents, site_.residents);
+                site_.residents = 0;
+                for (Region& g : regions_) {
+                    gone += g.population + g.relief;
+                    g.cohorts.take(g.population, g.population);
+                    g.relief_cohorts.take(g.relief, g.relief);
+                    g.population = g.relief = 0;
+                }
+                lost_[static_cast<usize>(Loss::Disasters)] += gone;
+                end_with(Ending::Lost,
+                         "A steered asteroid has struck the Earth on its " + group_thousands(passes_ + 1) +
+                             "th pass: its guidance failed inside the Roche limit, and the crust has melted. " +
+                             group_thousands(gone) + " lost; humanity has died out. The game is lost",
+                         events);
+                return;
+            }
+            passes_ += made;
+            kick_ums_ += made * pass.useful_ums;
+            // near misses: one in ten thousand passes, and the Resilience committee hears of each
+            const i64 expect = made * olap::kNearMissPpm;
+            const i64 near = expect / 1'000'000 + (static_cast<i64>(rng.below(1'000'000)) < expect % 1'000'000 ? 1 : 0);
+            if (near > 0) {
+                near_misses_ += near;
+                trust_.add(civic::kResilience, -static_cast<i32>(std::min<i64>(near, 5)));
+                events.push_back({time_, EventKind::Warning, -1,
+                                  (near == 1 ? std::string("A near miss") : group_thousands(near) + " near misses") +
+                                      ": a steered asteroid's guidance faltered at its closest, and the tides ran "
+                                      "high on every coast. The Resilience committee asks how often"});
+            }
+            const olap::OrbitNow o = orbit();
+            events.push_back({time_, EventKind::Notice, -1,
+                              "The asteroids: " + group_thousands(made) + (made == 1 ? " pass" : " passes") + ", " +
+                                  group_thousands(passes_) + " in all; the orbit " +
+                                  (aim_ == olap::Aim::Widen ? au_text(o.a_micro_au)
+                                                            : "out to " + au_text(o.far_micro_au) + " at its far end") +
+                                  ", the sunlight " + brightness_text(sunlight_ppm()) + " of the start's"});
+        }
+    }
+    // the oceans freeze as the sunlight falls (§15.1): the surface carries a fifth of what it did, and
+    // the sea stations can be built on the ice
+    if (!frozen_ && kick_ums_ > 0 && sunlight_ppm() < 600'000) {
+        frozen_ = true;
+        i64 gone = 0;
+        for (Region& g : regions_) {
+            g.capacity = g.capacity / 5;
+            if (g.population > g.capacity) {
+                const i64 n = g.population - g.capacity;
+                g.cohorts.take(n, g.population);
+                g.population -= n;
+                gone += n;
+            }
+        }
+        lost_[static_cast<usize>(Loss::Stages)] += gone;
+        events.push_back({time_, EventKind::Critical, -1,
+                          "The oceans freeze: the stretched orbit's sunlight, " + brightness_text(sunlight_ppm()) +
+                              " of the start's over the year, no longer keeps them liquid. The surface bakes and freezes "
+                              "in turn with the seasons, and carries a fifth of what it did" +
+                              (gone > 0 ? "; " + group_thousands(gone) + " lost at the surface" : std::string())});
+    }
+    // Departure (§15.6): the far end at Jupiter, and the flywheels to turn the Earth's face for the pass;
+    // or the kicks alone enough to leave
+    if (aim_ == olap::Aim::Depart && kick_ums_ > 0) {
+        const olap::OrbitNow o = orbit();
+        const bool hall = works_count(civic::Work::FlywheelHall) > 0;
+        if (o.unbound || (o.far_micro_au >= olap::kJupiterFarMicroAu && hall)) {
+            const i64 alive = total_population() + site_.residents;
+            end_with(Ending::Departure,
+                     (o.unbound ? std::string("The kicks alone have done it: the Earth leaves the Sun straight out")
+                                : "The Jupiter pass: at ten of its radii Jupiter turns the Earth's path and throws it out "
+                                  "of the solar system, the flywheels turning its face as it goes; the Moon is lost to "
+                                  "Jupiter") +
+                         ". Departure: " + group_thousands(alive) + " people go with it, Jupiter " +
+                         au_text(olap::jupiter_inward_micro_au(o)) + " nearer the Sun for paying",
+                     events);
+            return;
+        }
+        if (o.far_micro_au >= olap::kJupiterFarMicroAu && !jupiter_warned_) {
+            jupiter_warned_ = true;
+            events.push_back({time_, EventKind::Warning, -1,
+                              "The orbit reaches Jupiter's: the window for the Jupiter pass is open, but there is no "
+                              "flywheel hall to turn the Earth's face for it"});
+        }
     }
 }
 
@@ -896,6 +1040,13 @@ bool World::can_propose(Work kind) const {
     case Work::Tunnel: return pit_floor_m() > 0;                          // a floor to bore from
     case Work::Fusion: return researched(civic::Effect::Fusion);          // once the research has made one
     case Work::Mine: return deposits_known();                             // once a survey knows the ground
+    // the far end-game (roadmap 16)
+    case Work::Accelerator: return researched(civic::Effect::MassDrivers) && works_count(Work::Tunnel) > 0;
+    case Work::FlywheelHall: return researched(civic::Effect::Flywheels) && works_count(Work::Tunnel) > 0;
+    case Work::Asteroid: // the accelerators to reach it, the defence's art to steer it, reactors to push it
+        return works_count(Work::Accelerator) > 0 && researched(civic::Effect::PlanetaryDefence) &&
+               works_count(Work::Fission) + works_count(Work::Fusion) > 0;
+    case Work::ColonyShip: return works_count(Work::Accelerator) > 0 && works_count(Work::Fusion) > 0;
     default: return true;
     }
 }
@@ -1188,6 +1339,10 @@ bool World::can_propose_line(u8 arc, u8 from) const {
     if (!can_propose(Work::RingLine) || arc >= olap::arcs().size()) return false;
     const olap::Arc& a = olap::arcs()[arc];
     if (from != a.from && from != a.to) return false;
+    // a sea station waits for the oceans to freeze or to go (§15.1): water expands as it freezes, and
+    // would wreck anything built in it before
+    const u8 to = from == a.from ? a.to : a.from;
+    if (civic::station_site(*sites_, to) >= sites_->sites.size() && !frozen_ && stages_passed_ < 3) return false;
     return line_state()[arc] == 0 && station_reached(from);
 }
 
@@ -1766,6 +1921,21 @@ void World::advance_works(GameSeconds end, std::vector<Event>& events) {
                     }
                 }
                 if (p.kind == Work::Mine) open_mine(p.id, now, events); // takes up its deposit
+                if (p.kind == Work::ColonyShip) { // 10,000 leave, from the most crowded region
+                    Region* most = nullptr;
+                    for (Region& g : regions_)
+                        if (!most || g.population > most->population) most = &g;
+                    const i64 go = most ? std::min<i64>(10'000, most->population) : 0;
+                    if (go > 0) {
+                        most->cohorts.take(go, most->population);
+                        most->population -= go;
+                        colonists_ += go;
+                        trust_.add(civic::kCulture, -2); // the rest are left behind, and they know it
+                        say(now, EventKind::Notice,
+                            "A colony ship leaves for another star with " + group_thousands(go) + " aboard, " +
+                                group_thousands(colonists_) + " gone in all; whether any arrive, no one here will know");
+                    }
+                }
                 if (p.kind == Work::ReliefCity)
                     say(now, EventKind::Notice,
                         "A relief city opens on high ground in " + region_name(p.region) +
@@ -1821,7 +1991,8 @@ u64 World::state_hash() const {
         h.add(static_cast<i64>(p.site.terraces)).add(static_cast<i64>(p.site.terraces_open)).add(static_cast<i64>(p.site.roofs));
         h.add(static_cast<i64>(p.site.life)).add(p.site.residents).add(u64{p.facts.knowledge});
         for (i64 t : p.at.bill) h.add(t);
-        h.add(p.at.build_time).add(p.at.spoil_t).add(u64{static_cast<u8>(p.waits_for)}).add(p.promised);
+        // (waiting for nothing is hashed as 19, Work::Count's value before the far end-game's works)
+        h.add(p.at.build_time).add(p.at.spoil_t).add(u64{p.waits_for == Work::Count ? u8{19} : static_cast<u8>(p.waits_for)}).add(p.promised);
         const civic::LineFacts& l = p.line;
         h.add(u64{l.arc}).add(u64{l.from}).add(u64{l.to}).add(l.length_m).add(l.land_m).add(l.sea_m).add(l.longest_sea_m);
         h.add(static_cast<i64>(l.deepest_m)).add(static_cast<i64>(l.highest_m)).add(static_cast<i64>(l.grade_pm)).add(static_cast<i64>(l.stops));
@@ -1886,6 +2057,9 @@ u64 World::state_hash() const {
     for (const Mine& m : mines_) h.add(u64{m.proposal}).add(m.deposit).add(u64{static_cast<u8>(m.metal)}).add(m.ore_rem).add(m.metal_rem);
     for (usize m = 0; m < civic::kMaterialCount; ++m) h.add(upkeep_debt_[m]).add(upkeep_carry_[m]);
     h.add(upkeep_warned_);
+    // the far end-game (roadmap 16): only once begun, so the games before it keep their hashes
+    if (aim_ != olap::Aim::Widen || kick_ums_ || passes_ || near_misses_ || colonists_ || frozen_ || jupiter_warned_)
+        h.add(u64{static_cast<u8>(aim_)}).add(kick_ums_).add(passes_).add(near_misses_).add(colonists_).add(u64{frozen_}).add(u64{jupiter_warned_});
     return h.digest();
 }
 

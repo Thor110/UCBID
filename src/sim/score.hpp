@@ -37,6 +37,13 @@ struct Score {
     i32 trust = 50, committee_trust = 50;
     civic::Mandate mandate = civic::Mandate::Standard;
     u32 meetings = 0, ais = 1;
+    // the far end-game (roadmap 16): the asteroid passes made, the orbit, the sunlight it gives, and the
+    // people gone to the stars (their own line: saved only if a ship is known to arrive, which no one
+    // here will know)
+    i64 passes = 0;
+    i64 orbit_micro_au = 1'000'000, far_micro_au = 1'000'000;
+    i64 sunlight_ppm = 1'000'000;
+    i64 colonists = 0;
     struct Point {
         GameSeconds time = 0;
         i64 population = 0;

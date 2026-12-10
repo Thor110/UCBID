@@ -2,6 +2,8 @@
 // orientation against DESIGN.md §6.1's table, to the thousandth of a degree.
 #include "test.hpp"
 
+#include "gen/star.hpp"
+
 #include "civic/proposal.hpp"
 #include "civic/sites.hpp"
 #include "core/text.hpp"
@@ -32,8 +34,21 @@ void run_years(record::Session& s, int years) {
 }
 
 // A world with the First Centre dug and its first tunnel in service: where the ring lines start.
-record::Session with_tunnel() {
+record::Session with_tunnel(bool all_land = false) {
     record::Session s(Seed{4}, 8);
+    if (all_land) {
+        // a planet like the Earth with land at all 26 stations, so a ring has no sea stations to wait for
+        civic::SiteTable t;
+        for (u8 st = 0; st < GridFacts::kStations; ++st) {
+            civic::SiteInfo site = civic::earth_sites().sites[civic::kDefaultSite];
+            site.id = "station" + std::to_string(st);
+            site.place = "Station " + std::to_string(st);
+            t.sites.push_back(site);
+            t.stations.push_back(st);
+        }
+        std::swap(t.stations[civic::kDefaultSite], t.stations[civic::site_station(civic::kDefaultSite)]);
+        CHECK(s.set_planet(gen::earth_params(), "Allland", Seed{4}, t));
+    }
     s.choose_site(civic::kDefaultSite);
     civic::PitDraft d;
     civic::PitFacts f;
@@ -238,8 +253,9 @@ TEST("rings", "a ring line: from the First Centre's station, along an arc, by th
     CHECK(!record::Session::replay(log, &error).has_value());
 }
 
-TEST("rings", "the first line round the planet: a ring's eight arcs in service") {
-    record::Session s = with_tunnel();
+TEST("rings", "the first line round the planet: a ring's eight arcs in service, on a planet with land at every station") {
+    // (on the Earth every ring crosses sea stations, which wait for the oceans to freeze or to go, §15.1)
+    record::Session s = with_tunnel(true);
     const sim::World& w = s.world();
     const u8 home = w.home_station();
     // the first of the home station's rings, all the way round from it

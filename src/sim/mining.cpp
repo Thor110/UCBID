@@ -121,6 +121,8 @@ i32 service_life_years(Work w) {
     case Work::Mine: return 30;
     case Work::ReliefCity: return 40;
     case Work::TrainingCentre: return 50;
+    case Work::Accelerator: return 60;
+    case Work::FlywheelHall: return 200;
     default: return 0; // the pit, surveys, placings: nothing to renew
     }
 }

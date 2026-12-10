@@ -27,6 +27,12 @@ Score score(const World& w) {
     s.mandate = w.mandate();
     s.meetings = w.meetings_held();
     s.ais = w.ai();
+    s.passes = w.passes();
+    const olap::OrbitNow o = w.orbit();
+    s.orbit_micro_au = o.a_micro_au;
+    s.far_micro_au = o.far_micro_au;
+    s.sunlight_ppm = w.sunlight_ppm();
+    s.colonists = w.colonists();
     s.curve.push_back({0, w.first_population()});
     for (const Snapshot& sn : w.snapshots())
         if (sn.time > s.curve.back().time) s.curve.push_back({sn.time, sn.population});

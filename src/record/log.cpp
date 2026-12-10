@@ -19,6 +19,7 @@ const char* verb_name(Verb v) {
     case Verb::Orders: return "orders";
     case Verb::Planet: return "planet";
     case Verb::Place: return "place";
+    case Verb::Aim: return "aim";
     case Verb::End: return "end";
     }
     return "?";
@@ -53,6 +54,7 @@ std::string DecisionLog::to_text() const {
         case Verb::Orders: s += " " + e.text; break;
         case Verb::Planet:
         case Verb::Place: s += " " + e.text; break;
+        case Verb::Aim: s += " " + e.text; break;
         case Verb::End: break;
         }
         s += "\n";
@@ -146,6 +148,11 @@ bool DecisionLog::parse(const std::string& text, DecisionLog& out, std::string* 
                 if (words.size() < 3) return fail(error, ln, std::string(verb) + " needs its figures");
                 const usize at = line.find(words[2]);
                 e.text = std::string(trim(line.substr(at)));
+            } else if (verb == "aim") {
+                e.verb = Verb::Aim;
+                if (words.size() != 3 || (words[2] != "widen" && words[2] != "depart"))
+                    return fail(error, ln, "aim needs: widen or depart");
+                e.text = std::string(words[2]);
             } else if (verb == "end") {
                 e.verb = Verb::End;
             } else {

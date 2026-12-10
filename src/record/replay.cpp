@@ -93,6 +93,16 @@ bool Session::set_dismissal_ends(bool ends) {
     return true;
 }
 
+bool Session::set_aim(olap::Aim aim) {
+    if (!world_.set_aim(aim)) return false;
+    Entry e;
+    e.time = world_.time();
+    e.verb = Verb::Aim;
+    e.text = olap::aim_id(aim);
+    log_.entries.push_back(std::move(e));
+    return true;
+}
+
 bool Session::research(u8 topic) {
     if (!world_.choose_research(topic)) return false;
     Entry e;
@@ -322,6 +332,12 @@ std::optional<Session> Session::replay(const DecisionLog& log, std::string* erro
             if (!s.set_orders(e.text == "even" ? sim::Orders::Even : sim::Orders::Shortest))
                 return fail("the standing orders set at " + std::to_string(e.time) + " are not possible in this world");
             break;
+        case Verb::Aim: {
+            olap::Aim aim = olap::Aim::Widen;
+            if (!olap::aim_from_id(e.text, aim) || !s.set_aim(aim))
+                return fail("the programme's aim, at " + std::to_string(e.time) + ", is not possible in this world");
+            break;
+        }
         case Verb::Research: {
             const u8 topic = civic::topic_by_id(e.text);
             if (topic == civic::kNone || !s.research(topic))

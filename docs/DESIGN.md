@@ -2104,6 +2104,40 @@ Each step finished before the next, unless said.
       again from the logged seed first. The orbit ledger in the master plan is still worked for an
       Earth round the Sun, and says so; the planet's own orbit there is a later step.
 16. **The OLAP end-game**: flywheels, alignment, accelerators, the orbit, the Founder's papers.
+   *Built, 10 December 2026, in four parts (O1 to O4):*
+    - **The works (O2):** four new works, each with its bill, its committees and its crews. A
+      **launch accelerator** (§15.4; 30 years; at most six; needs the mass-driver research and a
+      tunnel), a **flywheel hall** (50 years; one; needs the flywheel research and a tunnel), a
+      **steered asteroid** (800 years; at most 16; needs an accelerator, the planetary defence
+      research and fission or fusion power) and a **colony ship** (60 years; needs an accelerator and
+      fusion). The teams weigh the weapon risk of an accelerator and who goes on a colony ship.
+    - **The aim (O1, O2):** the space programme is set to *widen the orbit* or to *stretch it to
+      Jupiter* (Departure). The choice goes in the decision log (`aim widen|depart`) and is fixed at
+      the first pass. Each steered asteroid passes the Earth every 7,700 years; each pass adds to the
+      orbit's energy (olap/programme: the kick in µm/s gives q = 2x + x², a = 1/(1 − q)), in whole
+      numbers. When widening, the asteroids make only the passes needed to keep the sunlight 100,000
+      years ahead of the star's brightening.
+    - **The stages follow the sunlight:** once the orbit has moved, a stage of the end is passed when
+      the sunlight on the planet reaches what the star alone would give at that stage's time, not by
+      the calendar. If the orbit stays widened to the horizon, the game ends as **The Widened Orbit**
+      with none of the stages passed and no lives lost to the Sun.
+    - **Risk:** each pass has a small chance of striking (100 in a billion, three times more inside the
+      Roche limit, half with planetary defence works). A strike ends the game; near misses (100 in a
+      million) cost the Resilience committee's trust and are reported.
+    - **Departure:** the stretched orbit's sunlight falls; below 60% of the start's the oceans freeze
+      (the farms' output falls to a fifth). Unbound, or out to 6 AU with a flywheel hall to hold the
+      platform, the game ends as **Departure**. Before that there is one warning.
+    - **The sea stations wait for the ice:** a ring line to a sea station is refused until the oceans
+      have frozen or the third stage of the end has passed (§15.1). On the Earth, the first lines run
+      over land.
+    - **Colony ships (§15.8):** each ship in service takes 10,000 people from the most crowded region,
+      and costs the Culture committee's trust. They count on the scoreboard as gone to the stars.
+    - **On screen (O3):** the master plan (M) has a space programme section: the works and their
+      buttons, the aim, and the live ledger (orbit against the orbit needed, passes still due and their
+      interval, sunlight and the star, the chance of a strike, near misses, Jupiter and the Moon,
+      colonists). The scoreboard (L) adds the asteroid programme, with the good endings in teal.
+    - **Not yet:** the Founder's papers (§15.7); the Lifeboats question in the General Meeting; a
+      random planet's own orbit in the ledger.
 
 ## 21. Decisions so far
 

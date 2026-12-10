@@ -28,6 +28,7 @@
 #include "civic/sites.hpp"
 #include "civic/trust.hpp"
 #include "gen/star.hpp"
+#include "olap/programme.hpp"
 #include "sim/demography.hpp"
 #include "sim/dividend.hpp"
 #include "sim/food.hpp"
@@ -220,6 +221,27 @@ public:
     // on its own loops.
     i64 sustained_people() const { return site_.sustained_at >= 0 ? site_.residents : 0; }
 
+    // The far end-game (roadmap 16, olap/programme.hpp). The asteroid programme's aim, chosen before its
+    // first pass (the orbit's shape is settled with it: widened as a circle, or stretched towards
+    // Jupiter); the orbit its passes have made; the passes, the near misses, and the people gone to the
+    // stars in the colony ships.
+    bool set_aim(olap::Aim aim);
+    olap::Aim aim() const { return aim_; }
+    i64 kick_ums() const { return kick_ums_; }
+    olap::OrbitNow orbit() const { return olap::orbit_after(kick_ums_, aim_); }
+    i64 passes() const { return passes_; }
+    i64 near_misses() const { return near_misses_; }
+    i64 colonists() const { return colonists_; }
+    bool oceans_frozen() const { return frozen_; }
+    // The sunlight the planet gets now, of what it got at the start: the star's brightness over the
+    // orbit's reach.
+    i64 sunlight_ppm() const { return mul_div(sun_ppm(), orbit().flux_ppm, 1'000'000); }
+    // A pass as the programme makes them, and its chance of striking, parts per billion.
+    static olap::Pass asteroid_pass() { return olap::pass_by(olap::Asteroid{}); }
+    i64 impact_ppb() const { return olap::impact_ppb(asteroid_pass(), researched(civic::Effect::PlanetaryDefence)); }
+    // The asteroids in service, and the passes a year they make between them.
+    i32 asteroids() const { return works_count(civic::Work::Asteroid); }
+
     // Trust and the General Meeting (step 14, civic/trust.hpp). Whether dismissal ends the game is chosen
     // at the start, before anything is proposed; by default a new AI takes over.
     bool set_dismissal_ends(bool ends);
@@ -306,6 +328,14 @@ private:
     std::vector<Snapshot> snapshots_;
     i64 generations_ = 0;       // the generations since the stone was laid, each with its snapshot
     bool habitat_empty_ = false; // the First Centre, once it kept its people, stands empty
+    // the far end-game (roadmap 16)
+    olap::Aim aim_ = olap::Aim::Widen;
+    i64 kick_ums_ = 0;
+    i64 passes_ = 0;
+    i64 near_misses_ = 0;
+    i64 colonists_ = 0;
+    bool frozen_ = false;
+    bool jupiter_warned_ = false;
     // since step 14
     civic::Trust trust_ = civic::starting_trust();
     civic::Mandate mandate_ = civic::Mandate::Standard;
@@ -361,6 +391,9 @@ private:
     // The horizon's part of a step that ran from `from` to now (step 13): the stages of the end, the
     // stone's snapshots, the ending.
     void reckon_horizon(GameSeconds from, std::vector<Event>& events);
+    void reckon_programme(GameSeconds from, std::vector<Event>& events);
+    bool stage_due(u8 stage) const;
+    void end_with(Ending e, std::string text, std::vector<Event>& events);
     void snapshot(Moment m);
     // Trust (step 14): moves every committee a proposal goes to; and the General Meeting, if a term has
     // ended since the last.

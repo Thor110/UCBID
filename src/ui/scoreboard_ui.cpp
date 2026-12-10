@@ -274,7 +274,9 @@ float Interface::draw_scoreboard(const UiInput& in, float x, float w, float h, D
     p.title(sc.ending == sim::Ending::None ? "The scoreboard so far" : "The scoreboard", "L closes");
     if (sc.ending != sim::Ending::None)
         p.heading(sim::ending_name(sc.ending), "at " + date_text(world.ended_at()),
-                  sc.ending == sim::Ending::LongWait ? pal::kTeal : pal::kAlarm);
+                  sc.ending == sim::Ending::LongWait || sc.ending == sim::Ending::WidenedOrbit || sc.ending == sim::Ending::Departure
+                      ? pal::kTeal
+                      : pal::kAlarm);
 
     // the time-lapse
     p.heading("The snapshot stone", shots.empty() ? std::string("not yet laid") : std::to_string(shots.size()) + " snapshots");
@@ -342,6 +344,21 @@ float Interface::draw_scoreboard(const UiInput& in, float x, float w, float h, D
     p.text("Rock dug: " + tonnes_text(sc.dug_t) + "; recovered and composted: " + tonnes_text(sc.recovered_t), pal::kText, 1);
     p.text("The old cities' stock: " + tonnes_text(sc.legacy_drawn_t) + " drawn, " + tonnes_text(sc.legacy_left_t) + " left", pal::kText, 1);
     p.heading("The OLAP grid", std::to_string(sc.arcs) + " of 72 arcs in service", sc.arcs > 0 ? pal::kTeal : pal::kDim);
+    if (sc.passes > 0 || sc.colonists > 0) {
+        // the far end-game (roadmap 16)
+        auto au = [](i64 micro) {
+            std::string f = std::to_string(micro % 1'000'000);
+            while (f.size() < 6) f.insert(f.begin(), '0');
+            return std::to_string(micro / 1'000'000) + "." + f + " AU";
+        };
+        p.heading("The asteroid programme", group_thousands(sc.passes) + " passes", pal::kTeal);
+        p.text("The orbit " + (sc.far_micro_au != sc.orbit_micro_au ? "out to " + au(sc.far_micro_au) + " at its far end"
+                                                                    : au(sc.orbit_micro_au)) +
+                   "; the sunlight " + sim::brightness_text(sc.sunlight_ppm) + " of the start's",
+               pal::kText, 1);
+        if (sc.colonists > 0)
+            p.text("Gone to the stars: " + group_thousands(sc.colonists) + ", saved only if a ship is known to arrive", pal::kText, 1);
+    }
     p.heading(world.generated_planet() ? "Its star" : "The Sun", sim::brightness_text(sc.sun_ppm) + " of today's");
     const auto& stages = sim::end_stages();
     p.text(std::to_string(sc.stages) + " of the " + std::to_string(stages.size()) + " stages of the end passed", pal::kText, 1);

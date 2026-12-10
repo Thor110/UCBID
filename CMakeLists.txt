@@ -81,7 +81,7 @@ ucbid_module(civic
     src/civic/works.cpp)
 target_link_libraries(ucbid_civic PUBLIC ucbid_core ucbid_olap)
 
-ucbid_module(olap src/olap/grid.cpp src/olap/orbit.cpp)
+ucbid_module(olap src/olap/grid.cpp src/olap/orbit.cpp src/olap/programme.cpp)
 target_link_libraries(ucbid_olap PUBLIC ucbid_core)
 
 ucbid_module(record

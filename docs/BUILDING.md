@@ -84,7 +84,7 @@ Options: `-DUCBID_BUILD_GAME=OFF` (no SDL, no game), `-DUCBID_BUILD_TESTS=OFF`, 
 | `ucbid` | The game. `--new-game` starts a game on the Earth at once, `--new-planet` one on a random planet; `--frames N` quits after N frames (for the build's checks). |
 | `ucbid-headless` | The simulation without a window. `scenario` runs the standard scenario and prints its end state; `replay <file.ucbidlog>` replays a saved game. Both take `--threads N`. |
 | `ucbid-baker` | Turns the real-world datasets into the Earth anchor, `data/earth.anchor` (see "Baking the Earth" below). |
-| `tests/ucbid_tests` | Every test; `ctest` runs it by area (core, planet, sim, civic, record, ui, view, baker, earth, pit, people, rings, architecture, horizon, meeting, hazards, demography, research, power, mining, rockmass, relief, labour, motions, logo, star, orbit, determinism). |
+| `tests/ucbid_tests` | Every test; `ctest` runs it by area (core, planet, sim, civic, record, ui, view, baker, earth, pit, people, rings, architecture, horizon, meeting, hazards, demography, research, power, mining, rockmass, relief, labour, motions, logo, star, orbit, programme, determinism). |
 
 ## The layout
 
@@ -95,8 +95,8 @@ Options: `-DUCBID_BUILD_GAME=OFF` (no SDL, no game), `-DUCBID_BUILD_TESTS=OFF`, 
 | `src/gen` | Generation from seeds: names, people by address (their names in their country's tradition, ages, households and work: `people`), the ring lines' tracks (`track`), shape grammars (`shapes`) and the first buildings grown by them (`architecture`), the geological columns (the strata, the crust, the heat flow, the temperature with depth), and the First Centre's pit (its benches from the rock, its volume, tonnes and spoil). Whole-number arithmetic: it may feed the simulation. |
 | `src/sim` | The world, the clock and its speeds, the long jump; the First Centre's site, its stocks and flows (power, heat, the yard, the camp's waste) and the old cities' stock; its first residents, and the tutorial's nine steps (`tutorial`); the people as cohorts by age (`people`) and the dividend (`dividend`); the horizon, the Sun's brightening, the stages of the end, the endings and the snapshot stone (`horizon`), and the scoreboard (`score`). |
 | `src/civic` | The committees, their teams and standing, and proposals: the teams' assessments by doctrine, the committees' decisions, the conditions; the works beside the pit, the materials and the site's physics (`works`); the thirteen land stations and their figures (`sites`); trust, the mandate and the General Meeting (`trust`). Whole-number arithmetic. |
-| `src/olap` | The OLAP grid: its 26 stations, nine rings and 72 arcs, and its orientation on the globe, in whole numbers. |
-| `src/record` | The decision log, saves, replay, the standard scenario (with its horizon); the horizon is logged as `horizon`, and what dismissal means as `dismissal`. |
+| `src/olap` | The OLAP grid: its 26 stations, nine rings and 72 arcs, and its orientation on the globe, in whole numbers; the space programme's orbit, passes and risk (programme). |
+| `src/record` | The decision log, saves, replay, the standard scenario (with its horizon); the horizon is logged as `horizon`, what dismissal means as `dismissal`, and the space programme's aim as `aim`. |
 | `src/view` | The drawing side's arithmetic: the globe's camera, the Sun, which cells are in sight, how the Earth (or a stand-in planet) looks, the pit, its spoil heap and the terrace blocks on its berms as triangles. Floating point, never the simulation's state; no SDL. |
 | `src/ui` | Settings, controls, the screens, the opening, and the panels (the First Centre, proposals, stocks and flows, the people, the master plan, architecture, the scoreboard and the time-lapse, the committees and the General Meeting, the tutorial). Draws into a list of shapes and text and asks for a scene (the globe); no SDL. |
 | `src/render` | Draws the globe, the pit and that list with SDL. |

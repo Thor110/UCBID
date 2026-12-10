@@ -156,6 +156,36 @@ const std::array<WorkInfo, kWorks> kWorkList{{
      bill({{M::Steel, 20'000}, {M::Cement, 50'000}, {M::Aggregate, 200'000}, {M::Copper, 1'000}, {M::Glass, 5'000},
            {M::Polymers, 2'000}}),
      0},
+    // the far end-game (roadmap 16, DESIGN.md §15)
+    {"accelerator", "a launch accelerator", "launch accelerator",
+     "an Orbital Launch Accelerator at the edge of the First Centre's surface works (§15.4): a maglev track up the "
+     "side of a mountain of spoil, throwing cargo to orbit, far enough out that a failure harms nothing",
+     30 * kYear, 6, on({1, 3, 6, 7, 10}),
+     bill({{M::Steel, 2'000'000}, {M::Cement, 600'000}, {M::Aggregate, 4'000'000}, {M::Copper, 150'000},
+           {M::Aluminium, 100'000}, {M::Polymers, 20'000}, {M::RareEarths, 3'000}}),
+     6'000'000},
+    {"flywheel_hall", "a flywheel hall", "flywheel hall",
+     "a cathedral of a cavern at the junction, and a wheel over two kilometres across in it (§15.2): the first of the "
+     "steering wheel's, to turn the Earth's face as it goes",
+     50 * kYear, 1, on({0, 3, 6, 7, 10}),
+     bill({{M::Steel, 6'000'000}, {M::Cement, 2'000'000}, {M::Aggregate, 12'000'000}, {M::Copper, 60'000},
+           {M::RareEarths, 800}}),
+     80'000'000},
+    {"asteroid", "a steered asteroid", "steered asteroid",
+     "a body of 10^19 kg, 200 km across, found in the main belt, crewed, and pushed by its own rock thrown from a "
+     "mass driver into an orbit that passes the Earth and then Jupiter, again and again (§15.5): centuries of "
+     "pushing, then a pass every 7,700 years, each a little of Jupiter's energy given to the Earth",
+     800 * kYear, 16, on({3, 6, 7, 8, 10}),
+     bill({{M::Steel, 1'500'000}, {M::Aluminium, 300'000}, {M::Copper, 80'000}, {M::Polymers, 60'000},
+           {M::RareEarths, 2'000}, {M::Uranium, 2'000}, {M::Lithium, 500}}),
+     0},
+    {"colony_ship", "a colony ship", "colony ship",
+     "a generation ship for 10,000 people, launched from the accelerators and driven by fusion towards another star "
+     "(§15.8): thousands of years on the way, and no one here will know whether it arrives",
+     60 * kYear, 100, on({2, 5, 8, 10, 11}),
+     bill({{M::Steel, 3'000'000}, {M::Aluminium, 600'000}, {M::Copper, 100'000}, {M::Glass, 120'000},
+           {M::Polymers, 250'000}, {M::RareEarths, 3'000}, {M::Lithium, 2'000}, {M::Compost, 400'000}}),
+     0},
 }};
 
 } // namespace

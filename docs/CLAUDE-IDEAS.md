@@ -157,3 +157,18 @@ decision: accept, change or drop each one.
   with a chance of guidance failure, which the Resilience committee could lower with redundancy works.
 - **(idea)** The ledger shows one asteroid. A small calculator in the panel (mass, pass distance,
   fleet size) would show players why a fleet is needed.
+
+## The OLAP end-game as play (roadmap 16)
+
+- **(done, O1 to O4)** The asteroid programme now runs as works, with its passes reckoned each step
+  (the earlier idea above).
+- **(idea)** Lifeboats as a General Meeting question: every colony ship could raise unrest in the
+  region it draws from, and a vote could set who goes (by lot, by skill, by age).
+- **(idea)** A random planet's own orbit: the programme still assumes the Earth at 1 AU round the Sun.
+  Its mass and orbit could pass through to olap/programme in the same way as the stages do.
+- **(idea)** Departure's long night: after the oceans freeze, the geothermal heat and the reactors
+  carry the platform. The power budget could show the sunlight falling to nothing.
+- **(in the code)** The passes' chance of striking is a fixed 100 in a billion. **(idea)** It could
+  depend on the guidance research and on how many asteroids are in flight at once.
+- **(idea)** The asteroids' own mass: the passes use a standard body. The survey of the belt (named
+  bodies over 10¹⁹ kg) would let the player choose, a heavier body needing fewer passes.
