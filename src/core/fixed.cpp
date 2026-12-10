@@ -1,5 +1,6 @@
 #include "core/fixed.hpp"
 
+#include <bit>
 #include <cstdint>
 #include <cstdlib>
 
@@ -164,7 +165,7 @@ Fixed exp_fixed(Fixed x) {
 
 i64 isqrt(i64 v) {
     if (v <= 0) return 0;
-    i64 r = static_cast<i64>(1) << ((64 - __builtin_clzll(static_cast<u64>(v))) / 2 + 1);
+    i64 r = static_cast<i64>(1) << (static_cast<int>(std::bit_width(static_cast<u64>(v))) / 2 + 1);
     for (;;) {
         const i64 n = (r + v / r) / 2;
         if (n >= r) break;
