@@ -85,7 +85,8 @@ TEST("ui", "the screens: menu, settings, rebinding") {
     UiRequests req;
     ui.frame(press({}), ctx, 1920, 1080, dl, req);
     CHECK(!dl.commands().empty());
-    ui.frame(press({"Down"}), ctx, 1920, 1080, dl, req); // New game -> Settings
+    ui.frame(press({"Down"}), ctx, 1920, 1080, dl, req); // New game on the Earth -> on a random planet
+    ui.frame(press({"Down"}), ctx, 1920, 1080, dl, req); // -> Settings
     ui.frame(press({"Return"}), ctx, 1920, 1080, dl, req);
     CHECK(ui.screen() == Interface::Screen::Settings);
     // display page, first row: the screen number; Right raises it
@@ -146,7 +147,24 @@ TEST("ui", "a resting pointer does not steal the keyboard's selection") {
     ui.frame(at_rest({}), ctx, 1920, 1080, dl, req);
     ui.frame(at_rest({"Down"}), ctx, 1920, 1080, dl, req);
     ui.frame(at_rest({}), ctx, 1920, 1080, dl, req);
+    ui.frame(at_rest({"Down"}), ctx, 1920, 1080, dl, req);
+    ui.frame(at_rest({}), ctx, 1920, 1080, dl, req);
     ui.frame(at_rest({"Return"}), ctx, 1920, 1080, dl, req);
     CHECK(!req.new_game);
+    CHECK(!req.new_planet);
     CHECK(ui.screen() == Interface::Screen::Settings);
+}
+
+TEST("ui", "the menu's second row starts a game on a random planet") {
+    Settings s;
+    Bindings b;
+    Interface ui(s, b);
+    UiContext ctx;
+    DrawList dl;
+    UiRequests req;
+    ui.frame(press({}), ctx, 1920, 1080, dl, req);
+    ui.frame(press({"Down"}), ctx, 1920, 1080, dl, req);
+    ui.frame(press({"Return"}), ctx, 1920, 1080, dl, req);
+    CHECK(req.new_planet);
+    CHECK(!req.new_game);
 }

@@ -83,9 +83,10 @@ civic::PitDraft Interface::shown_pit() const {
 void Interface::update_pit() {
     scene_.pit.reset();
     const u8 site = session_ ? session_->world().site_index() : civic::kDefaultSite;
-    if ((!centre_tried_ || centre_site_ != site) && geology_ && grid_) {
+    if ((!centre_tried_ || centre_site_ != site) && geology_ && grid_ && session_ &&
+        site < session_->world().site_table().sites.size()) {
         // where this game's site is (step 9): its column, its pit
-        centre_ = gen::first_centre(*geology_, *grid_, {}, civic::site_info(site).cell);
+        centre_ = gen::first_centre(*geology_, *grid_, {}, session_->world().site_table().sites[site].cell);
         centre_tried_ = true;
         centre_site_ = site;
         facts_for_.reset();
@@ -251,7 +252,7 @@ float Interface::draw_first_centre(const UiInput& in, float w, float h, DrawList
     p.title("The First Centre", "G closes");
 
     // the site
-    const civic::SiteInfo& where = civic::site_info(world.site_index());
+    const civic::SiteInfo& where = world.site_info();
     std::string place(where.place);
     if (earth_) {
         const planet::Earth& e = earth_->data();

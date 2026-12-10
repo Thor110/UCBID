@@ -39,8 +39,27 @@ bool Session::choose_site(u8 site) {
     Entry e;
     e.time = world_.time();
     e.verb = Verb::Site;
-    e.text = std::string(civic::site_info(site).id);
+    e.text = world_.site_table().sites[site].id;
     log_.entries.push_back(std::move(e));
+    return true;
+}
+
+bool Session::set_planet(const gen::PlanetParams& params, const std::string& name, Seed surface,
+                         const civic::SiteTable& sites) {
+    if (sites.sites.empty() || sites.sites.size() != sites.stations.size() || !world_.set_planet(params, name)) return false;
+    Entry e;
+    e.time = world_.time();
+    e.verb = Verb::Planet;
+    e.text = gen::planet_to_text(params, name, surface);
+    log_.entries.push_back(e);
+    for (usize k = 0; k < sites.sites.size(); ++k) {
+        if (!world_.add_place(sites.sites[k], sites.stations[k])) return false;
+        Entry pe;
+        pe.time = world_.time();
+        pe.verb = Verb::Place;
+        pe.text = civic::place_to_text(sites.sites[k], sites.stations[k]);
+        log_.entries.push_back(std::move(pe));
+    }
     return true;
 }
 
@@ -269,9 +288,26 @@ std::optional<Session> Session::replay(const DecisionLog& log, std::string* erro
             break;
         }
         case Verb::Site: {
-            const u8 site = civic::site_by_id(e.text);
-            if (site >= civic::sites().size() || !s.choose_site(site))
+            const u8 site = civic::site_by_id(s.world().site_table(), e.text);
+            if (site >= s.world().site_table().sites.size() || !s.choose_site(site))
                 return fail("the site chosen at " + std::to_string(e.time) + " is not possible in this world");
+            break;
+        }
+        case Verb::Planet: {
+            gen::PlanetParams params;
+            std::string name;
+            Seed surface;
+            if (!gen::planet_from_text(e.text, params, name, surface) || !s.world_.set_planet(params, name))
+                return fail("the planet set at " + std::to_string(e.time) + " cannot be read");
+            s.log_.entries.push_back(e);
+            break;
+        }
+        case Verb::Place: {
+            civic::SiteInfo site;
+            u8 station = 0;
+            if (!civic::place_from_text(e.text, site, station) || !s.world_.add_place(site, station))
+                return fail("a site of the planet, at " + std::to_string(e.time) + ", cannot be read");
+            s.log_.entries.push_back(e);
             break;
         }
         case Verb::Horizon:

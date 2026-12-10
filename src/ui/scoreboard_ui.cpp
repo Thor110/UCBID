@@ -342,11 +342,11 @@ float Interface::draw_scoreboard(const UiInput& in, float x, float w, float h, D
     p.text("Rock dug: " + tonnes_text(sc.dug_t) + "; recovered and composted: " + tonnes_text(sc.recovered_t), pal::kText, 1);
     p.text("The old cities' stock: " + tonnes_text(sc.legacy_drawn_t) + " drawn, " + tonnes_text(sc.legacy_left_t) + " left", pal::kText, 1);
     p.heading("The OLAP grid", std::to_string(sc.arcs) + " of 72 arcs in service", sc.arcs > 0 ? pal::kTeal : pal::kDim);
-    p.heading("The Sun", sim::brightness_text(sc.sun_ppm) + " of today's");
+    p.heading(world.generated_planet() ? "Its star" : "The Sun", sim::brightness_text(sc.sun_ppm) + " of today's");
     const auto& stages = sim::end_stages();
     p.text(std::to_string(sc.stages) + " of the " + std::to_string(stages.size()) + " stages of the end passed", pal::kText, 1);
     if (sc.stages < stages.size()) {
-        const GameSeconds when = stages[sc.stages].years * kYear;
+        const GameSeconds when = world.stage_years(sc.stages) * kYear;
         p.text("Next: " + std::string(stages[sc.stages].title) + (when > sc.horizon ? ", after the horizon" : ", in " + format_duration(when - sc.time)),
                pal::kDim, 1);
     }
@@ -358,14 +358,17 @@ float Interface::draw_scoreboard(const UiInput& in, float x, float w, float h, D
             return std::string(c < 0 ? "-" : "") + std::to_string(std::abs(c) / 10) + "." + std::to_string(std::abs(c) % 10) + " C";
         };
         const gen::PlanetClock earth = gen::planet_clock(gen::earth_params());
-        p.para("From the physics: a " + gen::star_class(earth.star_kelvin) + " star of " + std::to_string(earth.star_kelvin) +
+        p.para(std::string(world.generated_planet() ? "The Earth, for comparison" : "From the physics") + ": a " + gen::star_class(earth.star_kelvin) + " star of " + std::to_string(earth.star_kelvin) +
                    " K, " + myr(earth.left_myr * 1'000'000) + " left on the main sequence; an average " +
                    celsius(earth.surface_dk) + " at the surface; the oceans lost in " + myr(earth.stage_years[2]) + ".",
                pal::kDim, 1);
-        const gen::PlanetParams other = gen::random_params(world.seed());
+        const gen::PlanetParams other = world.planet() ? *world.planet() : gen::random_params(world.seed());
         const gen::PlanetClock oc = gen::planet_clock(other);
         auto milli = [](i64 m) { return std::to_string(m / 1000) + "." + std::to_string(m % 1000 / 100); };
-        p.para("A planet from this seed (not yet playable): " + gen::planet_name(world.seed()) + ", round a " +
+        p.para((world.generated_planet() ? "This game's planet: " + world.planet_name()
+                                         : "A planet from this seed (a new game on a random planet plays one): " +
+                                               gen::planet_name(world.seed())) +
+                   ", round a " +
                    gen::star_class(oc.star_kelvin) + " star of " + milli(other.star_milli) + " suns; its year " +
                    std::to_string(oc.year_days_milli / 1000) + " days, its gravity " + milli(oc.gravity_milli) + " g, " +
                    celsius(oc.surface_dk) + " on average, " + std::to_string(other.water_permille / 10) +

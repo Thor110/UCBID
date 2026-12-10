@@ -1,6 +1,7 @@
 #include "gen/star.hpp"
 
 #include "core/random.hpp"
+#include "core/text.hpp"
 
 #include <algorithm>
 
@@ -139,6 +140,55 @@ PlanetClock planet_clock(const PlanetParams& p) {
         c.stage_years[i] = std::clamp<i64>(t - s.age_years, 0, left_years);
     }
     return c;
+}
+
+i64 brightness_after_ppm(const PlanetParams& p, i64 years) {
+    const Star s = star_of(p);
+    const i64 room = 7 * s.t_years / 2 - s.age_years; // 3.5 T − a
+    const i64 left = std::max<i64>(room / 100, room - std::max<i64>(0, years)); // never past its end
+    return mul_div(1'000'000, room, left);
+}
+
+std::string planet_to_text(const PlanetParams& p, const std::string& name, Seed surface) {
+    return "name=" + name + " star=" + std::to_string(p.star_milli) + " age=" + std::to_string(p.star_age_myr) +
+           " orbit=" + std::to_string(p.orbit_micro_au) + " radius=" + std::to_string(p.radius_km) +
+           " water=" + std::to_string(p.water_permille) + " albedo=" + std::to_string(p.albedo_permille) +
+           " greenhouse=" + std::to_string(p.greenhouse_permille) + " tectonics=" + std::to_string(p.tectonics_permille) +
+           " surface=" + hex_u64(surface.value);
+}
+
+bool planet_from_text(std::string_view text, PlanetParams& p, std::string& name, Seed& surface) {
+    p = PlanetParams{};
+    int seen = 0;
+    for (const std::string_view word : split_words(text)) {
+        const usize eq = word.find('=');
+        if (eq == std::string_view::npos) return false;
+        const std::string_view key = word.substr(0, eq), value = word.substr(eq + 1);
+        if (key == "name") {
+            name = std::string(value);
+            seen |= 1;
+            continue;
+        }
+        if (key == "surface") {
+            const auto v = parse_hex_u64(value);
+            if (!v) return false;
+            surface = Seed{*v};
+            seen |= 2;
+            continue;
+        }
+        const auto n = parse_i64(value);
+        if (!n || *n <= 0) return false;
+        if (key == "star") p.star_milli = *n;
+        else if (key == "age") p.star_age_myr = *n;
+        else if (key == "orbit") p.orbit_micro_au = *n;
+        else if (key == "radius") p.radius_km = *n;
+        else if (key == "water") p.water_permille = static_cast<i32>(*n);
+        else if (key == "albedo") p.albedo_permille = static_cast<i32>(*n);
+        else if (key == "greenhouse") p.greenhouse_permille = static_cast<i32>(*n);
+        else if (key == "tectonics") p.tectonics_permille = static_cast<i32>(*n);
+        else return false;
+    }
+    return seen == 3 && p.star_milli >= 100 && p.star_milli <= 2000 && p.water_permille < 1000 && p.albedo_permille < 1000;
 }
 
 std::string star_class(i64 kelvin) {

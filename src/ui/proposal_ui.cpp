@@ -136,7 +136,7 @@ void Interface::draw_proposal_card(const UiInput& in, float w, float h, DrawList
     } else {
         p.para("Proposed " + date_text(pr.proposed) + ": " + std::string(info.what));
         if (pr.kind == civic::Work::RingLine)
-            p.para("From " + civic::station_name(pr.line.from) + " to " + civic::station_name(pr.line.to) + ", ring " +
+            p.para("From " + civic::station_name(session_->world().site_table(), pr.line.from) + " to " + civic::station_name(session_->world().site_table(), pr.line.to) + ", ring " +
                        std::to_string(olap::arcs()[pr.line.arc].ring + 1) + ": " + line_summary(pr.line) +
                        "; the guideway from " + group_thousands(pr.line.deepest_m) + " m to " +
                        group_thousands(pr.line.highest_m) + " m against the sea",

@@ -17,6 +17,8 @@ const char* verb_name(Verb v) {
     case Verb::Dismissal: return "dismissal";
     case Verb::Research: return "research";
     case Verb::Orders: return "orders";
+    case Verb::Planet: return "planet";
+    case Verb::Place: return "place";
     case Verb::End: return "end";
     }
     return "?";
@@ -49,6 +51,8 @@ std::string DecisionLog::to_text() const {
         case Verb::Dismissal: s += e.a ? " ends" : " succeeds"; break;
         case Verb::Research: s += " " + e.text; break;
         case Verb::Orders: s += " " + e.text; break;
+        case Verb::Planet:
+        case Verb::Place: s += " " + e.text; break;
         case Verb::End: break;
         }
         s += "\n";
@@ -137,6 +141,11 @@ bool DecisionLog::parse(const std::string& text, DecisionLog& out, std::string* 
                 if (words.size() != 3 || (words[2] != "shortest" && words[2] != "even"))
                     return fail(error, ln, "orders needs: shortest or even");
                 e.text = std::string(words[2]);
+            } else if (verb == "planet" || verb == "place") {
+                e.verb = verb == "planet" ? Verb::Planet : Verb::Place;
+                if (words.size() < 3) return fail(error, ln, std::string(verb) + " needs its figures");
+                const usize at = line.find(words[2]);
+                e.text = std::string(trim(line.substr(at)));
             } else if (verb == "end") {
                 e.verb = Verb::End;
             } else {

@@ -132,9 +132,18 @@ decision: accept, change or drop each one.
   silicate weathering that starves plants of CO₂ runs faster on a more active crust, so tectonics
   could move the first stage by a few percent. I left it out because the size of the effect is
   uncertain.
-- **(idea)** A random planet's terrain could reuse the baker's path for generated regions: plates
-  seeded from tectonics, the sea level from the water fraction, and climate bands from the year and
-  the sunlight. The planet clock already gives the horizon and the stages.
+- **(done, R1 to R3)** A random planet's terrain: plates, sea floor by age, boundaries, the sea level
+  from the water share, and sites from the latitude's climate. Its tectonics number sets how many
+  plates there are and how fast they move. **(idea)** It could also set how high the ranges stand and
+  how often the hazards strike there.
+- **(idea)** A random planet's own orbit in the orbit ledger: the ledger assumes the Earth's mass and
+  1 AU. Moving it to the planet's mass, radius and orbit is mostly a matter of passing its numbers
+  through.
+- **(idea)** A seed box on the main menu, so a player can share a planet: the whole planet is one
+  64-bit number.
+- **(in the code)** Making a surface at resolution 5 takes about ten seconds on one thread. The plate
+  growth and the noise could be split across the job system by sector, since every step is keyed by
+  cell, not by the order cells are visited.
 - **(idea)** Heavier worlds (up to 1.8 g here) could make digging slower and buildings heavier. The
   in-situ stresses in gen/rockmass scale with g.
 

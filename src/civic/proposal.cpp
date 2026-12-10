@@ -371,7 +371,7 @@ std::vector<Assessment> assess_pit(const Proposal& p, Seed world) {
             break;
         }
         case kDeepSink: {
-            const i64 cooling = site.rejection_w + (site.pit_open ? 0 : pit_cooling_w(site_info(site.site), d.radius_m));
+            const i64 cooling = site.rejection_w + (site.pit_open ? 0 : pit_cooling_w(site.where, d.radius_m));
             const i64 room = cooling - site.heat_w;
             const i64 heat = dig_heat_w(d.pace_tpy);
             const i64 warming = rock_warming_mk_per_year(heat - room);
@@ -632,7 +632,7 @@ std::vector<Assessment> assess_work(const Proposal& p, Seed world) {
                                               10, 30, 30, -20, 20, 10, 30, -10, 0, 20};
     const Work kind = p.kind;
     const SiteFigures& site = p.site;
-    const SiteInfo& where = site_info(site.site);
+    const SiteInfo& where = site.where;
     const i64 bill = bill_tonnes(p.at.bill);
     const i64 aggregate = p.at.bill[index(Material::Aggregate)];
     const i64 compost = p.at.bill[index(Material::Compost)];

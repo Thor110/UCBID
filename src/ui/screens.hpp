@@ -41,6 +41,7 @@ struct UiRequests {
     bool settings_changed = false; // write the settings file
     bool display_changed = false;  // apply the display settings to the window
     bool new_game = false;
+    bool new_planet = false; // a new game on a random planet (roadmap 15)
     bool quick_save = false;
     bool quick_load = false;
     bool screenshot = false;
@@ -87,8 +88,9 @@ public:
     // The globe (roadmap step 3). The grid is the game's, for picking cells under the cursor; the scene
     // is what the renderer draws behind this frame's panels.
     void set_grid(const planet::Grid* grid) { grid_ = grid; }
-    // The Earth anchor (step 4), for the names and heights of the places under the cursor; may be null.
-    void set_earth(const planet::EarthMap* earth) { earth_ = earth; }
+    // The Earth anchor (step 4), or a random planet's surface made in its format (roadmap 15), for the
+    // names and heights of the places under the cursor; may be null.
+    void set_earth(const planet::EarthMap* earth);
     // The world's geological columns (step 5), for the views beneath the surface, the selected cell's
     // column and the cut-away; may be null (no anchor).
     void set_geology(const gen::Geology* geology);

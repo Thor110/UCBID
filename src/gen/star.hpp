@@ -75,6 +75,16 @@ struct PlanetClock {
 
 PlanetClock planet_clock(const PlanetParams& p);
 
+// The star's brightness so many years from now, in millionths of its brightness now: the Sun's curve
+// stretched to its life, (3.5 T − a) / (3.5 T − a − Δ), which for the Sun is sim::sun_brightness_ppm.
+i64 brightness_after_ppm(const PlanetParams& p, i64 years);
+
+// A planet's numbers and name as one line of the decision log, and back:
+// "name=Zuthnath star=986 age=3666 orbit=916793 radius=6176 water=550 albedo=300 greenhouse=1000
+// tectonics=1000 surface=0x..." (the seed its surface was made from, gen/terrain.hpp).
+std::string planet_to_text(const PlanetParams& p, const std::string& name, Seed surface);
+bool planet_from_text(std::string_view text, PlanetParams& p, std::string& name, Seed& surface);
+
 // The star's class by its surface temperature ("G2", "K4"): a rough guide.
 std::string star_class(i64 kelvin);
 

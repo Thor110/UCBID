@@ -50,7 +50,8 @@ ucbid_module(gen
     src/gen/rockmass.cpp
     src/gen/cavern.cpp
     src/gen/logo.cpp
-    src/gen/star.cpp)
+    src/gen/star.cpp
+    src/gen/terrain.cpp)
 target_link_libraries(ucbid_gen PUBLIC ucbid_core ucbid_planet ucbid_civic)
 
 ucbid_module(sim
@@ -69,7 +70,7 @@ ucbid_module(sim
     src/sim/relief.cpp
     src/sim/labour.cpp
     src/sim/motions.cpp)
-target_link_libraries(ucbid_sim PUBLIC ucbid_core ucbid_planet ucbid_civic)
+target_link_libraries(ucbid_sim PUBLIC ucbid_core ucbid_planet ucbid_civic ucbid_gen)
 
 ucbid_module(civic
     src/civic/committees.cpp

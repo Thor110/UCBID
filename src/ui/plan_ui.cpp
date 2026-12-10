@@ -84,7 +84,7 @@ u32 Interface::propose_line(u8 arc, u8 from) {
         return 0;
     }
     const civic::Proposal* p = session_->world().proposal(id);
-    status("Proposal " + std::to_string(id) + ", the ring line to " + civic::station_name(t->facts.to) +
+    status("Proposal " + std::to_string(id) + ", the ring line to " + civic::station_name(session_->world().site_table(), t->facts.to) +
            ", put to the committees: the teams report by " + date_text(p->assessed) + ".");
     card_open_ = true;
     card_id_ = id;
@@ -123,14 +123,16 @@ void Interface::draw_rings(const view::Frame& f, DrawList& out) const {
         if (!f.faces(view::normalise(at))) continue;
         const auto p = f.project(at);
         if (!p) continue;
-        const bool land = civic::station_site(static_cast<u8>(st)) < civic::sites().size();
+        const civic::SiteTable& table = session_->world().site_table();
+        const u8 site = civic::station_site(table, static_cast<u8>(st));
+        const bool land = site < table.sites.size();
         const bool reached = session_->world().station_reached(static_cast<u8>(st));
         const float r = (land ? 4.0f : 3.0f) * std::max(1.0f, s * 0.5f);
         const Rect box{static_cast<float>(p->x) - r, static_cast<float>(p->y) - r, r * 2, r * 2};
         out.fill(box, reached ? pal::kTeal : land ? pal::kAmber : pal::kDim);
         out.outline(box, pal::kNight);
         if (land && st != home)
-            out.text(box.x + box.w + 4, box.y - 2, civic::sites()[civic::station_site(static_cast<u8>(st))].place,
+            out.text(box.x + box.w + 4, box.y - 2, table.sites[site].place,
                      reached ? pal::kTeal : pal::kAmber, s * 0.6f);
     }
 }
@@ -167,7 +169,7 @@ float Interface::draw_master_plan(const UiInput& in, float x, float w, float h, 
             if (pr.kind != civic::Work::RingLine || !civic::stage_open(pr.stage)) continue;
             const std::string when = pr.stage == civic::Stage::Construction ? "done by " + date_text(pr.next_time())
                                                                              : std::string(civic::stage_name(pr.stage));
-            p.para("Proposal " + std::to_string(pr.id) + ": to " + civic::station_name(pr.line.to) + ", " + when, pal::kAmber);
+            p.para("Proposal " + std::to_string(pr.id) + ": to " + civic::station_name(session_->world().site_table(), pr.line.to) + ", " + when, pal::kAmber);
         }
     }
 
@@ -186,11 +188,11 @@ float Interface::draw_master_plan(const UiInput& in, float x, float w, float h, 
                 if ((olap::arcs()[a].from == st || olap::arcs()[a].to == st) && world.can_propose_line(static_cast<u8>(a), st))
                     next.push_back(a);
             if (next.empty()) continue;
-            p.heading("From " + civic::station_name(st), std::to_string(next.size()) + " ways on");
+            p.heading("From " + civic::station_name(session_->world().site_table(), st), std::to_string(next.size()) + " ways on");
             for (usize a : next) {
                 const gen::Track* t = track(static_cast<u8>(a), st);
                 if (!t) continue;
-                p.para("To " + civic::station_name(t->facts.to) + ", ring " + std::to_string(olap::arcs()[a].ring + 1) + ": " +
+                p.para("To " + civic::station_name(session_->world().site_table(), t->facts.to) + ", ring " + std::to_string(olap::arcs()[a].ring + 1) + ": " +
                            line_summary(t->facts),
                        pal::kText);
                 const u8 arc = static_cast<u8>(a);
@@ -216,10 +218,14 @@ float Interface::draw_master_plan(const UiInput& in, float x, float w, float h, 
             while (m >= 100) m /= 10, ++e;
             return std::to_string(m / 10) + "." + std::to_string(m % 10) + "e" + std::to_string(e + 1) + " J";
         };
+        if (world.generated_planet())
+            p.para("(The ledger below is worked for an Earth round the Sun; " + world.planet_name() +
+                       "'s own orbit is a later step. The sunlight to keep is its own star's.)",
+                   pal::kDim, 1);
         const GameSeconds horizon = world.horizon();
         const i64 years = horizon / kYear;
         const olap::Asteroid a;
-        const olap::WidenedPlan wp = olap::widened_plan(years, sim::sun_brightness_ppm(horizon), a);
+        const olap::WidenedPlan wp = olap::widened_plan(years, world.sun_ppm_at(horizon), a);
         p.para("To keep today's sunlight to the horizon (" + group_thousands(years / 1'000'000) +
                    " million years), the Earth must move out to " + au(wp.target_micro_au) + ": " + joules(wp.energy_zj) +
                    " added to its orbit.",

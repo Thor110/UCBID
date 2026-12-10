@@ -28,6 +28,9 @@ public:
     bool transfer(i32 from, i32 to, i64 people);
     // Where the First Centre starts (step 9): one of civic::sites(), before anything is proposed.
     bool choose_site(u8 site);
+    // A random planet (roadmap 15): its numbers, its name, the seed its surface was made from, and its
+    // sites, at the start, before a site is chosen or anything proposed.
+    bool set_planet(const gen::PlanetParams& params, const std::string& name, Seed surface, const civic::SiteTable& sites);
     // The horizon (step 13), in whole years: at the start, before anything is proposed.
     bool set_horizon_years(i64 years);
     // What the General Meeting's dismissal of the AI means (step 14): at the start, before anything is

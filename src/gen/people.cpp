@@ -298,6 +298,12 @@ const char* tradition_name(Tradition t) {
 }
 
 Tradition tradition_of(std::string_view country_code) {
+    // a generated planet's country (gen/terrain.hpp): "#", its tradition's number, "-", its own
+    if (country_code.size() >= 3 && country_code[0] == '#' && country_code[1] >= '0' && country_code[1] <= '9' &&
+        country_code[2] >= '0' && country_code[2] <= '9') {
+        const int t = (country_code[1] - '0') * 10 + (country_code[2] - '0');
+        return t < static_cast<int>(Tradition::Count) ? static_cast<Tradition>(t) : Tradition::English;
+    }
     for (const Country& c : kCountries)
         if (country_code == c.code) return c.t;
     return Tradition::English;

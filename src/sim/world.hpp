@@ -27,6 +27,7 @@
 #include "civic/research.hpp"
 #include "civic/sites.hpp"
 #include "civic/trust.hpp"
+#include "gen/star.hpp"
 #include "sim/demography.hpp"
 #include "sim/dividend.hpp"
 #include "sim/food.hpp"
@@ -38,6 +39,8 @@
 #include "sim/site.hpp"
 
 #include <array>
+#include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -112,6 +115,18 @@ public:
     // Where the First Centre starts (step 9, §6.1): one of civic::sites(), chosen in the opening debate,
     // before anything is proposed. Without a choice it is Kymenlaakso, fixed by the first proposal.
     bool choose_site(u8 site);
+    // A random planet (roadmap 15): its numbers and name, then its sites one at a time, at the start,
+    // before a site is chosen or anything proposed. Without it the planet is the Earth. Its stages of the
+    // end and its star's brightening follow from its numbers (gen/star.hpp).
+    bool set_planet(const gen::PlanetParams& params, std::string name);
+    bool add_place(const civic::SiteInfo& site, u8 station);
+    bool generated_planet() const { return planet_.has_value(); }
+    const gen::PlanetParams* planet() const { return planet_ ? &*planet_ : nullptr; }
+    const std::string& planet_name() const { return planet_name_; }
+    const civic::SiteTable& site_table() const { return *sites_; }
+    const civic::SiteInfo& site_info() const; // where the First Centre is
+    // The years after the start at which each of the stages of the end comes (sim::end_stages()'s on Earth).
+    i64 stage_years(usize stage) const;
     u8 site_index() const { return site_index_; }
     bool site_chosen() const { return site_chosen_; }
     // Puts a draft of the First Centre's pit to the committees; its id, or 0 if one is already open (only
@@ -187,7 +202,13 @@ public:
     // proposed: from a year to two billion years, and after the time already run.
     bool set_horizon(GameSeconds horizon);
     GameSeconds horizon() const { return horizon_; }
-    i64 sun_ppm() const { return sun_brightness_ppm(time_); }
+    i64 sun_ppm() const { return sun_ppm_at(time_); }
+    // The star's brightness at a time, in millionths of its brightness at the start: the Sun's, or the
+    // planet's own star's.
+    i64 sun_ppm_at(GameSeconds t) const { return planet_ ? gen::brightness_after_ppm(*planet_, t / kYear) : sun_brightness_ppm(t); }
+    // The horizons offered at the start: the Earth's presets, or, on a random planet, the times of its
+    // own stages of the end (from a million years to the longest horizon). The first is the default.
+    std::vector<GameSeconds> horizon_choices() const;
     u8 stages_passed() const { return stages_passed_; }
     Ending ending() const { return ending_; }      // None while the game goes on; once ended, it stays so
     GameSeconds ended_at() const { return ended_at_; }
@@ -245,7 +266,7 @@ public:
     // Mines and upkeep (sim/mining.hpp; the night's N7 and N10): the deposits round the site (known
     // once it has a survey), what has been taken from each, the mines at work; the works' upkeep a
     // year, what of it is owed, and their condition (thousandths: what they give, of what they could).
-    std::vector<Deposit> deposits() const { return deposits_for(seed_, site_index_); }
+    std::vector<Deposit> deposits() const { return deposits_for(seed_, site_index_, site_info().lat_udeg); }
     bool deposits_known() const { return works_count(civic::Work::Survey) > 0; }
     const std::vector<i64>& mined() const { return mined_; }
     const std::vector<Mine>& mines() const { return mines_; }
@@ -270,6 +291,11 @@ private:
     Site site_;
     u8 site_index_ = civic::kDefaultSite;
     bool site_chosen_ = false;
+    // a random planet's (roadmap 15)
+    std::optional<gen::PlanetParams> planet_;
+    std::string planet_name_;
+    std::array<i64, 4> planet_stages_{};
+    std::shared_ptr<const civic::SiteTable> sites_{std::shared_ptr<const civic::SiteTable>(), &civic::earth_sites()};
     // since step 13
     GameSeconds horizon_ = kDefaultHorizon;
     u8 stages_passed_ = 0;

@@ -28,6 +28,8 @@
 // "dismissal" (step 14) is what the General Meeting's dismissal of the AI means, chosen at the start:
 // "@0 dismissal ends" (the game ends) or "@0 dismissal succeeds" (a new AI takes over, the default).
 // "research" (the night's N5) puts a topic of the research tree next, by its id: "@0 research fusion_gain".
+// "planet" (roadmap 15) makes the game's planet a random one, by its numbers (gen::planet_to_text), and each
+// "place" after it is one of its sites (civic::place_to_text), all at the start: "@0 planet name=... ".
 #pragma once
 
 #include "core/seed.hpp"
@@ -38,7 +40,7 @@
 
 namespace ucbid::record {
 
-enum class Verb { Note, Transfer, Jump, Propose, Withdraw, Site, Horizon, Dismissal, Research, Orders, End };
+enum class Verb { Note, Transfer, Jump, Propose, Withdraw, Site, Horizon, Dismissal, Research, Orders, Planet, Place, End };
 
 struct Entry {
     GameSeconds time = 0;

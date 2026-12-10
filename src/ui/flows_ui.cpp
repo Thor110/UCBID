@@ -62,7 +62,7 @@ float Interface::draw_flows(const UiInput& in, float x, float w, float h, DrawLi
 
     // power
     p.heading("Power", watts(f.demand_w) + " of " + watts(f.supply_w), f.demand_w >= f.supply_w ? pal::kAlarm : pal::kTeal);
-    const civic::SiteInfo& where = civic::site_info(world.site_index());
+    const civic::SiteInfo& where = world.site_info();
     p.para("The legacy grid: " + watts(where.grid_w) + " here, and 3 GW more for each tie (" + std::to_string(f.grid_ties) +
                " tied in)",
            pal::kDim);

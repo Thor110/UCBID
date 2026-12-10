@@ -50,6 +50,8 @@ struct Deposit {
 
 // The deposits round a site, best first within each metal (by the metal in them).
 std::vector<Deposit> deposits_for(Seed world, u8 site);
+// The same at a site of any planet's table, at its latitude (micro-degrees).
+std::vector<Deposit> deposits_for(Seed world, u8 site, i32 lat_udeg);
 // The metal in a deposit.
 i64 contained_t(const Deposit& d);
 // The crust's own abundance of a metal, in millionths: ordinary rock as an ore.

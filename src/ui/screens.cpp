@@ -36,6 +36,14 @@ std::string bound_text(const std::array<std::string, 2>& slots) {
 
 Interface::Interface(Settings& settings, Bindings& bindings) : settings_(settings), bindings_(bindings) {}
 
+void Interface::set_earth(const planet::EarthMap* earth) {
+    if (earth == earth_) return;
+    earth_ = earth;
+    tracks_.clear();    // the ring lines' routes, over the old surface
+    site_rock_.clear(); // and the rock beneath the old sites
+    selected_ = hover_ = planet::kNoCell;
+}
+
 void Interface::set_session(record::Session* session) {
     session_ = session;
     recent_.clear();
@@ -67,10 +75,12 @@ void Interface::set_session(record::Session* session) {
     ending_shown_ = false;
     horizon_pick_ = 0;
     dismissal_ends_pick_ = false;
+    site_rock_.clear();
     lapse_at_ = -1;
     lapse_playing_ = false;
     tutorial_open_ = true;
-    site_shown_ = civic::kDefaultSite;
+    site_shown_ = civic::kDefaultSite; // the easiest: on the Earth, Kymenlaakso; on a random planet, its first
+    if (session_ && session_->world().generated_planet()) site_shown_ = 0;
     centre_tried_ = false; // the First Centre is where this game's site is
     pit_tonnes_ = -1;
     pit_shape_.reset();
@@ -163,7 +173,7 @@ void Interface::main_menu(const UiInput& raw, float w, float h, DrawList& out, U
         const char* label;
         int id;
     };
-    std::vector<Item> items{{"New game", 0}};
+    std::vector<Item> items{{"New game on the Earth", 0}, {"New game on a random planet", 4}};
     if (session_) items.insert(items.begin(), {"Continue", 1});
     items.push_back({"Settings", 2});
     items.push_back({"Quit", 3});
@@ -195,6 +205,7 @@ void Interface::main_menu(const UiInput& raw, float w, float h, DrawList& out, U
         case 1: show(Screen::Game); break;
         case 2: show(Screen::Settings); break;
         case 3: req.quit = true; break;
+        case 4: req.new_planet = true; break;
         }
     }
     out.text(g, h - g * 2, "Concept by Edward James Gordon", faded(pal::kDim, menu_a), s * 0.75f);

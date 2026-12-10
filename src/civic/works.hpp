@@ -56,6 +56,7 @@
 //     for what the geothermal plants cannot give.
 #pragma once
 
+#include "civic/sites.hpp"
 #include "core/time.hpp"
 
 #include <array>
@@ -212,6 +213,7 @@ struct SiteFigures {
     bool pit_open = false; // digging has begun: the pit's mouth is in rejection_w already
     // since step 9
     u8 site = 0;             // where the First Centre is (civic/sites.hpp)
+    SiteInfo where;          // and that site's own figures, from the world's table (random planets have their own)
     bool surveyed = false;   // a survey is in service
     i64 unplaced_t = 0;      // fill and waste in the yard
     i32 placings = 0;        // in service, or open

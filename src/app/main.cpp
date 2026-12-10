@@ -7,6 +7,8 @@
 #include "app/platform.hpp"
 #include "core/text.hpp"
 #include "gen/geology.hpp"
+#include "gen/star.hpp"
+#include "gen/terrain.hpp"
 #include "planet/earth.hpp"
 #include "render/globe_renderer.hpp"
 #include "render/renderer2d.hpp"
@@ -18,6 +20,7 @@
 #include <iterator>
 #include <thread>
 #include <memory>
+#include <optional>
 #include <string>
 
 using namespace ucbid;
@@ -50,10 +53,26 @@ struct App {
         std::string path, error;
         std::unique_ptr<planet::EarthMap> map;
         std::shared_ptr<view::EarthLook> look;
+        // a random planet's surface (roadmap 15), made from its seed in the Earth's format, rather than
+        // the Earth's read from its anchor; and the saved game waiting for it, if it is one being loaded
+        bool planet = false;
+        std::vector<std::string> steps;
+        gen::PlanetParams params;
+        std::string name;
+        Seed surface{0};
+        civic::SiteTable sites;
+        std::optional<record::DecisionLog> saved;
     };
     std::unique_ptr<Loader> loading;
+    // The random planet of the game in play (roadmap 15), if it is on one: its surface, its look, and the
+    // seed they were made from. The Earth's stay loaded beside it.
+    std::unique_ptr<planet::EarthMap> planet_map;
+    std::shared_ptr<const view::PlanetLook> planet_look;
+    std::optional<u64> planet_surface;
     std::unique_ptr<render::GlobeRenderer> globe; // remade when the planet changes
     u64 globe_seed = 0;
+    const view::PlanetLook* globe_look = nullptr;
+    const planet::EarthMap* geology_map = nullptr;
     // The geological columns of the game's world (step 5): the anchor joined to its seed, remade when the
     // seed changes; and whether the renderer has the views made from them.
     std::shared_ptr<const gen::Geology> geology;
@@ -72,6 +91,7 @@ struct App {
     // --new-game starts a game straight away, so the game screen is drawn too.
     i64 frames_left = -1;
     bool start_new_game = false;
+    bool start_new_planet = false; // --new-planet: a new game on a random planet straight away
 
     std::string settings_path() const { return pref + "settings.txt"; }
     std::string saves_dir() const { return pref + "saves/"; }
@@ -96,6 +116,23 @@ bool save_game(App& a, const std::string& name) {
     return write_text_file(a.saves_dir() + name, a.session->save().to_text());
 }
 
+void start_planet(App& a, const gen::PlanetParams& params, std::string name, Seed surface,
+                  std::optional<record::DecisionLog> saved = std::nullopt);
+
+void replay_game(App& a, const record::DecisionLog& log) {
+    std::string error;
+    auto s = record::Session::replay(log, &error, &a.jobs);
+    if (!s) {
+        a.ui->status("Could not load: " + error);
+        return;
+    }
+    a.session = std::make_unique<record::Session>(std::move(*s));
+    a.ui->set_session(a.session.get());
+    a.ui->show(ui::Interface::Screen::Game);
+    a.ui->status("Loaded: " + format_game_time(a.session->world().time()) +
+                 (a.session->world().generated_planet() ? ", on " + a.session->world().planet_name() : std::string()));
+}
+
 void load_game(App& a, const std::string& name) {
     std::string text, error;
     if (!read_text_file(a.saves_dir() + name, text)) {
@@ -107,15 +144,24 @@ void load_game(App& a, const std::string& name) {
         a.ui->status("Could not load: " + error);
         return;
     }
-    auto s = record::Session::replay(log, &error, &a.jobs);
-    if (!s) {
-        a.ui->status("Could not load: " + error);
-        return;
+    // a game on a random planet: its surface is made again from its seed first, unless it is the one
+    // already made (start_planet; the game is replayed when it is done)
+    for (const record::Entry& e : log.entries) {
+        if (e.verb != record::Verb::Planet) continue;
+        gen::PlanetParams params;
+        std::string planet;
+        Seed surface{0};
+        if (!gen::planet_from_text(e.text, params, planet, surface)) {
+            a.ui->status("Could not load: the planet's line does not read");
+            return;
+        }
+        if (!a.planet_map || a.planet_surface != surface.value) {
+            start_planet(a, params, planet, surface, std::move(log));
+            return;
+        }
+        break;
     }
-    a.session = std::make_unique<record::Session>(std::move(*s));
-    a.ui->set_session(a.session.get());
-    a.ui->show(ui::Interface::Screen::Game);
-    a.ui->status("Loaded: " + format_game_time(a.session->world().time()));
+    replay_game(a, log);
 }
 
 void screenshot(App& a) {
@@ -188,9 +234,91 @@ void start_loading(App& a) {
     a.loading = std::move(l);
 }
 
+// A random planet's surface (roadmap 15), made on a thread of its own like the Earth's loading, from the
+// world's seed: a new game on it when it is done, or the saved game waiting for it.
+const std::vector<std::string> kPlanetSteps{
+    "Raising the planet's crust: cratons, plates and their boundaries, the sea floor's age, its heights",
+    "Joining it to the hexagonal grid; drawing up the sectors",
+    "Surveying the OLAP grid's land stations for sites",
+    "Averaging the land and sea for the views from afar",
+};
+
+void start_planet(App& a, const gen::PlanetParams& params, std::string name, Seed surface,
+                  std::optional<record::DecisionLog> saved) {
+    auto l = std::make_unique<App::Loader>();
+    l->began = SDL_GetTicksNS();
+    l->step_began = l->began;
+    l->planet = true;
+    l->steps = kPlanetSteps;
+    l->steps.front() = "Making " + name + ": its plates, its sea floor, its mountains";
+    l->params = params;
+    l->name = std::move(name);
+    l->surface = surface;
+    l->saved = std::move(saved);
+    l->path = l->name;
+    App::Loader* raw = l.get();
+    const planet::Grid* grid = a.grid.get();
+    l->worker = std::thread([raw, grid] {
+        auto next = [raw] {
+            raw->step_began = SDL_GetTicksNS();
+            ++raw->step;
+        };
+        planet::Earth made = gen::generate_earth(*grid, raw->surface, raw->params);
+        next();
+        raw->map = std::make_unique<planet::EarthMap>(*grid, std::move(made));
+        next();
+        raw->sites = gen::planet_sites(*raw->map, raw->params, raw->surface);
+        next();
+        raw->look = std::make_shared<view::EarthLook>(*raw->map);
+        next();
+        raw->done = true;
+    });
+    a.loading = std::move(l);
+}
+
+void finish_planet(App& a) {
+    App::Loader& l = *a.loading;
+    l.worker.join();
+    // the old planet's views go before its surface does
+    a.globe.reset();
+    a.globe_look = nullptr;
+    a.ui->set_geology(nullptr);
+    a.geology.reset();
+    a.geology_map = nullptr;
+    a.ui->set_earth(a.earth.get());
+    a.planet_look.reset();
+    a.planet_map = std::move(l.map);
+    a.planet_look = std::move(l.look);
+    a.planet_surface = l.surface.value;
+    SDL_Log("the planet %s: %zu cells, %zu sites, made in %.0f ms", l.name.c_str(), a.planet_map->size(), l.sites.sites.size(),
+            static_cast<double>(SDL_GetTicksNS() - l.began) / 1e6);
+    if (l.saved) {
+        const record::DecisionLog log = std::move(*l.saved);
+        a.loading.reset();
+        replay_game(a, log);
+    } else {
+        auto session = std::make_unique<record::Session>(l.surface, 64, &a.jobs);
+        if (!session->set_planet(l.params, l.name, l.surface, l.sites)) {
+            a.ui->status("The planet's sites could not be set up.");
+        } else {
+            session->note("a new game on " + l.name);
+            a.session = std::move(session);
+            a.ui->set_session(a.session.get());
+            a.ui->show(ui::Interface::Screen::Game);
+            a.since_autosave_ms = 0;
+        }
+        a.loading.reset();
+    }
+    a.last_ns = SDL_GetTicksNS();
+}
+
 // When the Earth has loaded: hands it to the interface, and the opening begins.
 void finish_loading(App& a) {
     App::Loader& l = *a.loading;
+    if (l.planet) {
+        finish_planet(a);
+        return;
+    }
     l.worker.join();
     if (l.map) {
         a.earth = std::move(l.map);
@@ -202,7 +330,7 @@ void finish_loading(App& a) {
     }
     a.loading.reset();
     a.ui->set_earth(a.earth.get());
-    if (!a.start_new_game) a.ui->start_opening();
+    if (!a.start_new_game && !a.start_new_planet) a.ui->start_opening();
     a.last_ns = SDL_GetTicksNS(); // the opening's clock starts now
 }
 
@@ -222,6 +350,8 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char** argv) {
             if (const auto n = parse_i64(argv[++i]); n && *n > 0) a->frames_left = *n;
         } else if (arg == "--new-game") {
             a->start_new_game = true;
+        } else if (arg == "--new-planet") {
+            a->start_new_planet = true;
         }
     }
 
@@ -318,7 +448,7 @@ SDL_AppResult SDL_AppIterate(void* appstate) {
             a->input.real_ms = 0; // (the time spent loading is not the opening's)
         } else {
             ui::LoadingView v;
-            v.steps = kLoadingSteps;
+            v.steps = a->loading->planet ? a->loading->steps : kLoadingSteps;
             v.step = a->loading->step;
             v.seconds = static_cast<double>(now - a->loading->began) / 1e9;
             v.step_seconds = static_cast<double>(now - a->loading->step_began.load()) / 1e9;
@@ -350,22 +480,37 @@ SDL_AppResult SDL_AppIterate(void* appstate) {
     if (buttons & SDL_BUTTON_X1MASK) a->input.held.emplace_back("Mouse 4");
     if (buttons & SDL_BUTTON_X2MASK) a->input.held.emplace_back("Mouse 5");
 
+    // the surface of the game's planet: the Earth's, or a random planet's (roadmap 15)
+    const bool on_planet = a->session && a->session->world().generated_planet() && a->planet_map;
+    const planet::EarthMap* map = on_planet ? a->planet_map.get() : a->earth.get();
+    if (a->geology_map != map) {
+        a->ui->set_geology(nullptr); // (its views were of the other surface)
+        a->geology.reset();
+        a->ui->set_earth(map);
+    }
     // the world's geology, for the views beneath the surface and the cut-away
-    if (a->earth && a->session && (!a->geology || a->geology_seed != a->session->world().seed().value)) {
+    if (map && a->session &&
+        (!a->geology || a->geology_map != map || a->geology_seed != a->session->world().seed().value)) {
         a->geology_seed = a->session->world().seed().value;
-        a->geology = std::make_shared<gen::Geology>(*a->earth, Seed{a->geology_seed});
+        a->geology = std::make_shared<gen::Geology>(*map, Seed{a->geology_seed});
         a->ui->set_geology(a->geology.get());
         a->layers_ready = false;
     }
+    a->geology_map = map;
 
     ui::UiRequests req;
     if (a->start_new_game) req.new_game = true, a->start_new_game = false;
+    if (a->start_new_planet) req.new_planet = true, a->start_new_planet = false;
     a->ui->frame(a->input, a->ctx, static_cast<float>(w), static_cast<float>(h), a->draw, req);
     const float mx = a->input.mouse_x, my = a->input.mouse_y;
     a->input = ui::UiInput{};
     a->input.mouse_x = mx;
     a->input.mouse_y = my;
 
+    if (req.new_planet) {
+        const Seed seed{mix64(SDL_GetPerformanceCounter() ^ static_cast<u64>(SDL_GetTicksNS()))};
+        start_planet(*a, gen::random_params(seed), gen::planet_name(seed), seed);
+    }
     if (req.new_game) {
         const Seed seed{mix64(SDL_GetPerformanceCounter() ^ static_cast<u64>(SDL_GetTicksNS()))};
         a->session = std::make_unique<record::Session>(seed, 64, &a->jobs);
@@ -399,11 +544,13 @@ SDL_AppResult SDL_AppIterate(void* appstate) {
     const view::Scene& scene = a->ui->scene();
     if (scene.globe) {
         // The Earth when its anchor is loaded, drawn once; otherwise the stand-in for this seed.
-        if (!a->globe || (!a->earth_look && a->globe_seed != scene.planet_seed)) {
-            std::shared_ptr<const view::PlanetLook> look = a->earth_look;
+        const std::shared_ptr<const view::PlanetLook>& want = on_planet ? a->planet_look : a->earth_look;
+        if (!a->globe || a->globe_look != want.get() || (!want && a->globe_seed != scene.planet_seed)) {
+            std::shared_ptr<const view::PlanetLook> look = want;
             if (!look) look = std::make_shared<view::StandInPlanet>(scene.planet_seed);
             a->globe = std::make_unique<render::GlobeRenderer>(*a->grid, look, scene.planet_seed);
             a->globe_seed = scene.planet_seed;
+            a->globe_look = want.get();
             a->layers_ready = false;
         }
         if (a->geology && !a->layers_ready) {

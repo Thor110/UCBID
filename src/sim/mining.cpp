@@ -42,9 +42,13 @@ i64 around(Rng& rng, i64 median) {
 } // namespace
 
 std::vector<Deposit> deposits_for(Seed world, u8 site) {
+    return deposits_for(world, site, site < civic::sites().size() ? civic::site_info(site).lat_udeg : 0);
+}
+
+std::vector<Deposit> deposits_for(Seed world, u8 site, i32 lat_udeg) {
     std::vector<Deposit> out;
     Rng rng(world.child("deposits").child(static_cast<u64>(site)));
-    const i32 lat = site < civic::sites().size() ? std::abs(civic::site_info(site).lat_udeg) : 0;
+    const i32 lat = std::abs(lat_udeg);
     for (const Model& m : kModels) {
         if (m.tropical && lat > 30'000'000) continue;
         const i64 n = rng.between(0, m.most);

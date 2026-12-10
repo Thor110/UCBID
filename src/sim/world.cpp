@@ -657,7 +657,7 @@ void World::reckon_horizon(GameSeconds from, std::vector<Event>& events) {
     if (stone && snapshots_.empty()) snapshot(Moment::Founding);
     // the stages of the end (§5.1), each at its time: what the surface can carry falls, and those it can
     // no longer carry are lost
-    while (stages_passed_ < end_stages().size() && time_ >= end_stages()[stages_passed_].years * kYear) {
+    while (stages_passed_ < end_stages().size() && time_ >= stage_years(stages_passed_) * kYear) {
         const EndStage& st = end_stages()[stages_passed_];
         i64 gone = 0;
         for (Region& g : regions_) {
@@ -721,8 +721,51 @@ void World::reckon_horizon(GameSeconds from, std::vector<Event>& events) {
     }
 }
 
+bool World::set_planet(const gen::PlanetParams& params, std::string name) {
+    if (site_chosen_ || !proposals_.empty() || ending_ != Ending::None || planet_) return false;
+    planet_ = params;
+    planet_name_ = std::move(name);
+    const gen::PlanetClock clock = gen::planet_clock(params);
+    for (usize i = 0; i < planet_stages_.size(); ++i) planet_stages_[i] = std::max<i64>(1, clock.stage_years[i]);
+    sites_ = std::make_shared<const civic::SiteTable>();
+    site_index_ = 0;
+    horizon_ = horizon_choices().front(); // the default: the first stage of its end
+    return true;
+}
+
+std::vector<GameSeconds> World::horizon_choices() const {
+    if (!planet_) return horizon_presets();
+    std::vector<GameSeconds> out;
+    for (const i64 years : planet_stages_) {
+        const GameSeconds t = std::clamp<i64>(years, 1'000'000, kLongestHorizon / kYear) * kYear;
+        if (out.empty() || t > out.back()) out.push_back(t);
+    }
+    return out;
+}
+
+bool World::add_place(const civic::SiteInfo& site, u8 station) {
+    if (!planet_ || site_chosen_ || !proposals_.empty() || sites_->sites.size() >= olap::GridFacts::kStations) return false;
+    if (civic::station_site(*sites_, station) < sites_->sites.size()) return false; // a station has one site
+    auto more = std::make_shared<civic::SiteTable>(*sites_);
+    more->sites.push_back(site);
+    more->stations.push_back(station);
+    sites_ = std::move(more);
+    return true;
+}
+
+const civic::SiteInfo& World::site_info() const {
+    const civic::SiteTable& t = *sites_;
+    if (t.sites.empty()) return civic::site_info(civic::kDefaultSite);
+    return t.sites[site_index_ < t.sites.size() ? site_index_ : 0];
+}
+
+i64 World::stage_years(usize stage) const {
+    if (planet_) return planet_stages_[std::min<usize>(stage, planet_stages_.size() - 1)];
+    return end_stages()[std::min<usize>(stage, end_stages().size() - 1)].years;
+}
+
 bool World::choose_site(u8 site) {
-    if (site >= civic::sites().size() || site_chosen_ || !proposals_.empty() || ending_ != Ending::None) return false;
+    if (site >= sites_->sites.size() || site_chosen_ || !proposals_.empty() || ending_ != Ending::None) return false;
     site_index_ = site;
     site_chosen_ = true;
     return true;
@@ -768,6 +811,7 @@ civic::SiteFigures World::site_figures() const {
     s.yard_aggregate_t = site_.yard[civic::index(Material::Aggregate)];
     s.pit_open = site_.pit_radius_m > 0;
     s.site = site_index_;
+    s.where = site_info();
     s.surveyed = works_count(Work::Survey) > 0;
     s.unplaced_t = site_.yard[civic::index(Material::Fill)] + site_.yard[civic::index(Material::Waste)];
     s.placings = opened(Work::Placing);
@@ -785,7 +829,7 @@ civic::Proposal World::new_proposal(Work kind) const {
     p.kind = kind;
     p.site = site_figures();
     p.proposed = time_;
-    if (kind != Work::Pit) p.at = civic::work_at(kind, civic::site_info(site_index_));
+    if (kind != Work::Pit) p.at = civic::work_at(kind, site_info());
     return p;
 }
 
@@ -1109,7 +1153,10 @@ void World::reckon_relief(GameSeconds from, GameSeconds to, std::vector<Event>& 
     }
 }
 
-u8 World::home_station() const { return civic::site_station(site_index_); }
+u8 World::home_station() const {
+    const civic::SiteTable& t = *sites_;
+    return t.stations.empty() ? civic::site_station(civic::kDefaultSite) : t.stations[site_index_ < t.stations.size() ? site_index_ : 0];
+}
 
 std::array<u8, 72> World::line_state() const {
     std::array<u8, 72> s{};
@@ -1279,7 +1326,7 @@ Flows World::flows() const {
     f.condition = condition_permille();
     f.demand_w = std::min(f.camp_w + f.life_w + f.mines_w, f.supply_w) + f.dig_w;
     f.heat_w = f.demand_w + (f.crew + f.residents) * civic::kHeatPerPerson;
-    const civic::SiteInfo& where = civic::site_info(site_index_);
+    const civic::SiteInfo& where = site_info();
     f.air_w = civic::camp_cooling_w(where) +
               civic::pit_cooling_w(where, site_.pit_radius_m) * (civic::kRoofStages - f.roofs) / civic::kRoofStages;
     f.sea_w = f.sea_loops * civic::kSeaLoopW;
@@ -1304,7 +1351,7 @@ i64 World::grid_w() const {
     // the First Centre's own: the geothermal plants (step 14) and the fusion plants (N6), with no uranium
     const i64 own = works_count(Work::Geothermal) * civic::kGeothermalW + works_count(Work::Fusion) * civic::kFusionW;
     if (site_.fuel_spent) return own;
-    return own + works_count(Work::Fission) * civic::kFissionW + civic::site_info(site_index_).grid_w +
+    return own + works_count(Work::Fission) * civic::kFissionW + site_info().grid_w +
            works_count(Work::GridTie) * civic::kGridTieW;
 }
 
@@ -1317,11 +1364,11 @@ i64 World::fuel_rate(i64 legacy_w, i64 fission_w) const {
 }
 
 i64 World::base_w_per_person() const {
-    return civic::kWattsPerPerson + civic::water_w_per_person(civic::site_info(site_index_)) + civic::kAirWPerPerson;
+    return civic::kWattsPerPerson + civic::water_w_per_person(site_info()) + civic::kAirWPerPerson;
 }
 
 i64 World::sun_fed() const {
-    return sim::sun_fed(works_count(Work::Terraces), site_.pit_radius_m, civic::site_info(site_index_).lat_udeg);
+    return sim::sun_fed(works_count(Work::Terraces), site_.pit_radius_m, site_info().lat_udeg);
 }
 
 i64 World::life_w(i64 people) const {
@@ -1701,7 +1748,7 @@ void World::advance_works(GameSeconds end, std::vector<Event>& events) {
                                                        : name + ": in service";
                 if (p.kind == Work::RingLine)
                     text = name + ": " + group_thousands(p.line.length_m / 1000) + " km in service, from " +
-                           civic::station_name(p.line.from) + " to " + civic::station_name(p.line.to);
+                           civic::station_name(*sites_, p.line.from) + " to " + civic::station_name(*sites_, p.line.to);
                 if (earned < civic::kTrustDelivered && p.promised > p.starts)
                     text += "; " + std::to_string((now - p.promised) * 100 / (p.promised - p.starts)) +
                             "% later than promised, and the committees mark it";
@@ -1792,6 +1839,12 @@ u64 World::state_hash() const {
     h.add(static_cast<i64>(site_.rock_warned_k)).add(u64{site_.fuel_spent});
     // the people, and where (step 9)
     h.add(u64{site_index_}).add(u64{site_chosen_}).add(site_.placed_t).add(site_.residents).add(site_.moved_in);
+    if (planet_) { // a random planet (roadmap 15): only then, so the Earth's hashes stay as they were
+        const gen::PlanetParams& p = *planet_;
+        h.add(p.star_milli).add(p.star_age_myr).add(p.orbit_micro_au).add(p.radius_km).add(p.water_permille);
+        h.add(p.albedo_permille).add(p.greenhouse_permille).add(p.tectonics_permille).add(std::string_view(planet_name_));
+        for (usize k = 0; k < sites_->sites.size(); ++k) h.add(std::string_view(civic::place_to_text(sites_->sites[k], sites_->stations[k])));
+    }
     h.add(site_.moved_out).add(site_.farmed_t).add(site_.hungry_t).add(site_.next_arrival).add(site_.next_reckoning);
     h.add(site_.sustained_at);
     h.add(site_.line_spoil_t).add(site_.round_at).add(site_.sea_uranium_t);

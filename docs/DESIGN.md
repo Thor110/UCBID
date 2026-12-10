@@ -2065,8 +2065,7 @@ Each step finished before the next, unless said.
       and moved by the runaway greenhouse's threshold, lower round cooler stars and higher on heavier
       worlds (Kopparapu et al. 2013, 2014). Earth's numbers give back the years of the stages exactly. A
       random planet is drawn habitable now, round a star of 0.75 to 1.25 suns, a third to three fifths
-      through its life; the scoreboard (L) shows the one each seed would give. Generating its terrain is
-      the step still to come.
+      through its life; the scoreboard (L) shows the one each seed would give.
     - **The orbit ledger's physics (N16):** the numbers of §15.5 and §15.6, worked out in whole numbers
       in the olap module rather than written down: the orbit that keeps today's sunlight to the horizon
       and the energy to reach it; a steered asteroid's pass (the turn of its path, the Earth's kick, the
@@ -2077,6 +2076,33 @@ Each step finished before the next, unless said.
       master plan (M) shows the ledger as reckoned for the game's own horizon; the programme itself is
       to come.
 15. **Random planets**: the same pipeline, without an anchor.
+    - **The surface (R1):** gen/terrain makes a whole planet in the Earth anchor's format from its seed
+      and numbers, so everything that reads the anchor reads it unchanged. Old continental cores
+      (cratons) are seeded first, one at each of several OLAP land stations so the grid has land to
+      start from, and grown over an uneven cost field into continents. Plates are grown the same way,
+      more and faster the more active the crust, each with a motion (a rotation about a pole); each boundary cell is divergent, convergent or a
+      transform from the plates' relative motion there, and a convergent one is a subduction zone where
+      either side is continental. The sea floor's depth follows its age from the ridges (Parsons and
+      Sclater: 2,600 m at the ridge, deepening with the square root of its age, to 6,200 m); uplift comes from the
+      boundaries (ranges at collisions, arcs and trenches at subduction, rifts at divergence), with
+      noise at three scales on top. The sea level is set so the sea covers the planet's water share;
+      small enclosed seas are filled as lakes. Land is named in the planet's own tradition: its
+      continents, islands, countries and regions. The rock, crust, heat flow and sea-floor age come with
+      provenance "generated", so the geology views, columns and pits work as they do on the Earth.
+    - **Its sites and its clock in the game (R2):** each land station's site is read off the surface:
+      the distance to the coast, the latitude's climate (cooling and water), the old grid, the seismic
+      risk near a non-ridge boundary, forest and the rock; they are scored and labelled Easy to Very
+      hard. The world carries the planet's numbers, its stages of the end on its own clock, its star's
+      brightening and its sites; the decision log records the planet (its numbers and the seed of its
+      surface) and each site as text, so a saved game replays digest for digest. Earth games are
+      unchanged.
+    - **Playing one (R3):** the main menu offers a new game on the Earth or on a random planet. The
+      planet's surface is made on a thread of its own (about ten seconds) while the loading screen
+      names each step; then the opening debate shows the planet (its star, year, gravity, temperature,
+      sea and clock) and its own land stations. The horizons offered are the times of its own stages of
+      the end, the first the default. Loading a saved game made on a random planet makes its surface
+      again from the logged seed first. The orbit ledger in the master plan is still worked for an
+      Earth round the Sun, and says so; the planet's own orbit there is a later step.
 16. **The OLAP end-game**: flywheels, alignment, accelerators, the orbit, the Founder's papers.
 
 ## 21. Decisions so far
